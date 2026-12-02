@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "e118a422cbfa1f4803687271bfa96f416c9b51cf",
-  "updated_at": "2026-11-11T12:57:28.926114+00:00",
+  "source_commit": "577f79fd75bc4cbc05dfe0573c62626ff2903691",
+  "updated_at": "2026-12-02T17:03:21.421578+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -71,8 +71,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "3df4e93bacd1989959da5c16836230df8830139b349853ccc2793d34c5da42a2",
-      "size": 654403
+      "sha256": "98279fb154299bc4a28e4dfca99f2c60c149c3a887c7fd4a0b8824cd129e5700",
+      "size": 671611
     },
     {
       "path": "app/ssh_client.py",
@@ -86,18 +86,18 @@
     },
     {
       "path": "data/plantillas/Denwa DW-320G.cfg",
-      "sha256": "1415bf987901a3fd45819ccb2b2a5b6c0a61e3d952df290596f610fe1c6f9dd4",
-      "size": 48102
+      "sha256": "613c2284f25fe88a9b4a3eba0b3f9ebeb56f70e1736a70551cb5d4325eb9a00e",
+      "size": 48132
     },
     {
       "path": "data/plantillas/Fanvil V61G.cfg",
-      "sha256": "5e5a981bab4f3e29bc873f51096bde20bec2fa589bdbdebb1972f7dec5aff543",
-      "size": 35256
+      "sha256": "4375725af7fba5889df3046a4f151825447b189f08a985fc926724a6cdf7238f",
+      "size": 35284
     },
     {
       "path": "data/plantillas/GrandstreamGXP1628.xml",
-      "sha256": "e2dcb2638357e1b9e1b1513d3486f99ec1b00cf16f028ccb6eead03567d248e8",
-      "size": 587
+      "sha256": "d9573947e6e1e435ad32f8c7c15e7a854ba71776ba02b7ee3e0f1ab16278767c",
+      "size": 605
     },
     {
       "path": "static/Icono-telefono.png",
@@ -211,13 +211,13 @@
     },
     {
       "path": "templates/index.html",
-      "sha256": "b93a7e72128047718a664cd455328f6a895c2da340d1ed6fd2ee8d1d5452da2d",
-      "size": 171484
+      "sha256": "04acb075bf53156fe0853912dc9ab0d4853bb8b091e11af20d92fda57c01ce83",
+      "size": 172331
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "286b3a99650d93cb2f4abecc05f2a0a3506a7731b5266d6a6afee52ca5fdaebe",
-      "size": 378232
+      "sha256": "f49818a2d7d4699701810ec926e124d3123f6e18db1252950a3ae9fccfeb6603",
+      "size": 385878
     },
     {
       "path": "templates/softphone.html",
@@ -5362,6 +5362,106 @@
     },
     {
       "source_commit": "e118a422cbfa1f4803687271bfa96f416c9b51cf",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "d61a81fcb2aeb04548534bf30f6f577f73860f17",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "e1631cc2503f01cd9ef8f9d0c417b5bf9b435101",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "122afde2332eb6bf75842cd5b2d9da54ab79d2d2",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "8b996d31369e965aa2079738cfcafc22bb38bdd8",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "ce51966838824bf826be11907aedf7241c284d1e",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "1ad8166c053958155cddc61f9fb90aacbc44b85c",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "19924a545b696f3925bc2a1a48e348ec14fe5481",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "7a3d24cba422376f57ab9d4619bf17a3adbc4d40",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "ecddbb0c567fd84b9ddb080a08b432a4679db6e8",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "2fd275ca658988d860950f7c10dcfc9e6d8b25ac",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "00cb402e3011a5eaed56764fee6e4553a2b11c64",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "cc5e54414f8c92444c0839b14249137c568899b4",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "88cb0ce2b7cd315fdb2908909ccd2e165cfe9337",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "8c06c21257b03f0946527c6eb2f807fa0bdf3b00",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "b7b49ec4f52b2919d0330cdb5c3f77e79feb60b5",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "276c5f3675522e1b6f6d5754da8afd53f8d7635f",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "d1d42e5a3c1d477b1274846bb46e5861e850d331",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "b05f0299de1bd87656f9492cb740a8989f6daa77",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "762da5a5c498c0ea80edc8b5b4c153cf279f13c6",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "577f79fd75bc4cbc05dfe0573c62626ff2903691",
       "requires_full_update": false,
       "full_update_paths": []
     }

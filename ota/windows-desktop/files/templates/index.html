@@ -414,6 +414,9 @@ h1.vp-page-title,
                     <input type="text" id="interno" autocomplete="off" placeholder="🔢 Interno *">
                     <input type="password" id="password" autocomplete="new-password" placeholder="🔐 Contraseña">
                 </div>
+                <div class="fila campo-ancho">
+                    <input type="number" id="vlan" min="1" max="4094" step="1" inputmode="numeric" autocomplete="off" placeholder="🌐 VLAN del teléfono (opcional, 1-4094)">
+                </div>
                 <div class="fila-mac-sn campo-ancho">
                     <div class="mac-sn-fields">
                         <input type="text" id="mac" autocomplete="off" placeholder="🔖 MAC (12 hex)" maxlength="12">
@@ -491,9 +494,10 @@ h1.vp-page-title,
                     <th data-col="nombre_mostrar"><div class="th-wrap"><span>Nombre Mostrar</span><button class="th-menu-btn" onclick="abrirMenuColumna('nombre_mostrar',event)">▾</button><div class="col-menu" id="colmenu-nombre_mostrar"></div></div></th>
                     <th data-col="nombre_saliente"><div class="th-wrap"><span>Nombre Saliente</span><button class="th-menu-btn" onclick="abrirMenuColumna('nombre_saliente',event)">▾</button><div class="col-menu" id="colmenu-nombre_saliente"></div></div></th>
                     <th data-col="modelo"><div class="th-wrap"><span>Modelo</span><button class="th-menu-btn" onclick="abrirMenuColumna('modelo',event)">▾</button><div class="col-menu" id="colmenu-modelo"></div></div></th>
+                    <th data-col="vlan"><div class="th-wrap"><span>VLAN</span><button class="th-menu-btn" onclick="abrirMenuColumna('vlan',event)">▾</button><div class="col-menu" id="colmenu-vlan"></div></div></th>
                     <th data-col="archivo_tftp"><div class="th-wrap"><span>Archivo TFTP</span><button class="th-menu-btn" onclick="abrirMenuColumna('archivo_tftp',event)">▾</button><div class="col-menu" id="colmenu-archivo_tftp"></div></div></th>
                 </tr></thead>
-                <tbody id="tbody"><tr><td colspan="12" style="text-align:center; padding:20px;">🔌 Seleccione un perfil</td></tr></tbody>
+                <tbody id="tbody"><tr><td colspan="13" style="text-align:center; padding:20px;">🔌 Seleccione un perfil</td></tr></tbody>
             </table>
         </div>
         <div class="pagination-controls">
@@ -852,6 +856,7 @@ const COLUMNAS_TABLA = [
     {key:'nombre_mostrar', label:'Nombre Mostrar', visible:false},
     {key:'nombre_saliente', label:'Nombre Saliente', visible:false},
     {key:'modelo', label:'Modelo', visible:false},
+    {key:'vlan', label:'VLAN', visible:true},
     {key:'archivo_tftp', label:'Archivo TFTP', visible:true}
 ];
 
@@ -934,7 +939,7 @@ function valorCampo(r,k) {
 function renderizarTabla(registros) {
     const tbody = document.getElementById('tbody');
     if (!registros || !registros.length) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:20px;">📭 Sin registros</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;padding:20px;">📭 Sin registros</td></tr>';
         actualizarBotonEliminar();
         aplicarVisibilidadColumnas();
         return;
@@ -976,6 +981,7 @@ function renderizarTabla(registros) {
                 '<td>' + esc(r.nombre_mostrar || '-') + '</td>' +
                 '<td>' + esc(r.nombre_saliente || '-') + '</td>' +
                 '<td>' + esc(r.modelo || '-') + '</td>' +
+                '<td>' + esc(r.vlan || '-') + '</td>' +
                 '<td>' + renderArchivoTftp(r) + '</td>' +
                 '</tr>';
         }
@@ -1003,6 +1009,7 @@ function renderizarTabla(registros) {
             '<td>'+esc(r.nombre_mostrar||'-')+'</td>',
             '<td>'+esc(r.nombre_saliente||'-')+'</td>',
             '<td>'+esc(r.modelo||'-')+'</td>',
+            '<td>'+esc(r.vlan||'-')+'</td>',
             '<td>'+renderArchivoTftp(r)+'</td>'
         ].join('');
         const editFields = [
@@ -1012,13 +1019,14 @@ function renderizarTabla(registros) {
             ['nombre_mostrar','NOMBRE MOSTRAR',r.nombre_mostrar],
             ['nombre_saliente','NOMBRE SALIENTE',r.nombre_saliente],
             ['modelo','MODELO TELEFONO',r.modelo],
-        ].map(([k,l,v]) => '<div class="info-item"><strong>'+l+'</strong><span class="display-val">'+esc(v||'-')+'</span><input type="text" class="edit-field" data-field="'+k+'" data-original="'+esc(v||'')+'" style="display:none;" value="'+esc(v||'')+'"></div>').join('');
+            ['vlan','VLAN',r.vlan]
+        ].map(([k,l,v]) => '<div class="info-item"><strong>'+l+'</strong><span class="display-val">'+esc(v||'-')+'</span><input type="'+(k==='vlan'?'number':'text')+'" '+(k==='vlan'?'min="1" max="4094" step="1" inputmode="numeric"':'')+' class="edit-field" data-field="'+k+'" data-original="'+esc(v||'')+'" style="display:none;" value="'+esc(v||'')+'"></div>').join('');
         return '<tr data-interno-row="'+interno+'"'+
             (r._compartido ? ' style="background:rgba(243,156,18,.12);border-left:3px solid #e0a12f;"' : '')+'>' +
             cols +
             '</tr>' +
             '<tr class="expand-row" id="expand-' + rowKey + '">' +
-                '<td colspan="12"><div class="expand-content">' +
+                '<td colspan="13"><div class="expand-content">' +
                     '<div class="info-grid" id="grid-' + rowKey + '">' + editFields + '</div>' +
                     '<div id="edit-buttons-' + rowKey + '" class="inline-edit-bar">' +
                         '<span class="inline-edit-note">✏️ Modificando este interno</span>' +
@@ -1655,6 +1663,7 @@ async function guardarInline(interno, macOriginal, rowKey) {
         actualizar_nombre_mostrar: (function(){var el=grid.querySelector('[data-field="nombre_mostrar"]');return !!el && String(valores.nombre_mostrar||'') !== String(el.getAttribute('data-original')||'');})(),
         actualizar_nombre_saliente: (function(){var el=grid.querySelector('[data-field="nombre_saliente"]');return !!el && String(valores.nombre_saliente||'') !== String(el.getAttribute('data-original')||'');})(),
         nuevo_modelo:valores.modelo||'',
+        nuevo_vlan:valores.vlan||'',
         nueva_mac:macOriginal||'',
         nuevo_ip:(todosRegistrosOriginal.find(function(x){
             return String(x.interno)===String(interno) &&
@@ -2755,6 +2764,7 @@ async function generar() {
         perfil_nombre: perfilSeleccionado,
         ruta_remota: obtenerRutaRemotaActiva(),
         modelo: document.getElementById('modeloSelect').value,
+        vlan: document.getElementById('vlan').value.trim(),
         tecnologia: obtenerTecnologiaActiva()
     };
     try {
@@ -2989,7 +2999,7 @@ async function eliminarRegistro(i, m, esAdicional) {
 }
 
 function limpiarCampos() {
-    ['interno','mac','password','edificio','piso','dependencia','numeroSerie'].forEach(id => {
+    ['interno','mac','password','edificio','piso','dependencia','numeroSerie','vlan'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });

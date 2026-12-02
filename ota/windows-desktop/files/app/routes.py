@@ -286,6 +286,9 @@ def migrar_excel(path):
         if "Modelo Telefono" not in h:
             ws.cell(1, ws.max_column + 1, "Modelo Telefono")
 
+        if "VLAN" not in h:
+            ws.cell(1, ws.max_column + 1, "VLAN")
+
         aplicar_formato_excel(wb, ws)
         wb.save(path)
     except Exception as e:
@@ -4665,6 +4668,11 @@ def api_tabla():
                     if "Modelo Telefono" in h and len(row) > h.index("Modelo Telefono")
                     else ''
                 ),
+                'vlan': (
+                    str(row[h.index("VLAN")].value or '').strip()
+                    if "VLAN" in h and len(row) > h.index("VLAN")
+                    else ''
+                ),
                 'fila_excel': row[0].row,
             })
 
@@ -5297,6 +5305,19 @@ def api_generar():
         if not os.path.exists(ep_edicion):
             return jsonify({'status': 'error', 'message': 'No existe el Excel del perfil seleccionado'}), 404
 
+        try:
+            migrar_excel(ep_edicion)
+        except Exception as exc:
+            logger.exception('No se pudo preparar el Excel para editar VLAN')
+            return jsonify({'status': 'error', 'message': 'No se pudo preparar el inventario para editar.'}), 500
+
+        nuevo_vlan_validar = str(d.get('nuevo_vlan', '') or '').strip()
+        if nuevo_vlan_validar and (not nuevo_vlan_validar.isdigit() or int(nuevo_vlan_validar) < 1 or int(nuevo_vlan_validar) > 4094):
+            return jsonify({'status': 'error', 'message': 'La VLAN debe ser un número entre 1 y 4094.'}), 400
+        mac_vlan_edicion = REGEX_LIMPIAR_MAC.sub('', str(d.get('mac_original') or d.get('nueva_mac') or '').lower())
+        if nuevo_vlan_validar and len(mac_vlan_edicion) != 12:
+            return jsonify({'status': 'error', 'message': 'Para asignar una VLAN, el teléfono debe tener una MAC válida.'}), 400
+
         wb_edicion = load_workbook(ep_edicion)
         try:
             ws_edicion = wb_edicion.active
@@ -5350,7 +5371,8 @@ def api_generar():
                 'Edificio': 'nuevo_edificio',
                 'Piso': 'nuevo_piso',
                 'Dependencia': 'nueva_dependencia',
-                'Modelo Telefono': 'nuevo_modelo'
+                'Modelo Telefono': 'nuevo_modelo',
+                'VLAN': 'nuevo_vlan'
             }
 
             for columna, clave in cambios.items():
@@ -5417,6 +5439,11 @@ def api_generar():
     interno = str(d.get('interno', '')).strip()
     ml = REGEX_LIMPIAR_MAC.sub('', d.get('mac', '').upper())
     sn = d.get('numero_serie', '').strip().upper()
+    vlan = str(d.get('vlan', '') or '').strip()
+    if vlan and (not vlan.isdigit() or int(vlan) < 1 or int(vlan) > 4094):
+        return jsonify({'status': 'error', 'message': 'La VLAN debe ser un número entre 1 y 4094.', 'tarea_id': tarea_id}), 400
+    if vlan and len(ml) != 12:
+        return jsonify({'status': 'error', 'message': 'Para asignar una VLAN, el teléfono debe tener una MAC válida.', 'tarea_id': tarea_id}), 400
     
     ep = get_excel_file(d.get('perfil_nombre', ''))
     try:
@@ -5734,6 +5761,7 @@ def api_generar():
                         # cargado desde Admin.
                         cont = _t.format(
                             mac=mac_limpia.lower(),
+                            vlan=_xesc(str(vlan or '0')),
                             interno=_xesc(str(interno)),
                             password=_xesc(str(pw)),
                             nombre_mostrar=_xesc(
@@ -5762,6 +5790,28 @@ def api_generar():
                             )
                         )
 
+                    # Verificar que no queden marcadores y que el XML sea valido.
+                    _pendientes_xml = re.findall(
+                        r'\{[A-Za-z_][A-Za-z0-9_]*\}',
+                        cont
+                    )
+                    if _pendientes_xml:
+                        raise RuntimeError(
+                            "La plantilla XML Grandstream contiene variables sin reemplazar: {}".format(
+                                ', '.join(sorted(set(_pendientes_xml)))
+                            )
+                        )
+
+                    try:
+                        import xml.etree.ElementTree as _ET
+                        _ET.fromstring(cont)
+                    except Exception as e_xml:
+                        raise RuntimeError(
+                            "El XML Grandstream generado no es valido: {}".format(
+                                e_xml
+                            )
+                        )
+
                     logger.info(
                         "Grandstream: usando plantilla XML de Admin %s",
                         _tpl_xml
@@ -5783,6 +5833,8 @@ def api_generar():
                             password=pw,
                             base_url=base_url_global,
                             mac=mac_limpia,
+                            vlan=(vlan or '0'),
+                            vlan_enabled=('1' if vlan else '0'),
                             nombre_mostrar=(
                                 d.get(
                                     'nombre_mostrar',
@@ -5792,12 +5844,26 @@ def api_generar():
                         )
 
                     except Exception as e_fmt:
-                        logger.error(
-                            "Error al formatear plantilla: {}".format(
+                        logger.exception(
+                            "No se pudo procesar la plantilla CFG"
+                        )
+                        raise RuntimeError(
+                            "No se pudo procesar la plantilla CFG: {}".format(
                                 e_fmt
                             )
                         )
-                        cont = pl
+
+                    # Nunca publicar una plantilla con variables pendientes.
+                    _pendientes_cfg = re.findall(
+                        r'\{[A-Za-z_][A-Za-z0-9_]*\}',
+                        cont
+                    )
+                    if _pendientes_cfg:
+                        raise RuntimeError(
+                            "La plantilla CFG contiene variables sin reemplazar: {}".format(
+                                ', '.join(sorted(set(_pendientes_cfg)))
+                            )
+                        )
 
                     # Fanvil: el servidor de Flash/Autoprovisioning
                     # siempre debe ser el host del perfil seleccionado.
@@ -5860,8 +5926,13 @@ def api_generar():
                         )
 
                 except Exception as e:
-                    logger.warning(
-                        "Error subiendo config: {}".format(e)
+                    logger.exception(
+                        "Error subiendo configuracion al servidor TFTP"
+                    )
+                    raise RuntimeError(
+                        "No se pudo subir la configuracion al servidor TFTP: {}".format(
+                            e
+                        )
                     )
 
             actualizar_progreso(tarea_id, 85, 'Actualizando Excel...')
@@ -5875,6 +5946,10 @@ def api_generar():
             cm = h.index("MAC") if "MAC" in h else (6 if tn else 4)
             csn = h.index("Numero Serie") if "Numero Serie" in h else 8
             cmodelo = h.index("Modelo Telefono") if "Modelo Telefono" in h else 9
+            if "VLAN" not in h:
+                ws.cell(1, ws.max_column + 1, "VLAN")
+                h = [c.value for c in ws[1]]
+            cvlan = h.index("VLAN")
             encontrado = False
             fila_base = None
             if es_paralelo:
@@ -5913,6 +5988,8 @@ def api_generar():
                             row[csn].value = sn
                         if modelo_req:
                             row[cmodelo].value = modelo_req
+                        if vlan:
+                            row[cvlan].value = vlan
 
                         encontrado = True
                         break
@@ -5936,6 +6013,7 @@ def api_generar():
                 nueva_fila[cm] = ml
                 nueva_fila[csn] = sn
                 nueva_fila[cmodelo] = modelo_req
+                nueva_fila[cvlan] = vlan
                 ws.append(nueva_fila)
 
             aplicar_formato_excel(wb, ws)
@@ -16161,6 +16239,8 @@ PATH = os.path.join(BASE, 'extensions_custom.conf')
 BEGIN = '; BEGIN VP_CALL_RESTRICTIONS_V1'
 END = '; END VP_CALL_RESTRICTIONS_V1'
 DATA_PREFIX = '; VP_CALL_RESTRICTIONS_DATA '
+COS_ROUTE_BEGIN = '; >>> VP-COS-ROUTE begin'
+COS_ROUTE_END = '; <<< VP-COS-ROUTE end'
 
 def emit(obj, code=0):
     raw = json.dumps(obj, ensure_ascii=True, separators=(',', ':')).encode('utf-8')
@@ -16204,6 +16284,22 @@ def decode_rules(block):
     if not isinstance(rules, list):
         raise RuntimeError('El catálogo guardado de restricciones no es una lista válida.')
     return rules
+
+
+def strip_cos_route_block(content):
+    lines = content.splitlines(True)
+    begins = [i for i, line in enumerate(lines) if line.strip().startswith(COS_ROUTE_BEGIN)]
+    ends = [i for i, line in enumerate(lines) if line.strip().startswith(COS_ROUTE_END)]
+    if len(begins) != len(ends) or len(begins) > 1:
+        raise RuntimeError('Los marcadores VP-COS-ROUTE están incompletos o repetidos.')
+    if not begins:
+        return content, '', False
+    a, b = begins[0], ends[0]
+    if b < a:
+        raise RuntimeError('El orden de los marcadores VP-COS-ROUTE es inválido.')
+    block = ''.join(lines[a:b + 1])
+    base = ''.join(lines[:a] + lines[b + 1:])
+    return base, block, True
 
 def custom_include_ok():
     text = read_text(os.path.join(BASE, 'extensions.conf'))
@@ -16256,6 +16352,7 @@ def safe_rules(rules):
         raise RuntimeError('La lista de restricciones es inválida o supera 500 reglas.')
     ids = set()
     out = []
+    service_owner = {}
     for r in rules:
         if not isinstance(r, dict):
             raise RuntimeError('Hay una restricción con formato inválido.')
@@ -16275,8 +16372,8 @@ def safe_rules(rules):
             raise RuntimeError('Cada bloqueo requiere entre 1 y 30 prefijos.')
         if mode == 'permitir_troncales' and (not tids or len(tids) > 100 or prefs):
             raise RuntimeError('Cada permiso de troncales requiere una lista válida de troncales y no admite prefijos.')
-        if mode == 'clase_servicio' and (not tids or len(tids) > 100 or not prefs or len(prefs) > 30):
-            raise RuntimeError('Cada clase de servicio requiere troncales y entre 1 y 30 prefijos de destino permitidos.')
+        if mode == 'clase_servicio' and (not tids or len(tids) > 100 or len(prefs) > 30):
+            raise RuntimeError('Cada clase de servicio requiere troncales y admite como máximo 30 prefijos de destino; vacío significa todos los destinos que comienzan con 9.')
         for x in exts:
             if not re.match(r'^\d{1,20}$', str(x)):
                 raise RuntimeError('Un interno de la restricción no pasó la validación.')
@@ -16292,10 +16389,166 @@ def safe_rules(rules):
             raise RuntimeError('Una restricción por troncal requiere exactamente una troncal.')
         if r.get('alcance') == 'ruta' and not tids:
             raise RuntimeError('Una restricción por ruta no tiene troncales asociadas.')
+        if mode == 'clase_servicio' and r.get('activo', True):
+            for value in exts:
+                ext = str(value)
+                if ext in service_owner and service_owner[ext] != rid:
+                    raise RuntimeError('El interno ' + ext + ' aparece en más de una clase de servicio activa. Dejá una sola asignación por interno.')
+                service_owner[ext] = rid
         out.append(r)
     return out
 
+
 def render_block(rules, include_context=True):
+    if not rules:
+        return ''
+    encoded = base64.b64encode(json.dumps(rules, ensure_ascii=True, separators=(',', ':')).encode('utf-8')).decode('ascii')
+    hook_rules = [r for r in rules
+                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
+    lines = [BEGIN]
+    for offset in range(0, len(encoded), 120):
+        lines.append(DATA_PREFIX + encoded[offset:offset + 120])
+    if not hook_rules:
+        lines.extend([END, ''])
+        return '\n'.join(lines)
+    if include_context:
+        lines.extend(['[macro-dialout-trunk-predial-hook]',
+                      'exten => s,1,NoOp(VoIP Provisioner call restrictions V1)',
+                      ' same => n,Set(VP_RSTR_CALLER=${AMPUSER})',
+                      ' same => n,ExecIf($["${VP_RSTR_CALLER}" = ""]?Set(VP_RSTR_CALLER=${CALLERID(num)}))',
+                      ' same => n,Set(VP_RSTR_DEST=${DIAL_NUMBER})'])
+    else:
+        lines.extend([' same => n,NoOp(VoIP Provisioner call restrictions V1 - hook existente)',
+                      ' same => n,Set(VP_RSTR_CALLER=${AMPUSER})',
+                      ' same => n,ExecIf($["${VP_RSTR_CALLER}" = ""]?Set(VP_RSTR_CALLER=${CALLERID(num)}))',
+                      ' same => n,Set(VP_RSTR_DEST=${DIAL_NUMBER})'])
+    for ix, r in enumerate(rules, 1):
+        if not r.get('activo', True):
+            continue
+        mode = str(r.get('modo') or 'bloquear_prefijos')
+        if mode == 'clase_servicio':
+            # Las clases se interceptan antes de las rutas en outbound-allroutes-custom.
+            continue
+        label = 'vpcr_%03d' % ix
+        exts = sorted(set(str(x) for x in (r.get('internos') or [])))
+        caller_expr = ' | '.join('"${VP_RSTR_CALLER}" = "%s"' % x for x in exts)
+        lines.append(' same => n,GotoIf($[' + caller_expr + ']?' + label + '_p0:' + label + '_next)')
+        if mode == 'permitir_troncales':
+            tids = sorted(set(str(x) for x in (r.get('troncales_ids') or [])), key=lambda x: int(x))
+            trunk_expr = ' | '.join('"${DIAL_TRUNK}" = "%s"' % x for x in tids)
+            lines.append(' same => n(' + label + '_p0),GotoIf($[' + trunk_expr + ']?' + label + '_next:' + label + '_block)')
+        else:
+            prefs = sorted(set(str(x) for x in (r.get('prefijos') or [])), key=lambda x: (len(x), x))
+            for pi, pref in enumerate(prefs):
+                following = label + ('_p%d' % (pi + 1) if pi + 1 < len(prefs) else '_block')
+                scope = label + ('_scope' if r.get('alcance') != 'todas' else '_block')
+                lines.append(' same => n(' + label + '_p%d),GotoIf($["${VP_RSTR_DEST:0:%d}" = "%s"]?%s:%s)' %
+                             (pi, len(pref), pref, scope, following))
+            if r.get('alcance') != 'todas':
+                tids = sorted(set(str(x) for x in (r.get('troncales_ids') or [])), key=lambda x: int(x))
+                trunk_expr = ' | '.join('"${DIAL_TRUNK}" = "%s"' % x for x in tids)
+                lines.append(' same => n(' + label + '_scope),GotoIf($[' + trunk_expr + ']?' + label + '_block:' + label + '_next)')
+        lines.append(' same => n(' + label + '_block),NoOp(VoIP Provisioner restriction matched)')
+        lines.append(' same => n,Playback(ss-noservice)')
+        lines.append(' same => n,Hangup(21)')
+        lines.append(' same => n(' + label + '_next),NoOp(Continuar evaluación de restricciones)')
+    if include_context:
+        lines.extend([' same => n,Return()', END, ''])
+    else:
+        lines.extend([END, ''])
+    return '\n'.join(lines)
+
+
+def render_cos_route_block(rules):
+    entries = []
+    assigned = {}
+    for rule in rules:
+        if not rule.get('activo', True) or str(rule.get('modo') or '') != 'clase_servicio':
+            continue
+        tids = []
+        for value in (rule.get('troncales_ids') or []):
+            tid = str(value)
+            if tid not in tids:
+                tids.append(tid)
+        if not tids:
+            raise RuntimeError('La clase de servicio no tiene troncales asignadas.')
+        prefs = []
+        for value in (rule.get('prefijos') or []):
+            pref = str(value)
+            if pref not in prefs:
+                prefs.append(pref)
+        for value in (rule.get('internos') or []):
+            ext = str(value)
+            if ext in assigned:
+                raise RuntimeError('El interno ' + ext + ' está asignado a más de una clase de servicio.')
+            assigned[ext] = True
+            entries.append((ext, tids, prefs))
+    if not entries:
+        return ''
+    lines = [COS_ROUTE_BEGIN + ' (ruteo por interno; conserva el 9)', '[outbound-allroutes-custom]']
+    for ext, tids, prefs in entries:
+        label = 'vp_cos_' + ext
+        allowed = label + '_allowed'
+        lines.append('exten => _9./' + ext + ',1,NoOp(VP_COS_ROUTE_EXT_' + ext + ' - VoIP Provisioner COS conserva 9)')
+        lines.append(' same => n,Macro(user-callerid,LIMIT,EXTERNAL,)')
+        lines.append(' same => n,Gosub(sub-record-cancel,s,1())')
+        lines.append(' same => n,Set(__REC_POLICY_MODE=never)')
+        lines.append(' same => n,Set(MOHCLASS=${IF($["${MOHCLASS}"=""]?default:${MOHCLASS})})')
+        lines.append(' same => n,Set(_NODEST=)')
+        lines.append(' same => n,Gosub(sub-record-check,s,1(out,${EXTEN},))')
+        if prefs:
+            for pref in prefs:
+                lines.append(' same => n,GotoIf($["${EXTEN:1:%d}" = "%s"]?%s)' % (len(pref), pref, allowed))
+            lines.append(' same => n,NoOp(VoIP Provisioner COS: destino no autorizado para interno ' + ext + ')')
+            lines.append(' same => n,Playback(ss-noservice)')
+            lines.append(' same => n,Hangup(21)')
+            lines.append(' same => n(' + allowed + '),NoOp(VoIP Provisioner COS: destino permitido; número original ${EXTEN})')
+        else:
+            lines.append(' same => n,NoOp(VoIP Provisioner COS: todos los destinos 9 + número están permitidos)')
+        # Prioridad de troncales y failover: omitir troncales deshabilitadas/llenas.
+        # ARG4=on devuelve el control al siguiente intento cuando Dial() falla.
+        for ti, tid in enumerate(tids):
+            trunk_label = label + '_t%d' % ti
+            attempt_label = label + '_attempt%d' % ti
+            next_label = label + ('_t%d' % (ti + 1) if ti + 1 < len(tids) else '_busy')
+            lines.append(' same => n(' + trunk_label + '),GotoIf($["x${OUTDISABLE_' + tid + '}" = "xon"]?' + next_label + ')')
+            lines.append(' same => n,GotoIf($["${OUTMAXCHANS_' + tid + '}" = ""]?' + attempt_label + ')')
+            lines.append(' same => n,GotoIf($[${GROUP_COUNT(OUT_' + tid + ')} >= ${OUTMAXCHANS_' + tid + '}]?' + next_label + ':' + attempt_label + ')')
+            lines.append(' same => n(' + attempt_label + '),Macro(dialout-trunk,' + tid + ',${EXTEN},,on)')
+        lines.append(' same => n(' + label + '_busy),Macro(outisbusy,)')
+    lines.extend([COS_ROUTE_END, ''])
+    return '\n'.join(lines)
+
+
+def validate_cos_route_conflicts(content, rules):
+    targets = set()
+    for rule in rules:
+        if not rule.get('activo', True) or str(rule.get('modo') or '') != 'clase_servicio':
+            continue
+        for value in (rule.get('internos') or []):
+            targets.add(str(value))
+    if not targets:
+        return
+    in_context = False
+    for line in content.splitlines():
+        ctx = re.match(r'^\s*\[([^\]]+)\]', line)
+        if ctx:
+            in_context = ctx.group(1).strip().lower() == 'outbound-allroutes-custom'
+            continue
+        if not in_context:
+            continue
+        m = re.match(r'^\s*exten\s*=>\s*([^,]+)\s*,', line, re.I)
+        if not m:
+            continue
+        value = m.group(1).strip()
+        if '/' not in value:
+            continue
+        pattern, caller = value.rsplit('/', 1)
+        caller = caller.strip()
+        if caller in targets and pattern.strip().startswith('_9'):
+            raise RuntimeError('Ya existe una regla personalizada para el interno ' + caller + ' y llamadas 9 + número en [outbound-allroutes-custom]. Quitá o integrá esa regla antes de activar la clase; no se modificó el dialplan.')
+
+def atomic_write(path, content):
     if not rules:
         return ''
     encoded = base64.b64encode(json.dumps(rules, ensure_ascii=True, separators=(',', ':')).encode('utf-8')).decode('ascii')
@@ -16369,6 +16622,7 @@ def render_block(rules, include_context=True):
             lines.append(' same => n,Playback(ss-noservice)')
             lines.append(' same => n,Hangup(21)')
             lines.append(' same => n(' + label + '_ready),NoOp(VoIP Provisioner: clase de servicio usa troncal ${DIAL_TRUNK})')
+            lines.append(' same => n,Goto(' + label + '_next)')
         else:
             prefs = sorted(set(str(x) for x in (r.get('prefijos') or [])), key=lambda x: (len(x), x))
             for pi, pref in enumerate(prefs):
@@ -16421,38 +16675,72 @@ def run_ast(command):
     if not isinstance(err, str): err = err.decode('utf-8', 'replace')
     return out, err, p.returncode
 
+
+def outbound_custom_context_state():
+    shown, err, rc = run_ast('dialplan show outbound-allroutes')
+    if rc != 0 or re.search(r'no such context|does not exist|unable to find', shown + '\n' + err, re.I):
+        return False, 'Asterisk no pudo consultar [outbound-allroutes].'
+    includes = re.findall(r"(?im)^\s*Include\s*=>\s*['\"]?([^'\"\s]+)", shown)
+    includes = [x.strip().lower() for x in includes]
+    if 'outbound-allroutes-custom' not in includes:
+        return False, 'Issabel no incluye outbound-allroutes-custom dentro de outbound-allroutes.'
+    custom_index = includes.index('outbound-allroutes-custom')
+    route_indices = [i for i, name in enumerate(includes) if name.startswith('outrt-')]
+    if route_indices and custom_index > min(route_indices):
+        return False, 'outbound-allroutes-custom aparece después de las rutas salientes. No se puede garantizar que intercepte la llamada antes que ellas.'
+    return True, 'Contexto personalizado incluido antes de las rutas salientes.'
+
 def main():
     mode = str(P.get('mode') or 'probe')
     if not os.path.isfile(PATH):
         raise RuntimeError('No existe /etc/asterisk/extensions_custom.conf; no se creó un archivo no incluido por Issabel.')
     if not custom_include_ok():
         raise RuntimeError('extensions.conf no incluye extensions_custom.conf. No se modificó el dialplan.')
+
     original = read_text(PATH)
     base, old_block, had_block = strip_block(original)
+    base, old_cos_route_block, had_cos_route_block = strip_cos_route_block(base)
     old_rules = decode_rules(old_block)
+    managed_hook = bool(re.search(r'^\s*\[macro-dialout-trunk-predial-hook\]', old_block, re.I | re.M))
     file_hook = bool(re.search(r'^\s*\[macro-dialout-trunk-predial-hook\]', base, re.I | re.M))
     hook_integrable = bool(file_hook and hook_context_supported(base))
+    old_hook_rules = [r for r in old_rules
+                      if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
     if mode == 'probe':
         loaded_hook = False
-        if not had_block and not file_hook:
+        if old_hook_rules and not file_hook and not managed_hook:
             shown, serr, src = run_ast('dialplan show macro-dialout-trunk-predial-hook')
             loaded_hook = bool(re.search(r"macro-dialout-trunk-predial-hook.*created by", shown, re.I))
+        route_ready, route_message = outbound_custom_context_state()
         emit({'ok': True, 'reglas': old_rules, 'hay_bloque': had_block,
-              'hook_conflictivo': bool((file_hook and not hook_integrable) or (not file_hook and loaded_hook)),
-              'hook_existente_integrable': hook_integrable})
+              'hay_ruteo_cos': had_cos_route_block,
+              'hook_conflictivo': bool(old_hook_rules and ((file_hook and not hook_integrable) or (not file_hook and loaded_hook))),
+              'hook_existente_integrable': hook_integrable,
+              'cos_route_context_ready': route_ready,
+              'cos_route_context_message': route_message})
     if mode != 'apply':
         raise RuntimeError('Modo remoto no permitido.')
     rules = safe_rules(P.get('reglas') or [])
-    if rules and file_hook and not hook_integrable:
-        raise RuntimeError('Se encontró un hook manual, pero su estructura no permite integrarlo con seguridad. No se modificó el dialplan. Revisá [macro-dialout-trunk-predial-hook] en extensions_custom.conf: debe tener una línea inicial ext en s, prioridad 1, que no termine el macro ni salte a otro destino.')
-    if rules and not had_block and not file_hook:
+    hook_rules = [r for r in rules
+                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
+    class_rules = [r for r in rules
+                   if r.get('activo', True) and str(r.get('modo') or '') == 'clase_servicio']
+    if class_rules:
+        route_ready, route_message = outbound_custom_context_state()
+        if not route_ready:
+            raise RuntimeError('No se puede instalar el ruteo por clase de servicio: ' + route_message + ' No se modificó el dialplan.')
+        validate_cos_route_conflicts(base, class_rules)
+    if hook_rules and file_hook and not hook_integrable:
+        raise RuntimeError('Se encontró un hook manual, pero su estructura no permite integrarlo con seguridad. No se modificó el dialplan. Revisá [macro-dialout-trunk-predial-hook] en extensions_custom.conf.')
+    if hook_rules and not file_hook and not managed_hook:
         shown, serr, src = run_ast('dialplan show macro-dialout-trunk-predial-hook')
         if re.search(r"macro-dialout-trunk-predial-hook.*created by", shown, re.I):
             raise RuntimeError('Asterisk ya tiene un hook cargado desde otra configuración y no aparece como contexto integrable en extensions_custom.conf. No se modificó el dialplan.')
     block = render_block(rules, include_context=(not file_hook))
+    cos_route_block = render_cos_route_block(rules)
     new_text = base
     if block:
-        if file_hook:
+        if hook_rules and file_hook:
             new_text = insert_managed_block(base, block)
         else:
             if new_text and not new_text.endswith('\n'):
@@ -16460,8 +16748,15 @@ def main():
             if new_text:
                 new_text += '\n'
             new_text += block
+    if cos_route_block:
+        if new_text and not new_text.endswith('\n'):
+            new_text += '\n'
+        if new_text:
+            new_text += '\n'
+        new_text += cos_route_block
     if new_text == original:
         emit({'ok': True, 'reglas': rules, 'backup': '', 'sin_cambios': True})
+
     stamp = time.strftime('%Y%m%d_%H%M%S') + '_' + str(os.getpid())
     backup = PATH + '.bak_vp_call_restrictions_' + stamp
     shutil.copy2(PATH, backup)
@@ -16470,10 +16765,26 @@ def main():
         out, err, rc = run_ast('dialplan reload')
         if rc != 0 or re.search(r'Unable to connect|No such command|Could not reload', out + '\n' + err, re.I):
             raise RuntimeError('Asterisk no confirmó dialplan reload: ' + (err or out)[-400:])
-        if rules:
+        if hook_rules:
             shown, serr, src = run_ast('dialplan show macro-dialout-trunk-predial-hook')
             if 'VoIP Provisioner call restrictions V1' not in shown:
                 raise RuntimeError('Asterisk no confirmó la carga del hook de restricciones: ' + (serr or shown)[-400:])
+        if class_rules:
+            shown, serr, src = run_ast('dialplan show outbound-allroutes-custom')
+            if 'VoIP Provisioner COS:' not in shown:
+                raise RuntimeError('Asterisk no confirmó la carga de las reglas de ruteo por clase de servicio: ' + (serr or shown)[-400:])
+            # Verificar la marca exclusiva de cada interno. Asterisk no siempre
+            # representa el sufijo CallerID (/_interno) en "dialplan show",
+            # aunque haya cargado la extensión y todas sus prioridades.
+            for rule in class_rules:
+                for value in (rule.get('internos') or []):
+                    ext = str(value)
+                    marker = 'VP_COS_ROUTE_EXT_' + ext
+                    if marker not in shown:
+                        raise RuntimeError('Asterisk no confirmó la regla de salida 9 + número del interno ' + ext + ': ' + (serr or shown)[-400:])
+            route_ready, route_message = outbound_custom_context_state()
+            if not route_ready:
+                raise RuntimeError('El contexto personalizado dejó de preceder a las rutas salientes: ' + route_message)
     except Exception:
         try:
             shutil.copy2(backup, PATH)
@@ -16588,8 +16899,8 @@ def api_vp_call_restrictions_save_v2():
                 raise ValueError('Cada prefijo debe contener sólo dígitos (1–20). Ejemplos: 15, 00, 011.')
             if value not in prefixes:
                 prefixes.append(value)
-        if not prefixes or len(prefixes) > 30:
-            raise ValueError('Definí entre 1 y 30 prefijos para la regla.')
+        if (not prefixes and not service_class) or len(prefixes) > 30:
+            raise ValueError('Definí prefijos para el bloqueo o hasta 30 prefijos permitidos para la clase de servicio.')
         raw_exts = data.get('internos', [])
         if not isinstance(raw_exts, list):
             raise ValueError('Seleccioná uno o varios internos.')
@@ -16756,7 +17067,11 @@ def api_vp_internos_permisos_troncales_v1():
         for rule in (remote.get('reglas', []) or []):
             if str(rule.get('modo') or 'bloquear_prefijos') not in ('permitir_troncales', 'clase_servicio'):
                 continue
-            ids = sorted(set(str(x) for x in (rule.get('troncales_ids') or [])), key=lambda x: int(x))
+            ids = []
+            for value in (rule.get('troncales_ids') or []):
+                value = str(value)
+                if value not in ids:
+                    ids.append(value)
             for ext in (rule.get('internos') or []):
                 assignments[str(ext)] = ids
         return jsonify({'ok': True, 'perfil': perfil_nombre, 'extensiones': extensions,
@@ -16819,14 +17134,14 @@ def api_vp_interno_permisos_troncales_v1():
                 updated.append(copy_rule)
         if trunk_ids:
             for ext in extensions:
-                updated.append({'id': uuid.uuid4().hex, 'modo': 'permitir_troncales',
-                                'nombre': 'Permisos de troncales - ' + ext, 'prefijos': [],
+                updated.append({'id': uuid.uuid4().hex, 'modo': 'clase_servicio',
+                                'nombre': 'Ruteo por troncal - ' + ext, 'prefijos': [],
                                 'internos': [ext], 'alcance': 'todas', 'destino_id': '',
                                 'destino_nombre': 'Troncales permitidas', 'troncales_ids': trunk_ids,
                                 'activo': True})
         applied = _vp_call_restrictions_remote(perfil, {'mode': 'apply', 'reglas': updated}, timeout=90)
         backup_path = applied.get('backup', '') or ''
-        message = ('Se asignaron ' + str(len(trunk_ids)) + ' troncal(es) permitida(s) a ' + str(len(extensions)) + ' interno(s).') if trunk_ids else ('Se quitaron las restricciones de troncal de ' + str(len(extensions)) + ' interno(s).')
+        message = ('Se asignó prioridad de salida por ' + str(len(trunk_ids)) + ' troncal(es) a ' + str(len(extensions)) + ' interno(s). El 9 se conserva al salir.') if trunk_ids else ('Se quitó la asignación de troncal de ' + str(len(extensions)) + ' interno(s); vuelven a usar las rutas normales de Issabel.')
         return jsonify({'ok': True, 'mensaje': message, 'respaldo': backup_path,
                         'internos': extensions, 'troncales_ids': trunk_ids})
     except ValueError as exc:
