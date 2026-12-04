@@ -20,6 +20,7 @@ from app.config import (COLUMNAS_EXCEL, CARPETA_CONFIGS, cargar_config, guardar_
                         cargar_ubicaciones_perfiles, guardar_ubicaciones_perfiles,
                         get_excel_file_legacy, SFTP_SERVERS_FILE)
 from app.ssh_client import ejecutar_comando_ssh, conectar_sftp
+from app.vlan_provision import aplicar_vlan, publicar_vlan, vlan_id
 from app.asterisk import (interno_existe_mysql, crear_peer_en_asterisk,
                           crear_interno_individual_en_asterisk,
                           crear_internos_lote_en_asterisk,
@@ -5315,7 +5316,7 @@ def api_generar():
     d = request.json or {}
     cfg = cargar_config()
 
-    # Edicion de datos: no ejecutar aprovisionamiento de telefonos.
+    # Edicion de datos: solo la VLAN actualiza el archivo del telefono.
     if request.path.rstrip('/').endswith('/api/editar'):
         if d.get('password') != cfg.get('seguridad', {}).get('admin_password'):
             return jsonify({'status': 'error', 'message': 'Contraseña de administrador incorrecta'}), 401
@@ -5341,10 +5342,10 @@ def api_generar():
             return jsonify({'status': 'error', 'message': 'No se pudo preparar el inventario para editar.'}), 500
 
         nuevo_vlan_validar = str(d.get('nuevo_vlan', '') or '').strip()
-        if nuevo_vlan_validar and (not nuevo_vlan_validar.isdigit() or int(nuevo_vlan_validar) < 1 or int(nuevo_vlan_validar) > 4094):
+        if nuevo_vlan_validar and (not re.fullmatch(r'[0-9]{1,4}', nuevo_vlan_validar) or int(nuevo_vlan_validar) < 1 or int(nuevo_vlan_validar) > 4094):
             return jsonify({'status': 'error', 'message': 'La VLAN debe ser un número entre 1 y 4094.'}), 400
         mac_vlan_edicion = REGEX_LIMPIAR_MAC.sub('', str(d.get('mac_original') or d.get('nueva_mac') or '').lower())
-        if nuevo_vlan_validar and len(mac_vlan_edicion) != 12:
+        if (nuevo_vlan_validar or d.get('aplicar_vlan_telefono') is True) and len(mac_vlan_edicion) != 12:
             return jsonify({'status': 'error', 'message': 'Para asignar una VLAN, el teléfono debe tener una MAC válida.'}), 400
 
         wb_edicion = load_workbook(ep_edicion)
@@ -5392,7 +5393,22 @@ def api_generar():
                         break
 
             if fila_encontrada is None:
+                if 'nuevo_vlan' in d and (mac_original or d.get('aplicar_vlan_telefono') is True):
+                    return jsonify({'status': 'error', 'message': 'No se encontro la MAC exacta; no se modifico otro telefono.'}), 404
                 fila_encontrada = filas_interno[0]
+
+            aplicar_vlan_edicion = False
+            if 'nuevo_vlan' in d:
+                if 'VLAN' not in encabezados:
+                    return jsonify({'status': 'error', 'message': 'Falta la columna VLAN.'}), 400
+                anterior_vlan = str(fila_encontrada[encabezados.index('VLAN')].value or '').strip()
+                nuevo_vlan_validar = '' if not nuevo_vlan_validar else vlan_id(nuevo_vlan_validar)
+                d['nuevo_vlan'] = nuevo_vlan_validar
+                aplicar_vlan_edicion = (d.get('aplicar_vlan_telefono') is True or
+                                        anterior_vlan != nuevo_vlan_validar)
+                if aplicar_vlan_edicion and (len(mac_original) != 12 or idx_mac is None or
+                        normalizar_mac_edicion(fila_encontrada[idx_mac].value) != mac_original):
+                    return jsonify({'status': 'error', 'message': 'La VLAN requiere una MAC exacta del inventario.'}), 400
 
             # Los datos particulares (edificio, piso, modelo) solo
             # cambian en la fila/MAC seleccionada.
@@ -5441,7 +5457,22 @@ def api_generar():
                     }), 502
                 mensaje_edicion = 'Datos guardados en Excel y nombres actualizados en Issabel.'
 
-            wb_edicion.save(ep_edicion)
+            if aplicar_vlan_edicion:
+                modelo_edicion = str(fila_encontrada[encabezados.index('Modelo Telefono')].value or '') if 'Modelo Telefono' in encabezados else ''
+                try:
+                    publicar_vlan(pf_edicion, mac_original, modelo_edicion,
+                                  nuevo_vlan_validar, CARPETA_CONFIGS, conectar_sftp)
+                except Exception:
+                    logger.exception('No se pudo actualizar VLAN del archivo de aprovisionamiento')
+                    return jsonify({'status': 'error', 'message': 'No se pudo confirmar el archivo CFG/XML del telefono en TFTP. No se guardo la VLAN en el Excel. Revisar modelo, MAC, archivo y conexion SFTP.'}), 502
+                mensaje_edicion = 'VLAN guardada en el archivo TFTP. Reinicie el telefono manualmente para aplicar el cambio.'
+            try:
+                wb_edicion.save(ep_edicion)
+            except Exception:
+                if aplicar_vlan_edicion:
+                    logger.exception('Archivo VLAN confirmado, pero fallo el guardado del inventario')
+                    return jsonify({'status': 'error', 'message': 'Archivo TFTP actualizado, pero no se pudo guardar el inventario. Reintente la edicion antes de reiniciar.'}), 502
+                raise
         finally:
             wb_edicion.close()
 
@@ -5455,10 +5486,13 @@ def api_generar():
             logger.exception("No se pudo guardar la edición del Excel en el servidor remoto.")
             return jsonify({
                 'status': 'error',
-                'message': 'La edición no quedó guardada en el servidor remoto: {}'.format(str(e)[:220])
+                'message': ('Archivo TFTP actualizado, pero fallo la copia remota del inventario. Reintente antes de reiniciar.' if aplicar_vlan_edicion else
+                            'La edición no quedó guardada en el servidor remoto: {}'.format(str(e)[:220]))
             }), 502
 
-        return jsonify({'status': 'ok', 'message': mensaje_edicion})
+        return jsonify({'status': 'ok', 'message': mensaje_edicion,
+                        'archivo_vlan_actualizado': aplicar_vlan_edicion,
+                        'reinicio_manual': aplicar_vlan_edicion})
 
     pf = buscar_perfil(d.get('perfil_nombre', ''))
     tarea_id = "gen_{}_{}".format(d.get('interno', ''), int(time.time()))
@@ -5469,8 +5503,10 @@ def api_generar():
     ml = REGEX_LIMPIAR_MAC.sub('', d.get('mac', '').upper())
     sn = d.get('numero_serie', '').strip().upper()
     vlan = str(d.get('vlan', '') or '').strip()
-    if vlan and (not vlan.isdigit() or int(vlan) < 1 or int(vlan) > 4094):
+    if vlan and (not re.fullmatch(r'[0-9]{1,4}', vlan) or int(vlan) < 1 or int(vlan) > 4094):
         return jsonify({'status': 'error', 'message': 'La VLAN debe ser un número entre 1 y 4094.', 'tarea_id': tarea_id}), 400
+    if vlan:
+        vlan = vlan_id(vlan)
     if vlan and len(ml) != 12:
         return jsonify({'status': 'error', 'message': 'Para asignar una VLAN, el teléfono debe tener una MAC válida.', 'tarea_id': tarea_id}), 400
     ep = get_excel_file(d.get('perfil_nombre', ''))
@@ -5818,6 +5854,7 @@ def api_generar():
                             )
                         )
 
+                    cont = aplicar_vlan(cont.encode('utf-8'), modelo_cfg, vlan).decode('utf-8')
                     _vp_validar_plantilla_generada(cont, validar_xml=True)
 
                     logger.info(
@@ -5861,6 +5898,7 @@ def api_generar():
                             )
                         )
 
+                    cont = aplicar_vlan(cont.encode('utf-8'), modelo_cfg, vlan).decode('utf-8')
                     _vp_validar_plantilla_generada(cont)
 
                     # Fanvil: el servidor de Flash/Autoprovisioning
@@ -5989,8 +6027,7 @@ def api_generar():
                             row[csn].value = sn
                         if modelo_req:
                             row[cmodelo].value = modelo_req
-                        if vlan:
-                            row[cvlan].value = vlan
+                        row[cvlan].value = vlan
 
                         encontrado = True
                         break

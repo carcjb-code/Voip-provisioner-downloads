@@ -1,8 +1,8 @@
 {
     "schema_version":  1,
     "platform":  "android-mobile",
-    "source_commit":  "68257575ac94a17ee4505accc0d5c9e5ada3e547",
-    "updated_at":  "2026-12-04T16:19:19.3887292Z",
+    "source_commit":  "18afa05d34aad91ee7fbcda513e98ffab6c8b8f2",
+    "updated_at":  "2026-12-04T17:19:43.5404504Z",
     "files":  [
                   {
                       "path":  "app/ami_client.py",
@@ -71,8 +71,8 @@
                   },
                   {
                       "path":  "app/routes.py",
-                      "sha256":  "ee8380789712f98f3dcb1519ec656fd1a2c9e3a4543bfc8ecd1128682bb41bd7",
-                      "size":  689823
+                      "sha256":  "834535995274b9f6203df168b9fcf0cd27f9d2265c362617363aa84b71e4b92d",
+                      "size":  692937
                   },
                   {
                       "path":  "app/ssh_client.py",
@@ -83,6 +83,11 @@
                       "path":  "app/tftp_diagnostic.py",
                       "sha256":  "fe6723203e69fe1ef812c5ac14d4b1b5ff056eeaed84cb07973d7b2b4cf63cf9",
                       "size":  14968
+                  },
+                  {
+                      "path":  "app/vlan_provision.py",
+                      "sha256":  "4972a4672db31c62f8a1947a836428a64a57b964c25c70d6ba08782d216a9c33",
+                      "size":  5330
                   },
                   {
                       "path":  "data/plantillas/Denwa DW-320G.cfg",
@@ -96,8 +101,8 @@
                   },
                   {
                       "path":  "data/plantillas/GrandstreamGXP1628.xml",
-                      "sha256":  "914716088c182fac35237f35a0b65c3526f2d2ed3eb6fd4a51dcb38de589ae17",
-                      "size":  632
+                      "sha256":  "0559f8b54c1090a87eb2a5eafd3116eddc510b6b2e093ab4b2eb1dca6a8caf6c",
+                      "size":  651
                   },
                   {
                       "path":  "static/dashboard_configuraciones.jpg",
@@ -216,8 +221,8 @@
                   },
                   {
                       "path":  "templates/monitoreo.html",
-                      "sha256":  "04a67a965927d36d80c01e248aac5e2f37219c6f2b5e3bcd8ce6c0ad9ca1090c",
-                      "size":  396477
+                      "sha256":  "27d472c2fd1e35cad5a3f89af702b394cc1b612fde85d27053d11a34f1b1f3c1",
+                      "size":  396667
                   },
                   {
                       "path":  "templates/softphone.html",
@@ -5748,6 +5753,13 @@
                     },
                     {
                         "source_commit":  "68257575ac94a17ee4505accc0d5c9e5ada3e547",
+                        "requires_full_update":  false,
+                        "full_update_paths":  [
+
+                                              ]
+                    },
+                    {
+                        "source_commit":  "18afa05d34aad91ee7fbcda513e98ffab6c8b8f2",
                         "requires_full_update":  false,
                         "full_update_paths":  [
 

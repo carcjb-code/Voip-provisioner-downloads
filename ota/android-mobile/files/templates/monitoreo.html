@@ -3255,11 +3255,13 @@ async function vpVlanEditar(interno){
       perfil_nombre:vpGrupoPerfilActual(),
       interno_original:String(interno),
       mac_original:equipo.mac,
-      nuevo_vlan:nueva
+      nuevo_vlan:nueva,
+      aplicar_vlan_telefono:true
     })});
     var d=await r.json();
     if(!r.ok||d.status!=='ok') throw new Error(d.message||'No se pudo guardar la VLAN.');
-    alert('VLAN guardada en el inventario del teléfono.');
+    if(!d.archivo_vlan_actualizado) throw new Error('El servidor no confirmó el archivo TFTP. Actualizá VoIP Provisioner.');
+    alert(d.message||'Archivo TFTP actualizado. Reiniciá el teléfono manualmente.');
     await vpCargarVlanInventario(true);
   }catch(e){
     alert(e&&e.message?e.message:String(e));

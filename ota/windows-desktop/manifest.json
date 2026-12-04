@@ -1,8 +1,8 @@
 {
     "schema_version":  1,
     "platform":  "windows-desktop",
-    "source_commit":  "e8612dfe282b47a8574ed51532559f3740c15483",
-    "updated_at":  "2026-12-04T16:19:20.0809230Z",
+    "source_commit":  "0c51fd3382809e9dcb10d8ce08a4643d5c390ba7",
+    "updated_at":  "2026-12-04T17:19:44.6505189Z",
     "files":  [
                   {
                       "path":  "app/ami_client.py",
@@ -71,8 +71,8 @@
                   },
                   {
                       "path":  "app/routes.py",
-                      "sha256":  "998612f7510075a11af28bafe59b968d17efceae98ca57dc7fda3102083bf35a",
-                      "size":  689759
+                      "sha256":  "8812e9c8adb70c9fccf6c8a88c605cc9e7a4de833854f4359706c0c77ff49065",
+                      "size":  692866
                   },
                   {
                       "path":  "app/ssh_client.py",
@@ -83,6 +83,11 @@
                       "path":  "app/tftp_diagnostic.py",
                       "sha256":  "fe6723203e69fe1ef812c5ac14d4b1b5ff056eeaed84cb07973d7b2b4cf63cf9",
                       "size":  14968
+                  },
+                  {
+                      "path":  "app/vlan_provision.py",
+                      "sha256":  "4972a4672db31c62f8a1947a836428a64a57b964c25c70d6ba08782d216a9c33",
+                      "size":  5330
                   },
                   {
                       "path":  "data/plantillas/Denwa DW-320G.cfg",
@@ -216,8 +221,8 @@
                   },
                   {
                       "path":  "templates/monitoreo.html",
-                      "sha256":  "04a67a965927d36d80c01e248aac5e2f37219c6f2b5e3bcd8ce6c0ad9ca1090c",
-                      "size":  396477
+                      "sha256":  "27d472c2fd1e35cad5a3f89af702b394cc1b612fde85d27053d11a34f1b1f3c1",
+                      "size":  396667
                   },
                   {
                       "path":  "templates/softphone.html",
@@ -5885,6 +5890,13 @@
                     },
                     {
                         "source_commit":  "e8612dfe282b47a8574ed51532559f3740c15483",
+                        "requires_full_update":  false,
+                        "full_update_paths":  [
+
+                                              ]
+                    },
+                    {
+                        "source_commit":  "0c51fd3382809e9dcb10d8ce08a4643d5c390ba7",
                         "requires_full_update":  false,
                         "full_update_paths":  [
 
