@@ -10,6 +10,7 @@
 <P3>{nombre_mostrar}</P3>
 <P47>{servidor_sip}</P47>
 <P48>{servidor_sip}</P48>
+<P51>{vlan}</P51>
 <P31>1</P31>
 <P32>60</P32>
 <P40>5060</P40>

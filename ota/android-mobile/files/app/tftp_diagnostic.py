@@ -12,7 +12,6 @@ from datetime import datetime
 TFTP_ROOT = "/tftpboot"
 
 DEFAULT_PHONE = "12.1.2.100"
-DEFAULT_SERVER = "10.12.9.5"
 
 BACKUP_ROOT = "/opt/backup/voip-provisioner/tftp"
 

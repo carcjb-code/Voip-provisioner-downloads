@@ -1625,8 +1625,7 @@ h1.vp-page-title,
               >Grupo de captura <span class="vp-orden-ind">↕</span></th>
               <th id="vpClaseServicioTh" class="th-filtro" title="Clic para ordenar" onclick="vpCambiarOrdenPeer('claseServicio')">Clase de servicio <span class="vp-orden-ind">↕</span></th>
               <th id="peerUbicacionTh" class="th-filtro" title="Clic para ordenar" onclick="vpCambiarOrdenPeer('ubicacion')">Ubicación <span class="vp-orden-ind">↕</span></th>
-              <th
-                id="vpVlanTh">VLAN</th>
+              <th id="vpVlanTh">VLAN</th>
               <th
                 id="vpDesvioTh"
                 class="th-filtro"
@@ -3351,7 +3350,7 @@ function renderPeersPage(){
     );
 
   if(!pagina.length){
-    $('peersBody').innerHTML='<tr><td colspan="8" class="empty">'+
+    $('peersBody').innerHTML='<tr><td colspan="10" class="empty">'+
       (total ? 'No hay internos en esta página' : 'No hay internos que coincidan con la búsqueda o el filtro')+
       '</td></tr>';
   }else{
@@ -5913,7 +5912,7 @@ function vpPermisosTroncalesAbrir(interno){
   var selectedIds=ids.map(String);
   var trunkRows=vpPermisosTroncalesCatalogo.slice().sort(function(a,b){var ai=selectedIds.indexOf(String(a.id));var bi=selectedIds.indexOf(String(b.id));if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
   var trunks=trunkRows.map(function(t){
-    return '<div class="vpt-trunk-row" data-vpt-row="${esc(t.id)}"><label><input type="checkbox" data-vpt-id="${esc(t.id)}"'+(selectedIds.indexOf(String(t.id))>=0?' checked':'')+'> '+esc(t.nombre||('Troncal '+t.id))+' ('+esc(t.tecnologia||'')+' · ID '+esc(t.id)+')</label><span><button type="button" data-vpt-up title="Subir prioridad">↑</button><button type="button" data-vpt-down title="Bajar prioridad">↓</button></span></div>';
+    return '<div class="vpt-trunk-row" data-vpt-row="'+esc(t.id)+'"><label><input type="checkbox" data-vpt-id="'+esc(t.id)+'"'+(selectedIds.indexOf(String(t.id))>=0?' checked':'')+'> '+esc(t.nombre||('Troncal '+t.id))+' ('+esc(t.tecnologia||'')+' · ID '+esc(t.id)+')</label><span><button type="button" data-vpt-up title="Subir prioridad">↑</button><button type="button" data-vpt-down title="Bajar prioridad">↓</button></span></div>';
   }).join('');
   modal.innerHTML='<div class="vpt-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Clase de servicio · Troncales permitidas</h3><button type="button" id="vptClose">×</button></div><label for="vptInterno">Interno</label><select id="vptInterno">'+opts+'</select><p>Seleccioná las troncales y ordenalas por prioridad (primera principal, luego alternativas):</p><div class="vpt-list">'+(trunks||'No hay troncales configuradas.')+'</div><small>La primera troncal será la principal; las siguientes se intentarán como respaldo. Las llamadas 9 + número conservan el 9. Si dejás todas desmarcadas, el interno vuelve a las rutas normales de Issabel.</small><p id="vptError" style="color:var(--red)"></p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="vptCancel">Cancelar</button><button type="button" class="vpt-primary" id="vptSave">Guardar permisos</button></div></div>';
   modal.hidden=false;
@@ -9720,7 +9719,7 @@ async function vpRuteoV6GuardarRango(){
       var grid=m.querySelector('.vpcr2-grid');var internals=m.querySelector('#vpcr2Filter').closest('.vpcr2-field');
       var selected=(o.troncales_ids||[]).map(String);
       var trunkRows=(d.troncales||[]).slice().sort(function(a,b){var ai=selected.indexOf(String(a.id));var bi=selected.indexOf(String(b.id));if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
-      var opts=trunkRows.map(function(t){return '<div data-vpcr2-trunk-row="${esc(t.id)}" style="display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:3px 5px"><label class="vpcr2-trunk-opt" style="flex:1;border:0;margin:0"><input type="checkbox" data-vpcr2-trunk="${esc(t.id)}"'+(selected.indexOf(String(t.id))>=0?' checked':'')+'><span>'+esc(t.nombre)+'</span><small>ID '+esc(t.id)+'</small></label><span style="display:flex;gap:3px"><button type="button" data-vpcr2-trunk-up title="Subir prioridad">↑</button><button type="button" data-vpcr2-trunk-down title="Bajar prioridad">↓</button></span></div>';}).join('');
+      var opts=trunkRows.map(function(t){return '<div data-vpcr2-trunk-row="'+esc(t.id)+'" style="display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:3px 5px"><label class="vpcr2-trunk-opt" style="flex:1;border:0;margin:0"><input type="checkbox" data-vpcr2-trunk="'+esc(t.id)+'"'+(selected.indexOf(String(t.id))>=0?' checked':'')+'><span>'+esc(t.nombre)+'</span><small>ID '+esc(t.id)+'</small></label><span style="display:flex;gap:3px"><button type="button" data-vpcr2-trunk-up title="Subir prioridad">↑</button><button type="button" data-vpcr2-trunk-down title="Bajar prioridad">↓</button></span></div>';}).join('');
       var field=document.createElement('div');field.className='vpcr2-field full';field.innerHTML='<label>Troncales permitidas · orden de prioridad</label><div class="vpcr2-ext-list vpcr2-trunk-priority-list" style="max-height:220px">'+(opts||'<div class="vpcr2-help">No se encontraron troncales.</div>')+'</div><div class="vpcr2-help">La primera es la principal. Si no puede cursar la llamada, Issabel intenta la siguiente. Usá ↑ y ↓ para ordenar. La numeración marcada con 9 se envía completa.</div>';
       if(internals)grid.insertBefore(field,internals);
       var trunkList=field.querySelector('.vpcr2-trunk-priority-list');

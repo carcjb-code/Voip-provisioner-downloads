@@ -1,6 +1,6 @@
 # VoIP Provisioner — Descargas oficiales
 
-Este repositorio contiene exclusivamente los instaladores públicos de VoIP Provisioner. El código fuente y la configuración interna permanecen en un repositorio privado.
+Este repositorio contiene los instaladores públicos y los archivos permitidos para actualizaciones incrementales. El repositorio completo del código y la configuración interna permanece privado.
 
 ## Descargas
 
@@ -28,7 +28,7 @@ Los paquetes ZIP son versiones portables: extraé su contenido y ejecutá `VoIPP
 ## Actualizaciones y advertencias
 
 - Las descargas son públicas; el código fuente y la configuración interna no se publican.
-- En las compilaciones Android, el actualizador incremental de Mantenimiento puede depender de servicios del repositorio privado; esa función podría no estar disponible para usuarios externos.
+- El actualizador de Mantenimiento consulta los manifiestos públicos de Android y Windows. Los cambios compatibles de Python, interfaz y plantillas se pueden aplicar incrementalmente; los cambios nativos requieren descargar el paquete completo. Android siempre solicita confirmar la instalación del APK.
 - No utilices compilaciones de prueba en centrales de producción sin validarlas primero en un entorno de laboratorio.
 - Antes de reinstalar o cambiar una versión, exportá los perfiles de servidor y comprobá que puedan restaurarse.
 

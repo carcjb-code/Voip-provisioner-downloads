@@ -7,12 +7,54 @@ from app.ssh_client import ejecutar_comando_ssh
 
 logger = logging.getLogger(__name__)
 
-def es_host_local(host):
-    """Detecta Issabel local; los clientes instalables siempre trabajan por SSH."""
+
+def _vp_host_es_local(host):
+    """Detecta la propia máquina sin depender de IPs privadas fijas."""
     if os.environ.get('VOIP_PROVISIONER_DESKTOP') == '1':
         return False
     host = str(host or '').strip().lower().strip('[]')
-    return host in ('127.0.0.1', 'localhost', '10.12.9.5', '10.5.0.80', '::1')
+    if host in ('127.0.0.1', 'localhost', '::1'):
+        return True
+    if not host:
+        return False
+    try:
+        import socket
+        nombres = set()
+        ips_locales = set()
+        for nombre in (socket.gethostname(), socket.getfqdn()):
+            nombre = str(nombre or '').strip().lower()
+            if nombre:
+                nombres.add(nombre)
+                try:
+                    for info in socket.getaddrinfo(nombre, None):
+                        ips_locales.add(str(info[4][0]).split('%', 1)[0].lower())
+                except Exception:
+                    pass
+        if host in nombres:
+            return True
+        try:
+            p = subprocess.run(
+                ['hostname', '-I'], stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, universal_newlines=True, timeout=2
+            )
+            if p.returncode == 0:
+                ips_locales.update(
+                    str(ip).split('%', 1)[0].lower()
+                    for ip in (p.stdout or '').split()
+                )
+        except Exception:
+            pass
+        ips_host = set(
+            str(info[4][0]).split('%', 1)[0].lower()
+            for info in socket.getaddrinfo(host, None)
+        )
+        return bool(ips_host.intersection(ips_locales))
+    except Exception:
+        return False
+
+
+def es_host_local(host):
+    return _vp_host_es_local(host)
 
 def ejecutar_comando_local(cmd):
     try:
@@ -1137,10 +1179,7 @@ def crear_peer_en_asterisk(perfil, interno, password,
             perfil.get('host', '') or ''
         ).strip()
 
-        es_host_local_flag = (
-            os.environ.get('VOIP_PROVISIONER_DESKTOP') != '1'
-            and host.lower().strip('[]') in ('127.0.0.1', 'localhost', '10.12.9.5', '10.5.0.80', '::1')
-        )
+        es_host_local_flag = _vp_host_es_local(host)
 
         if es_host_local_flag:
 

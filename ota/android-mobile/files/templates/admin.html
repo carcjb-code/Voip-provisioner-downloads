@@ -165,19 +165,22 @@ html[data-theme="oscuro"] .mac-vendor-help{color:#aebbd0!important}
 .vp-menu-back:hover{border-color:var(--blue, #4da6ff);color:var(--blue, #4da6ff)}
 </style>
 <script id="vp-common-menu-back-script">
+function vpEsShellEscritorio(){
+  try{return localStorage.getItem('vpDesktopShell')==='1';}catch(e){return false;}
+}
 function vpConfigurarBotonMenuPrincipal(){
   var boton=document.getElementById('btnVolverMenuPrincipal');
-  if(boton && window.VoipProvisionerAndroid &&
-      typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function'){
-    boton.style.display='inline-flex';
-  }
+  var android=window.VoipProvisionerAndroid &&
+      typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function';
+  if(boton && (android || vpEsShellEscritorio())) boton.style.display='inline-flex';
 }
 function vpVolverMenuPrincipal(){
   try{
     if(window.VoipProvisionerAndroid &&
        typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function'){
-      window.VoipProvisionerAndroid.volverMenuPrincipal();
+      window.VoipProvisionerAndroid.volverMenuPrincipal();return;
     }
+    if(vpEsShellEscritorio()) window.location.href='/__desktop_dashboard';
   }catch(e){console.error('No se pudo volver al menú principal:',e);}
 }
 document.addEventListener('DOMContentLoaded',vpConfigurarBotonMenuPrincipal);
@@ -395,6 +398,17 @@ Seleccione un servidor y abra el explorador.
     </div>
 
 
+    <div class="card-neutral" id="reinicioWebCard" style="display:none;">
+        <h3>🔄 Reiniciar servicio</h3>
+        <p style="margin:10px 0 12px;">
+            Reinicia el servicio web VoIP Provisioner. La página esperará
+            a que el servidor vuelva a responder y se actualizará automáticamente.
+        </p>
+        <button type="button" class="btn btn-danger"
+                id="btnReinicioWeb" onclick="vpPedirReinicioWeb()">
+            🔄 Reiniciar servicio
+        </button>
+    </div>
     <div class="card-neutral" id="appUpdateCard" style="display:none;">
         <h3>🔄 Actualizar la aplicación desde el repositorio público</h3>
         <p id="appUpdateDescription" style="margin:10px 0 12px;">
@@ -429,35 +443,66 @@ Seleccione un servidor y abra el explorador.
     </div>
 
 <div class="card-neutral" id="appServerBackupCard" style="display:none;">
+    <div id="appServerBackupAndroid" style="display:none;">
         <h3>🛡️ Respaldo cifrado de servidores</h3>
         <p style="margin:10px 0 12px;">
-            Protege IP, usuarios y contraseñas SSH con cifrado AES-256-GCM. La copia se guarda fuera de la aplicación, en
-            <b>Documentos/VoIP Provisioner</b>. La primera vez elegí la carpeta Documentos; después se actualiza automáticamente cada vez que modificás los servidores.
-            Al instalar nuevamente, la app te preguntará si querés buscar ese archivo en Documentos y restaurar los servidores.
+            Protege IP, usuarios y contraseñas SSH con cifrado AES-256-GCM.
+            La copia se guarda fuera de la aplicación, en
+            <b>Documentos/VoIP Provisioner</b>. Se actualiza automáticamente
+            cuando modificás los servidores.
         </p>
         <p style="margin:0 0 12px;color:#8a5b00;font-size:13px;">
-            Definí una clave maestra y guardala en un lugar seguro. No se almacena en texto plano y no podemos recuperarla si la olvidás.
+            Definí una clave maestra y guardala en un lugar seguro.
+            No se almacena en texto plano y no podemos recuperarla si la olvidás.
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" onclick="VoipProvisionerAndroid.configurarRespaldoCifrado()">
+            <button type="button" class="btn btn-primary"
+                    onclick="VoipProvisionerAndroid.configurarRespaldoCifrado()">
                 🔐 Activar / actualizar respaldo
             </button>
-            <button type="button" class="btn btn-secondary" onclick="VoipProvisionerAndroid.restaurarRespaldoCifrado()">
+            <button type="button" class="btn btn-secondary"
+                    onclick="VoipProvisionerAndroid.restaurarRespaldoCifrado()">
                 📥 Restaurar servidores
             </button>
-            <button type="button" class="btn btn-secondary" onclick="VoipProvisionerAndroid.prepararDesinstalacion()">
+            <button type="button" class="btn btn-secondary"
+                    onclick="VoipProvisionerAndroid.prepararDesinstalacion()">
                 📦 Antes de desinstalar
             </button>
-            <button type="button" class="btn btn-danger" onclick="VoipProvisionerAndroid.eliminarRespaldoCifrado()">
+            <button type="button" class="btn btn-danger"
+                    onclick="VoipProvisionerAndroid.eliminarRespaldoCifrado()">
                 🗑️ Eliminar copia cifrada
             </button>
         </div>
         <small style="display:block;margin-top:10px;color:#777;line-height:1.45;">
-            Android no permite mostrar una pregunta durante la desinstalación desde Ajustes. Usá “Antes de desinstalar” para elegir si conservar o borrar la copia.
+            Android no permite mostrar una pregunta durante la desinstalación.
+            Usá “Antes de desinstalar” para elegir si conservar o borrar la copia.
         </small>
     </div>
-
-    
+    <div id="appServerBackupPortable" style="display:none;">
+        <h3>🛡️ Respaldo de servidores guardados</h3>
+        <p style="margin:10px 0 12px;">
+            Exportá los perfiles SSH y sus contraseñas a un archivo JSON
+            antes de reinstalar o migrar la aplicación. El archivo contiene
+            credenciales: guardalo en un lugar seguro.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary"
+                    onclick="exportarRespaldoServidoresUI()">
+                📤 Exportar servidores
+            </button>
+            <button type="button" class="btn btn-primary"
+                    onclick="document.getElementById('appServerBackupFile').click()">
+                📥 Seleccionar respaldo JSON
+            </button>
+            <input type="file" id="appServerBackupFile"
+                   accept=".json,application/json" style="display:none;"
+                   onchange="importarRespaldoServidores()">
+        </div>
+        <div id="appServerBackupMessage" role="status" aria-live="polite"
+             style="display:none;margin-top:12px;white-space:pre-wrap;
+                    overflow-wrap:anywhere;font-size:13px;line-height:1.45;"></div>
+    </div>
+</div>
 
     <div class="card-neutral" id="macVendorMaintenanceCard">
         <h3>📡 Actualizar modelos de teléfonos</h3>
@@ -499,9 +544,9 @@ Seleccione un servidor y abra el explorador.
         <div id="macVendorEstado" style="display:none;margin-top:12px;font-size:13px;line-height:1.45;"></div>
     </div>
 
-    
 
-    
+
+
 </div>
 
 <div id="seguridad" class="panel"><h2>🔐 Cambiar Contraseña</h2><div class="form-group"><label>Contraseña Actual</label><input type="password" id="secActual"></div><div class="form-group"><label>Nueva Contraseña</label><input type="password" id="secNueva"></div><div class="form-group"><label>Confirmar</label><input type="password" id="secConf"></div><button class="btn btn-danger" onclick="changePass()">🔐 Cambiar</button></div></div>
@@ -2971,6 +3016,70 @@ function adminButtonProgressReset(target){
     }
 
 
+    window.exportarRespaldoServidoresUI = function () {
+        try {
+            if (window.VoipProvisionerAndroid &&
+                typeof window.VoipProvisionerAndroid.exportarRespaldoServidores === 'function') {
+                window.VoipProvisionerAndroid.exportarRespaldoServidores();
+                return;
+            }
+            window.location.href = '/api/mantenimiento/servidores/exportar';
+        } catch (e) {
+            var area = el('appServerBackupMessage');
+            if (area) {
+                area.style.display = 'block';
+                area.style.color = '#b42318';
+                area.textContent = e.message || 'No se pudo exportar el respaldo.';
+            }
+        }
+    };
+
+    window.importarRespaldoServidores = async function () {
+        var input = el('appServerBackupFile');
+        var area = el('appServerBackupMessage');
+        var file = input && input.files && input.files.length ? input.files[0] : null;
+        if (!file) return;
+        if (area) {
+            area.style.display = 'block';
+            area.style.color = '#4b5563';
+            area.textContent = 'Validando respaldo JSON e importando los perfiles...';
+        }
+        try {
+            var form = new FormData();
+            form.append('file', file, file.name);
+            var d = await pedirJson('/api/mantenimiento/servidores/importar', {
+                method: 'POST',
+                body: form,
+                headers: {'Cache-Control': 'no-cache'}
+            });
+            if (area) {
+                area.style.color = '#18794e';
+                area.textContent = d.message || 'Respaldo importado correctamente.';
+            }
+            input.value = '';
+            if (typeof loadPerfilesAdmin === 'function') loadPerfilesAdmin(); else if (typeof cargarPerfiles === 'function') cargarPerfiles();
+        } catch (e) {
+            if (area) {
+                area.style.color = '#b42318';
+                area.textContent = e.message || 'No se pudo importar el respaldo.';
+            }
+        }
+    };
+
+    function configurarTarjetaRespaldoServidores() {
+        var card = el('appServerBackupCard');
+        var androidBox = el('appServerBackupAndroid');
+        var portableBox = el('appServerBackupPortable');
+        var android = !!(window.VoipProvisionerAndroid &&
+            typeof window.VoipProvisionerAndroid.configurarRespaldoCifrado === 'function');
+
+        if (card) card.style.display = 'block';
+        if (androidBox) androidBox.style.display = android ? 'block' : 'none';
+        if (portableBox) portableBox.style.display = android ? 'none' : 'block';
+    }
+
+    configurarTarjetaRespaldoServidores();
+
     window.inicializarActualizadorApp = async function () {
         var card = el('appUpdateCard');
         if (!card) return;
@@ -2978,13 +3087,9 @@ function adminButtonProgressReset(target){
             var d = await pedirJson('/api/mantenimiento/actualizacion-app/estado');
             if (!d.enabled) {
                 card.style.display = 'none';
-                var backupCardUnavailable = el('appServerBackupCard');
-                if (backupCardUnavailable) backupCardUnavailable.style.display = 'none';
                 return;
             }
             card.style.display = 'block';
-            var backupCard = el('appServerBackupCard');
-            if (backupCard) backupCard.style.display = 'block';
             var build = el('appUpdateBuildInfo');
             if (build) build.textContent =
                 'Plataforma: ' + (d.platform === 'android-mobile' ? 'Android' : 'Windows') +
@@ -3105,6 +3210,157 @@ function adminButtonProgressReset(target){
         window.inicializarActualizadorApp();
     }
 })();
+</script>
+
+
+
+
+<script id="vp-reinicio-web-only">
+function vpReinicioEsWeb(){
+    var android = !!window.VoipProvisionerAndroid;
+    var desktop = false;
+    try {
+        desktop = localStorage.getItem('vpDesktopShell') === '1';
+    } catch(e) {}
+    return !android && !desktop;
+}
+
+function vpConfigurarReinicioWeb(){
+    var card = document.getElementById('reinicioWebCard');
+    if(card && vpReinicioEsWeb()) {
+        card.style.display = 'block';
+    }
+}
+
+window.vpMostrarEsperaReinicioWeb = function(mensaje){
+    var overlay = document.getElementById('reinicioWebOverlay');
+
+    if(!overlay){
+        var style = document.createElement('style');
+        style.textContent = '@keyframes vpReinicioGiro{to{transform:rotate(360deg)}}';
+        document.head.appendChild(style);
+
+        overlay = document.createElement('div');
+        overlay.id = 'reinicioWebOverlay';
+        overlay.style.cssText =
+            'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.96);' +
+            'display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;text-align:center;';
+
+        overlay.innerHTML =
+            '<div style="max-width:460px;width:100%;">' +
+            '<div style="width:42px;height:42px;border:4px solid rgba(255,255,255,.25);' +
+            'border-top-color:#fff;border-radius:50%;animation:vpReinicioGiro .9s linear infinite;' +
+            'margin:0 auto 22px;"></div>' +
+            '<h2 style="color:#fff;margin-bottom:14px;">Reiniciando VoIP Provisioner</h2>' +
+            '<p id="reinicioWebMensaje" style="line-height:1.5;"></p>' +
+            '<button type="button" id="reinicioWebRetry" style="display:none;margin-top:20px;' +
+            'padding:10px 18px;border:0;border-radius:7px;cursor:pointer;">' +
+            'Volver a comprobar</button></div>';
+
+        document.body.appendChild(overlay);
+
+        document.getElementById('reinicioWebRetry').addEventListener('click', function(){
+            this.style.display = 'none';
+            window.vpEsperarReinicioWeb(Date.now());
+        });
+    }
+
+    document.getElementById('reinicioWebMensaje').textContent = mensaje;
+    overlay.style.display = 'flex';
+};
+
+window.vpEsperarReinicioWeb = async function(inicio){
+    var limite = 180000;
+
+    while(Date.now() - inicio < limite){
+        await new Promise(function(resolve){ setTimeout(resolve, 1500); });
+
+        try {
+            var r = await fetch('/admin?reinicio_verificacion=' + Date.now(), {
+                method: 'GET',
+                cache: 'no-store',
+                headers: {'Cache-Control':'no-cache'}
+            });
+
+            if(r.ok && Date.now() - inicio >= 7000){
+                document.getElementById('reinicioWebMensaje').textContent =
+                    'El servidor volvió a responder. Recargando la página...';
+
+                setTimeout(function(){ window.location.reload(); }, 1200);
+                return;
+            }
+        } catch(e) {}
+
+        document.getElementById('reinicioWebMensaje').textContent =
+            'Esperando que el servicio termine de reiniciarse y vuelva a estar disponible...';
+    }
+
+    document.getElementById('reinicioWebMensaje').textContent =
+        'No pudimos confirmar automáticamente que el servidor volvió a responder. Podés volver a comprobar la conexión.';
+
+    document.getElementById('reinicioWebRetry').style.display = 'inline-block';
+};
+
+window.vpPedirReinicioWeb = function(){
+    openPasswordModal(
+        'Reiniciar servicio web',
+        'Se reiniciará VoIP Provisioner. La página quedará temporalmente desconectada y se recargará cuando el servicio vuelva a responder.',
+        async function(password){
+            try {
+                var r = await fetch('/api/sistema/reiniciar?t=' + Date.now(), {
+                    method: 'POST',
+                    cache: 'no-store',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({password:password})
+                });
+
+                var raw = await r.text();
+                var d = {};
+                try { d = raw ? JSON.parse(raw) : {}; } catch(e) {}
+
+                if(r.status === 401 || r.status === 403){
+                    return {
+                        status: 'error',
+                        message: d.error || d.message || 'Contraseña incorrecta.'
+                    };
+                }
+
+                if(!r.ok || d.status !== 'ok'){
+                    return {
+                        status: 'error',
+                        message: d.error || d.message || 'No se pudo reiniciar el servicio.'
+                    };
+                }
+
+                window.vpMostrarEsperaReinicioWeb(
+                    'Reinicio solicitado. Esperando que el servidor vuelva a responder...'
+                );
+                window.vpEsperarReinicioWeb(Date.now());
+                return true;
+
+            } catch(e) {
+                var msg = String(e && e.message ? e.message : e);
+
+                if(/Failed to fetch|NetworkError|Load failed|network/i.test(msg)){
+                    window.vpMostrarEsperaReinicioWeb(
+                        'La conexión se interrumpió durante el reinicio. Comprobando cuándo vuelve el servidor...'
+                    );
+                    window.vpEsperarReinicioWeb(Date.now());
+                    return true;
+                }
+
+                return {status:'error', message:msg};
+            }
+        },
+        '🔄 Reiniciar'
+    );
+};
+
+if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', vpConfigurarReinicioWeb);
+}else{
+    vpConfigurarReinicioWeb();
+}
 </script>
 
 </body></html>

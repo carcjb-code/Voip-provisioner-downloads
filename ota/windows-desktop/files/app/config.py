@@ -5,7 +5,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-COLUMNAS_EXCEL = ["Edificio", "Piso", "Dependencia", "Nombre Mostrar", "Nombre Saliente", "Interno", "MAC", "IP", "Numero Serie", "Modelo Telefono"]
+COLUMNAS_EXCEL = ["Edificio", "Piso", "Dependencia", "Nombre Mostrar", "Nombre Saliente", "Interno", "MAC", "IP", "Numero Serie", "Modelo Telefono", "VLAN"]
 
 # Catálogo exclusivo de plantillas válidas. El nombre y la extensión deben coincidir.
 PLANTILLAS_PERMITIDAS = {
