@@ -6,7 +6,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>VoIP Provisioner</title>
+    <title>Provisionamiento</title>
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#4da6ff">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -374,12 +374,20 @@ h1.vp-page-title,
  .vp-page-title,h1.vp-page-title,.header h1.vp-page-title,.title h1.vp-page-title,.titulo-principal.vp-page-title{font-size:20px!important}
 }
 </style>
+<style id="vp-provisionamiento-branding-compat">
+    /* Los destinos de branding anteriores quedan disponibles para el JS legado, nunca visibles. */
+    #tituloPrincipal, #empresaNombre, #empresaLogo, .main-header .titulo-empresa { display:none !important; }
+    </style>
+<style id="vp-provisionamiento-tema-compat">
+    [data-vp-tema-oculto], #temaToggle, label[for="temaToggle"], .tema-switch { display:none !important; }
+    </style>
 </head>
 <body>
 <div class="container">
     <div class="main-header">
         <div class="titulo-container">
-            <div class="titulo-principal vp-page-title" id="tituloPrincipal">VoIP Provisioner</div>
+            <div class="titulo-principal vp-page-title" id="vpProvisionamientoTitulo">Provisionamiento</div>
+            <span id="tituloPrincipal" hidden aria-hidden="true" style="display:none!important"></span>
             <div class="titulo-empresa">
                 <img id="empresaLogo" class="empresa-logo" style="display:none;" alt="">
                 <span id="empresaNombre">Mi Empresa</span>
@@ -389,8 +397,8 @@ h1.vp-page-title,
             
             
             
-            <label class="tema-switch" title="Cambiar tema">
-                <input type="checkbox" id="temaToggle" onchange="alternarTema()">
+            <label class="tema-switch" title="Cambiar tema" data-vp-tema-oculto="1">
+                <input type="checkbox" id="temaToggle" onchange="alternarTema()" data-vp-tema-oculto="1">
                 <span class="slider"></span>
             </label>
             <button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back"
@@ -434,9 +442,7 @@ h1.vp-page-title,
                     <input type="text" id="interno" autocomplete="off" placeholder="🔢 Interno *">
                     <input type="password" id="password" autocomplete="new-password" placeholder="🔐 Contraseña">
                 </div>
-                <div class="fila campo-ancho">
-                    <input type="number" id="vlan" min="1" max="4094" step="1" inputmode="numeric" autocomplete="off" placeholder="🌐 VLAN del teléfono (opcional, 1-4094)">
-                </div>
+
                 <div class="fila-mac-sn campo-ancho">
                     <div class="mac-sn-fields">
                         <input type="text" id="mac" autocomplete="off" placeholder="🔖 MAC (12 hex)" maxlength="12">
