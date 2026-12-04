@@ -1,8 +1,8 @@
 {
     "schema_version":  1,
     "platform":  "android-mobile",
-    "source_commit":  "47802292312eecc98637907de1757ca8dbf5485e",
-    "updated_at":  "2026-12-04T13:27:20.9456949Z",
+    "source_commit":  "c27f17fb5848b5866a2de35401cbd10fd6a6abca",
+    "updated_at":  "2026-12-04T13:53:15.2459585Z",
     "files":  [
                   {
                       "path":  "app/ami_client.py",
@@ -211,8 +211,8 @@
                   },
                   {
                       "path":  "templates/index.html",
-                      "sha256":  "03674983238a4c2d18c2a14273ef2fa428aaf4425be1148e54093a499ecfc22f",
-                      "size":  182413
+                      "sha256":  "c406f16fc14ba3ccfa141f50246d3c66e391e5219b2bcceba0b249bcc91d1fa7",
+                      "size":  182146
                   },
                   {
                       "path":  "templates/monitoreo.html",
@@ -5737,6 +5737,13 @@
                                                   "instalador.iss",
                                                   "VoIP_Provisioner.spec",
                                                   "windows_version_info.py"
+                                              ]
+                    },
+                    {
+                        "source_commit":  "c27f17fb5848b5866a2de35401cbd10fd6a6abca",
+                        "requires_full_update":  false,
+                        "full_update_paths":  [
+
                                               ]
                     }
                 ]
