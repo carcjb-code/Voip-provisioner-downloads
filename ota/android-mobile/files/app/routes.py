@@ -3462,8 +3462,9 @@ def api_guardar_perfil_verificado():
     if not isinstance(d, dict):
         return jsonify(status='error', message='Datos del perfil no válidos.'), 400
 
-    def fallo(mensaje, codigo=400, campo=''):
-        return jsonify(status='error', message=mensaje, field=campo), codigo
+    def fallo(mensaje, codigo=400, campo='', puede_guardar_sin_conexion=False):
+        return jsonify(status='error', message=mensaje, field=campo,
+                       puede_guardar_sin_conexion=puede_guardar_sin_conexion), codigo
 
     enviada = d.get('admin_password')
     esperada = cargar_config()['seguridad']['admin_password']
@@ -3520,6 +3521,8 @@ def api_guardar_perfil_verificado():
         if not clave:
             return fallo('Ingresá la contraseña SSH para comprobar este servidor.', campo='ssh')
 
+    confirmar_sin_conexion = d.get('confirmar_sin_conexion') is True
+    conexion_verificada = True
     if not local:
         try:
             with paramiko.SSHClient() as ssh:
@@ -3533,9 +3536,15 @@ def api_guardar_perfil_verificado():
         except paramiko.BadHostKeyException:
             return fallo('La identidad SSH del servidor no coincide con la conocida.', 502, 'host')
         except paramiko.AuthenticationException:
-            return fallo('El servidor rechazó el usuario o la contraseña SSH.', 422, 'ssh')
+            if not confirmar_sin_conexion:
+                return fallo('El servidor rechazó el usuario o la contraseña SSH.', 422, 'ssh',
+                             puede_guardar_sin_conexion=True)
+            conexion_verificada = False
         except (OSError, EOFError, paramiko.SSHException):
-            return fallo('No se pudo conectar por SSH. Revisá la IP, el puerto y la red.', 502, 'host')
+            if not confirmar_sin_conexion:
+                return fallo('No se pudo conectar por SSH. Revisá la IP, el puerto y la red.', 502,
+                             'host', puede_guardar_sin_conexion=True)
+            conexion_verificada = False
 
     # No guardar una copia anterior de la lista después de esperar por red.
     perfiles = cargar_perfiles()
@@ -3559,8 +3568,9 @@ def api_guardar_perfil_verificado():
             guardado.get('dialplan') != _vp_perfil_dialplan(perfil['dialplan']) or
             (clave and guardado.get('password') != clave)):
         return fallo('No se pudo confirmar el guardado. Revisá la lista antes de reintentar.', 500)
-    return jsonify(status='ok', message=('Perfil actualizado correctamente' if original else
-                                         'Perfil agregado correctamente'))
+    mensaje = ('Perfil actualizado' if original else 'Perfil agregado')
+    mensaje += ' correctamente' if conexion_verificada else ' sin verificar la conexión'
+    return jsonify(status='ok', message=mensaje, conexion_verificada=conexion_verificada)
 
 
 @main_bp.route('/api/verificar_password', methods=['POST'])

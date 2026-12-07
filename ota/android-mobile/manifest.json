@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "ead8bb95a39712d211e0f4127dcb9522e342d9f6",
-  "updated_at": "2026-12-07T23:07:55.416Z",
+  "source_commit": "4207afbb239b5aabf277bdd3b11dbbdd3d496d80",
+  "updated_at": "2026-12-07T23:49:48.792599Z",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -62,8 +62,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "db1cf9a183504b3c0ba8cdec1e571e1bff10031f3802ec6f229540a984774fa1",
-      "size": 681792
+      "sha256": "7eecd9e3b229e360f0f02e7f14ad8a36acbd8427c1e6debe462afe8d06609b19",
+      "size": 682386
     },
     {
       "path": "app/ssh_client.py",
@@ -169,8 +169,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "6c7ee0861784ad290cd0d5ce34e9461438ee4278d571c6429340b9211db3a49b",
-      "size": 123189
+      "sha256": "f0d9f98bfb70301e59b5fa01874364a20fa7939c69224aa58b59809515ee0f10",
+      "size": 125300
     },
     {
       "path": "templates/dashboard.html",
@@ -5434,6 +5434,11 @@
     },
     {
       "source_commit": "ead8bb95a39712d211e0f4127dcb9522e342d9f6",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "4207afbb239b5aabf277bdd3b11dbbdd3d496d80",
       "requires_full_update": false,
       "full_update_paths": []
     }

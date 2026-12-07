@@ -213,6 +213,11 @@ h1.vp-page-title,
 #perfGuardarEstado{display:block;margin:8px 0 0;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
 #perfBtnGuardar[data-estado="exito"] ~ #perfGuardarEstado{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 #perfGuardarEstado:empty{display:none}
+#perfConfirmarSinConexion{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 0 100%}
+#perfConfirmarSinConexion[hidden]{display:none}
+#perfGuardarEstado[data-error="true"]{flex:0 0 100%;box-sizing:border-box}
+#perfBtnGuardar[data-estado="sin-conexion"]{opacity:1;background:#704315;color:#fff}
+#perfBtnGuardar[data-estado="exito-sin-conexion"]{opacity:1;cursor:default;background:#704315;color:#fff}
 #perfGuardarEstado[data-error="true"]{color:#a02a20;background:#fff1ef;padding:7px 10px;border-radius:6px}
 #perfBtnGuardar[data-estado="progreso"]{opacity:1;cursor:wait;background:#155685;color:#fff}
 #perfBtnGuardar[data-estado="exito"]{opacity:1;cursor:default;background:#176443;color:#fff}
@@ -222,7 +227,7 @@ h1.vp-page-title,
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
-<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Contraseña SSH</label><input type="password" id="perfPasswordAdmin" placeholder="Dejar en blanco para mantener la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="form-group"><label>🔐 Contraseña Admin (requerida para guardar)</label><input type="password" id="perfPassAdmin"></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p></div></div>
+<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Contraseña SSH</label><input type="password" id="perfPasswordAdmin" placeholder="Dejar en blanco para mantener la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="form-group"><label>🔐 Contraseña Admin (requerida para guardar)</label><input type="password" id="perfPassAdmin"></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-secondary" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
 <div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-primary" onclick="clearTpl()">🗑️ Limpiar</button></div>
 <div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><div class="form-group"><label>🔐 Contraseña Admin</label><input type="password" id="ubicPass"></div><button class="btn btn-primary" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
 <div id="sistemas" class="panel"><div class="subtabs"><button class="subtab" onclick="showSub('sistemas','terminal')">💻 Terminal</button><button class="subtab" onclick="showSub('sistemas','backup')">💾 Backup</button></div>
@@ -610,7 +615,9 @@ var perfilGuardadoOcupado = false;
 function estadoGuardarPerfil(estado, texto, detalle, error) {
     var boton = $('perfBtnGuardar'), estadoLocal = $('perfGuardarEstado');
     boton.dataset.estado = estado;
-    boton.disabled = estado === 'progreso' || estado === 'exito';
+    boton.disabled = estado === 'progreso' || estado === 'exito' ||
+        estado === 'sin-conexion' || estado === 'exito-sin-conexion';
+    $('perfConfirmarSinConexion').hidden = estado !== 'sin-conexion';
     boton.setAttribute('aria-busy', estado === 'progreso' ? 'true' : 'false');
     boton.textContent = texto;
     estadoLocal.dataset.error = error ? 'true' : 'false';
@@ -619,6 +626,12 @@ function estadoGuardarPerfil(estado, texto, detalle, error) {
 
 function resetEstadoGuardarPerfil() {
     if (!perfilGuardadoOcupado) estadoGuardarPerfil('listo', '💾 Guardar Servidor');
+}
+
+function revisarConexionPerfil() {
+    if (perfilGuardadoOcupado || $('perfConfirmarSinConexion').hidden) return;
+    resetEstadoGuardarPerfil();
+    $('perfHostAdmin').focus();
 }
 
 var camposPerfilGuardar = {
@@ -638,13 +651,16 @@ async function respuestaGuardarPerfil(resp) {
     if (!resp.ok || !datos || datos.status !== 'ok') {
         var error = new Error((datos && datos.message) || 'No se pudieron verificar los datos del perfil.');
         error.campo = datos && datos.field;
+        error.puedeGuardarSinConexion = !!datos && datos.puede_guardar_sin_conexion === true;
         throw error;
     }
     return datos;
 }
 
-async function savePerfilAdmin() {
-    if (perfilGuardadoOcupado || $('perfBtnGuardar').disabled) return;
+async function savePerfilAdmin(confirmarSinConexion) {
+    var esConfirmacion = confirmarSinConexion === true;
+    if (perfilGuardadoOcupado) return;
+    if (esConfirmacion ? $('perfConfirmarSinConexion').hidden : $('perfBtnGuardar').disabled) return;
     var original = $('perfEditOriginal').value.trim();
     var nombre = $('perfNombreAdmin').value.trim(), host = $('perfHostAdmin').value.trim();
     var usuario = $('perfUsuarioAdmin').value.trim(), puerto = $('perfPuertoAdmin').value.trim() || '22';
@@ -664,6 +680,7 @@ async function savePerfilAdmin() {
         nombre: nombre, host: host, usuario: usuario, puerto: puerto,
         password: $('perfPasswordAdmin').value, admin_password: adminPassword,
         ruta_remota: $('perfRutaAdmin').value.trim() || '/tftpboot', original_nombre: original,
+        confirmar_sin_conexion: esConfirmacion,
         dialplan: $('perfDialplanAdmin').value.split(/\r?\n/).map(function(x) {
             return x.trim();
         }).filter(Boolean)
@@ -685,24 +702,34 @@ async function savePerfilAdmin() {
             error.campo = 'admin';
             throw error;
         }
-        estadoGuardarPerfil('progreso', '60% · Comprobando servidor', 'Verificando la conexión antes de guardar.');
-        await respuestaGuardarPerfil(await fetch('/api/perfiles/guardar-verificado', {
+        estadoGuardarPerfil('progreso',
+            esConfirmacion ? '60% · Guardando perfil' : '60% · Comprobando servidor',
+            esConfirmacion ? 'Se guardará aunque la conexión siga sin estar disponible.' :
+                'Verificando la conexión antes de guardar.');
+        var guardado = await respuestaGuardarPerfil(await fetch('/api/perfiles/guardar-verificado', {
             method: 'POST', headers: headers, body: JSON.stringify(payload)
         }));
         clearPerfilAdmin(true);
-        var mensaje = original ? 'Perfil actualizado correctamente' : 'Perfil agregado correctamente';
-        estadoGuardarPerfil('exito', '100% · ' + mensaje, mensaje + '.');
+        var noVerificado = guardado.conexion_verificada === false;
+        var mensaje = guardado.message || (original ? 'Perfil actualizado correctamente' : 'Perfil agregado correctamente');
+        estadoGuardarPerfil(noVerificado ? 'exito-sin-conexion' : 'exito', '100% · ' + mensaje,
+            noVerificado ? 'La conexión quedó sin verificar. Podés comprobarla cuando el servidor esté disponible.' : mensaje + '.');
     } catch (e) {
-        campoError = camposPerfilGuardar[e.campo];
-        estadoGuardarPerfil('listo', '💾 Guardar Servidor',
-            (e && e.message && e.name !== 'TypeError') ? e.message :
-            'No se pudo confirmar el resultado. Revisá tu conexión y si el perfil figura en la lista.', true);
+        if (!esConfirmacion && e.puedeGuardarSinConexion) {
+            estadoGuardarPerfil('sin-conexion', '⚠ No se pudo verificar', e.message + ' ¿Querés guardar igual?', true);
+            campoError = 'perfBtnRevisarConexion';
+        } else {
+            campoError = camposPerfilGuardar[e.campo];
+            estadoGuardarPerfil('listo', '💾 Guardar Servidor',
+                (e && e.message && e.name !== 'TypeError') ? e.message :
+                'No se pudo confirmar el resultado. Revisá tu conexión y si el perfil figura en la lista.', true);
+        }
     } finally {
         perfilGuardadoOcupado = false;
         controles.forEach(function(id) { $(id).disabled = false; });
         if (campoError) $(campoError).focus();
     }
-    if ($('perfBtnGuardar').dataset.estado === 'exito') {
+    if (['exito', 'exito-sin-conexion'].indexOf($('perfBtnGuardar').dataset.estado) !== -1) {
         loadPerfilesAdmin();
         if (typeof loadTermPerfiles === 'function') loadTermPerfiles();
         if (typeof loadBackupPerfiles === 'function') loadBackupPerfiles();
