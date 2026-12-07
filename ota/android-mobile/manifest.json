@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "11a948ee368b9e25f20925a41f5eed9ed69de34d",
-  "updated_at": "2026-12-07T22:19:11.211235Z",
+  "source_commit": "ead8bb95a39712d211e0f4127dcb9522e342d9f6",
+  "updated_at": "2026-12-07T23:07:55.416Z",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -62,7 +62,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "9ae1000f01eb3c4ea8fc0bf5abb5272a643908092dff1d58d7d6b9c3345172d9"
+      "sha256": "db1cf9a183504b3c0ba8cdec1e571e1bff10031f3802ec6f229540a984774fa1",
+      "size": 681792
     },
     {
       "path": "app/ssh_client.py",
@@ -168,8 +169,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "ee668eff5cf167b3142ecb617791e64250a03c915045e17ba4219d75da4b0d26",
-      "size": 120572
+      "sha256": "6c7ee0861784ad290cd0d5ce34e9461438ee4278d571c6429340b9211db3a49b",
+      "size": 123189
     },
     {
       "path": "templates/dashboard.html",
@@ -5430,6 +5431,11 @@
       "full_update_paths": [
         "Instalá el APK 1.0.268-preview de GitHub; esta versión no se aplica como parche parcial."
       ]
+    },
+    {
+      "source_commit": "ead8bb95a39712d211e0f4127dcb9522e342d9f6",
+      "requires_full_update": false,
+      "full_update_paths": []
     }
   ]
 }

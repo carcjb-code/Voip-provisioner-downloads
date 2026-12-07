@@ -1,7 +1,6 @@
 import shutil
 import tempfile
 import os, re, json, time, queue, threading, logging, subprocess
-import posixpath
 import threading
 from datetime import datetime
 import paramiko
@@ -38,15 +37,10 @@ from app.monitor import (
 )
 from app.progress import (iniciar_tarea, actualizar_progreso, completar_tarea,
                           error_tarea, obtener_progreso, limpiar_tarea, limpiar_antiguas)
-from app.backup import (crear_backup, listar_backups, eliminar_backup, restaurar_backup,
+from app.backup import (crear_backup, listar_backups, eliminar_backup, restaurar_backup, 
                         cargar_programacion, guardar_programacion, iniciar_scheduler)
 
 logger = logging.getLogger(__name__)
-
-
-def _vp_servidores_backup_habilitado():
-    """Permite respaldar perfiles en Android y en la app de escritorio Windows."""
-    return updater_enabled() or os.environ.get('VOIP_PROVISIONER_DESKTOP') == '1'
 
 def _vp_host_es_local(host):
     """Detecta si el perfil apunta a esta misma máquina, sin IPs de laboratorio."""
@@ -132,10 +126,10 @@ def aplicar_formato_excel(wb, ws):
     try:
         from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
         from openpyxl.utils import get_column_letter
-
+        
         cfg = cargar_config()
         color_hex = cfg.get('empresa', {}).get('color_primario', '#4da6ff').lstrip('#')
-
+        
         header_fill = PatternFill(start_color=color_hex, end_color=color_hex, fill_type='solid')
         header_font = Font(color='FFFFFF', bold=True, size=11)
         header_align = Alignment(horizontal='center', vertical='center')
@@ -144,13 +138,13 @@ def aplicar_formato_excel(wb, ws):
             left=Side(style='thin'), right=Side(style='thin'),
             top=Side(style='thin'), bottom=Side(style='thin')
         )
-
+        
         for cell in ws[1]:
             cell.fill = header_fill
             cell.font = header_font
             cell.alignment = header_align
             cell.border = thin_border
-
+        
         for col_idx, col in enumerate(ws.columns, 1):
             max_length = 0
             col_letter = get_column_letter(col_idx)
@@ -168,7 +162,7 @@ def aplicar_formato_excel(wb, ws):
             if adjusted_width > 40:
                 adjusted_width = 40
             ws.column_dimensions[col_letter].width = adjusted_width
-
+        
         ws.freeze_panes = 'A2'
     except Exception as e:
         logger.error("Error aplicando formato Excel: {}".format(e))
@@ -178,7 +172,7 @@ def verificar_duplicados_mac_sn(ep, interno_actual, mac_nueva, sn_nuevo):
     """Verifica si existe otra fila con la misma MAC o S/N."""
     if not os.path.exists(ep):
         return None, None
-
+    
     try:
         wb = load_workbook(ep)
         ws = wb.active
@@ -186,34 +180,34 @@ def verificar_duplicados_mac_sn(ep, interno_actual, mac_nueva, sn_nuevo):
         tn = len(h) >= 8 and h[3] == "Nombre Mostrar"
         ci = 5 if tn else 3
         cm = 6 if tn else 4
-
+        
         mac_nueva_clean = REGEX_LIMPIAR_MAC.sub('', str(mac_nueva or '').lower())
         sn_nuevo_clean = str(sn_nuevo or '').strip().upper()
-
+        
         for row in ws.iter_rows(min_row=2):
             if len(row) <= cm:
                 continue
-
+            
             row_int = str(row[ci].value or '').strip()
             if row_int == interno_actual:
                 continue
-
+            
             if mac_nueva_clean:
                 row_mac = REGEX_LIMPIAR_MAC.sub('', str(row[cm].value or '').lower())
                 if row_mac and row_mac == mac_nueva_clean:
                     wb.close()
                     return "MAC_DUPLICADA", row_int
-
+            
             if sn_nuevo_clean and tn and len(row) > 8:
                 row_sn = str(row[8].value or '').strip().upper()
                 if row_sn and row_sn == sn_nuevo_clean:
                     wb.close()
                     return "SN_DUPLICADO", row_int
-
+        
         wb.close()
     except Exception as e:
         logger.error("Error verificando duplicados: " + str(e))
-
+    
     return None, None
 
 
@@ -310,9 +304,6 @@ def migrar_excel(path):
         if "Modelo Telefono" not in h:
             ws.cell(1, ws.max_column + 1, "Modelo Telefono")
             h = [c.value for c in ws[1]]
-
-        if "VLAN" not in h:
-            ws.cell(1, ws.max_column + 1, "VLAN")
 
         if "VLAN" not in h:
             ws.cell(1, ws.max_column + 1, "VLAN")
@@ -1988,10 +1979,6 @@ def _vp_borrar_sin_excel(nombre_perfil, perfil, seleccion, ruta_remota, tarea_id
 def index():
     return render_template('index.html')
 
-@main_bp.route('/provisionamiento')
-def provisionamiento():
-    return render_template('index.html')
-
 @main_bp.route('/admin')
 def admin():
     return render_template('admin.html')
@@ -3198,8 +3185,8 @@ def api_opciones_admin():
 
 @main_bp.route('/api/mantenimiento/servidores/exportar', methods=['GET'])
 def api_mantenimiento_exportar_servidores():
-    if not _vp_servidores_backup_habilitado():
-        return jsonify({'status': 'error', 'message': 'La función está disponible en las aplicaciones instalables.'}), 404
+    if not updater_enabled():
+        return jsonify({'status': 'error', 'message': 'Esta función está disponible solo en Android.'}), 404
     if not os.path.isfile(SFTP_SERVERS_FILE):
         return jsonify({'status': 'error', 'message': 'Todavía no hay servidores guardados para exportar.'}), 404
     try:
@@ -3216,8 +3203,8 @@ def api_mantenimiento_exportar_servidores():
 
 @main_bp.route('/api/mantenimiento/servidores/importar', methods=['POST'])
 def api_mantenimiento_importar_servidores():
-    if not _vp_servidores_backup_habilitado():
-        return jsonify({'status': 'error', 'message': 'La función está disponible en las aplicaciones instalables.'}), 404
+    if not updater_enabled():
+        return jsonify({'status': 'error', 'message': 'Esta función está disponible solo en Android.'}), 404
     archivo = request.files.get('file')
     if archivo is None:
         return jsonify({'status': 'error', 'message': 'Seleccioná el archivo JSON de respaldo.'}), 400
@@ -3277,11 +3264,8 @@ def api_mantenimiento_importar_servidores():
                 shutil.copy2(SFTP_SERVERS_FILE, respaldo)
             except Exception:
                 logger.warning('No se pudo generar un respaldo previo de los perfiles antes de importar.', exc_info=True)
-        temporal = SFTP_SERVERS_FILE + '.tmp'
-        os.makedirs(os.path.dirname(SFTP_SERVERS_FILE), exist_ok=True)
-        with open(temporal, 'w', encoding='utf-8') as destino:
-            json.dump(perfiles, destino, indent=2, ensure_ascii=False)
-        os.replace(temporal, SFTP_SERVERS_FILE)
+        if not guardar_perfiles(perfiles):
+            raise RuntimeError('No se pudo escribir el archivo privado de servidores.')
         return jsonify({
             'status': 'ok',
             'importados': len(perfiles),
@@ -3395,9 +3379,10 @@ def api_perfiles():
 
         return jsonify(resultado)
 
-    d = request.json or {}
-    p = cargar_perfiles()
+    return _vp_guardar_perfil(request.json or {}, cargar_perfiles())
 
+
+def _vp_guardar_perfil(d, p):
     dialplan = _vp_perfil_dialplan(
         d.get('dialplan', [])
     )
@@ -3465,6 +3450,117 @@ def api_perfiles():
 
     guardar_perfiles(p)
     return jsonify({'status': 'ok'})
+
+
+
+@main_bp.route('/api/perfiles/guardar-verificado', methods=['POST'])
+def api_guardar_perfil_verificado():
+    """Comprueba el acceso al servidor antes de persistir el perfil."""
+    import hmac
+
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        return jsonify(status='error', message='Datos del perfil no válidos.'), 400
+
+    def fallo(mensaje, codigo=400, campo=''):
+        return jsonify(status='error', message=mensaje, field=campo), codigo
+
+    enviada = d.get('admin_password')
+    esperada = cargar_config()['seguridad']['admin_password']
+    if not isinstance(enviada, str) or not enviada or not hmac.compare_digest(
+            enviada.encode('utf-8'), str(esperada).encode('utf-8')):
+        return fallo('Contraseña de administrador incorrecta.', 403, 'admin')
+
+    nombre = str(d.get('nombre') or '').strip()
+    host = str(d.get('host') or '').strip()
+    if host.startswith('[') and host.endswith(']'):
+        host = host[1:-1]
+    usuario = str(d.get('usuario') or '').strip()
+    original = str(d.get('original_nombre') or '').strip()
+    ruta = str(d.get('ruta_remota') or '').strip() or '/tftpboot'
+    if not nombre:
+        return fallo('Ingresá el nombre del servidor.', campo='nombre')
+    if not host or re.search(r'[\s/@?#\[\]]', host):
+        return fallo('Ingresá una IP o un dominio sin URL ni puerto.', campo='host')
+    if not usuario:
+        return fallo('Ingresá el usuario SSH.', campo='usuario')
+    puerto_texto = str(d.get('puerto') or '22').strip()
+    if not re.fullmatch(r'[0-9]{1,5}', puerto_texto) or not 1 <= int(puerto_texto) <= 65535:
+        return fallo('El puerto SSH debe estar entre 1 y 65535.', campo='puerto')
+    puerto = int(puerto_texto)
+    clave = d.get('password') or ''
+    if not isinstance(clave, str):
+        return fallo('Contraseña SSH no válida.', campo='ssh')
+
+    def buscar_original(perfiles):
+        return next((x for x in perfiles if original and x.get('nombre') == original), None)
+
+    def duplicado(perfiles):
+        return any(x.get('nombre') == nombre and x.get('nombre') != original for x in perfiles)
+
+    perfiles = cargar_perfiles()
+    anterior = buscar_original(perfiles)
+    if original and anterior is None:
+        return fallo('El perfil que estás editando ya no existe.', 404)
+    if duplicado(perfiles):
+        return fallo('Ya existe un perfil con ese nombre.', 409, 'nombre')
+
+    local = (not clave and os.environ.get('VOIP_PROVISIONER_ANDROID') != '1' and
+             os.environ.get('VOIP_PROVISIONER_WINDOWS') != '1' and _vp_host_es_local(host))
+    mismo_destino = anterior and (
+            str(anterior.get('host') or '').strip().strip('[]').lower(),
+            str(anterior.get('puerto', 22)).strip(),
+            str(anterior.get('usuario') or '').strip()
+    ) == (host.lower(), str(puerto), usuario)
+    if local and anterior and anterior.get('password') and not mismo_destino:
+        local = False
+    if not local and not clave:
+        if mismo_destino:
+            clave = anterior.get('password') or ''
+        if not clave:
+            return fallo('Ingresá la contraseña SSH para comprobar este servidor.', campo='ssh')
+
+    if not local:
+        try:
+            with paramiko.SSHClient() as ssh:
+                ssh.load_system_host_keys()
+                # Mismo criterio de primera conexión que el resto de la app.
+                ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                ssh.connect(hostname=host, port=puerto, username=usuario, password=clave,
+                            timeout=6, banner_timeout=6, auth_timeout=6,
+                            allow_agent=False, look_for_keys=False)
+                # Solo autenticación: no abre una consola ni ejecuta comandos.
+        except paramiko.BadHostKeyException:
+            return fallo('La identidad SSH del servidor no coincide con la conocida.', 502, 'host')
+        except paramiko.AuthenticationException:
+            return fallo('El servidor rechazó el usuario o la contraseña SSH.', 422, 'ssh')
+        except (OSError, EOFError, paramiko.SSHException):
+            return fallo('No se pudo conectar por SSH. Revisá la IP, el puerto y la red.', 502, 'host')
+
+    # No guardar una copia anterior de la lista después de esperar por red.
+    perfiles = cargar_perfiles()
+    reciente = buscar_original(perfiles)
+    if original and reciente != anterior:
+        return fallo('El perfil cambió mientras se comprobaba. Volvé a cargarlo.', 409)
+    if duplicado(perfiles):
+        return fallo('Ya existe un perfil con ese nombre.', 409, 'nombre')
+    perfil = {
+        'nombre': nombre, 'host': host, 'usuario': usuario,
+        'password': clave, 'puerto': str(puerto), 'ruta_remota': ruta,
+        'original_nombre': original, 'dialplan': d.get('dialplan', []),
+        'ssh_compat': (reciente or {}).get('ssh_compat', False),
+    }
+    resultado = _vp_guardar_perfil(perfil, perfiles)
+    if resultado.get_json().get('status') != 'ok':
+        return resultado
+    guardado = next((x for x in cargar_perfiles() if x.get('nombre') == nombre), None)
+    campos = ('nombre', 'host', 'usuario', 'puerto', 'ruta_remota')
+    if (not guardado or any(guardado.get(k) != perfil[k] for k in campos) or
+            guardado.get('dialplan') != _vp_perfil_dialplan(perfil['dialplan']) or
+            (clave and guardado.get('password') != clave)):
+        return fallo('No se pudo confirmar el guardado. Revisá la lista antes de reintentar.', 500)
+    return jsonify(status='ok', message=('Perfil actualizado correctamente' if original else
+                                         'Perfil agregado correctamente'))
 
 
 @main_bp.route('/api/verificar_password', methods=['POST'])
@@ -3966,7 +4062,7 @@ def _vp_index_tftp_profile(data):
     root = str(perfil.get('ruta_remota') or '/tftpboot').strip() or '/tftpboot'
     if not root.startswith('/'):
         root = '/' + root
-    root = posixpath.normpath(root)
+    root = os.path.normpath(root)
     if root in ('/', '.', '') or '\x00' in root:
         return None, '', 'La ruta TFTP del perfil no es válida.'
     return dict(perfil), root, None
@@ -3974,12 +4070,12 @@ def _vp_index_tftp_profile(data):
 
 def _vp_index_tftp_parse_name(nombre):
     nombre = str(nombre or '').strip()
-    if not nombre or nombre in ('.', '..') or '/' in nombre or '\\' in nombre or '\x00' in nombre or posixpath.basename(nombre) != nombre:
+    if not nombre or nombre in ('.', '..') or '/' in nombre or '\\' in nombre or '\x00' in nombre or os.path.basename(nombre) != nombre:
         return None
-    ext = posixpath.splitext(nombre)[1].lower()
+    ext = os.path.splitext(nombre)[1].lower()
     if ext not in ('.cfg', '.xml', '.conf', '.ini', '.txt'):
         return None
-    base = posixpath.splitext(nombre)[0]
+    base = os.path.splitext(nombre)[0]
     if base.lower().startswith('cfg'):
         base = base[3:]
     base = re.sub(r'[^0-9a-fA-F]', '', base)
@@ -4064,7 +4160,7 @@ def vp_index_tftp_read():
     nombre = str(data.get('nombre') or '').strip()
     if not _vp_index_tftp_parse_name(nombre):
         return jsonify({'status': 'error', 'message': 'Nombre de archivo no admitido.'}), 400
-    ruta = posixpath.join(root, nombre)
+    ruta = os.path.join(root, nombre)
     sftp = transporte = None
     try:
         if _vp_index_tftp_local(perfil):
@@ -4125,10 +4221,10 @@ def vp_index_tftp_write():
     sha_cliente = str(data.get('sha256') or '').strip().lower()
     if not re.match(r'^[0-9a-f]{64}$', sha_cliente):
         return jsonify({'status': 'error', 'message': 'No se recibió la huella de la versión abierta. Volvé a abrir el archivo.'}), 400
-    ruta = posixpath.join(root, nombre)
+    ruta = os.path.join(root, nombre)
     marca = _vp_time.strftime('%Y%m%d_%H%M%S') + '_' + _vp_uuid.uuid4().hex[:6]
     nombre_backup = nombre + '.bak_' + marca
-    ruta_backup = posixpath.join(root, nombre_backup)
+    ruta_backup = os.path.join(root, nombre_backup)
     sftp = transporte = temporal = None
     try:
         if _vp_index_tftp_local(perfil):
@@ -4784,7 +4880,7 @@ def exportar_excel():
     from openpyxl.styles import PatternFill, Font, Alignment
     from openpyxl.utils import get_column_letter
     import tempfile
-
+    
     pn = request.args.get('perfil_nombre', '')
     ep = get_excel_file(pn)
     pf_export = buscar_perfil(pn)
@@ -4819,7 +4915,7 @@ def exportar_excel():
             logger.warning('Exportación Excel: no se pudieron completar los modelos desde configs.', exc_info=True)
     wb = load_workbook(ep)
     ws = wb.active
-
+    
     pf = buscar_perfil(pn)
     ips_actuales = {}
     if pf:
@@ -4834,7 +4930,7 @@ def exportar_excel():
                 out_peers, c_peers = "", -1
         else:
             out_peers, _, c_peers = ejecutar_comando_ssh(pf, cmd_peers)
-
+        
         if out_peers and c_peers == 0:
             for line in out_peers.splitlines():
                 if "Name/username" in line or "----" in line or "sip peers" in line or not line.strip():
@@ -4845,21 +4941,21 @@ def exportar_excel():
                     peer_host = parts[1]
                     if peer_host and '.' in peer_host and 'Unspecified' not in peer_host:
                         ips_actuales[peer_name] = peer_host
-
+    
     fill_verde = PatternFill(start_color='27AE60', end_color='27AE60', fill_type='solid')
     fill_rojo = PatternFill(start_color='E74C3C', end_color='E74C3C', fill_type='solid')
     font_blanco = Font(color='FFFFFF', bold=True)
-
+    
     h = [c.value for c in ws[1]]
     tn = len(h) >= 8 and h[3] == "Nombre Mostrar"
     ci = 5 if tn else 3
     cp = 7 if tn else 5
-
+    
     for row in ws.iter_rows(min_row=2):
         if len(row) > cp:
             interno = str(row[ci].value or '').strip()
             ip_cell = row[cp]
-
+            
             if interno in ips_actuales:
                 ip_cell.value = ips_actuales[interno]
                 ip_cell.hyperlink = 'https://' + ips_actuales[interno]
@@ -4874,7 +4970,7 @@ def exportar_excel():
             else:
                 ip_cell.value = '-'
                 ip_cell.alignment = Alignment(horizontal='center')
-
+    
     try:
         cfg = cargar_config()
         color_hex = cfg.get('empresa', {}).get('color_primario', '#4da6ff').lstrip('#')
@@ -4887,7 +4983,7 @@ def exportar_excel():
             cell.alignment = header_align
     except:
         pass
-
+    
     for col_idx, col in enumerate(ws.columns, 1):
         max_length = 0
         col_letter = get_column_letter(col_idx)
@@ -4904,22 +5000,22 @@ def exportar_excel():
         if adjusted_width > 40:
             adjusted_width = 40
         ws.column_dimensions[col_letter].width = adjusted_width
-
+    
     fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
     os.close(fd)
     wb.save(temp_path)
     wb.close()
-
+    
     resp = send_file(temp_path, as_attachment=True, download_name='Registro_' + pn + '.xlsx')
     resp.headers['Access-Control-Allow-Origin'] = '*'
-
+    
     @resp.call_on_close
     def cleanup():
         try:
             os.remove(temp_path)
         except:
             pass
-
+    
     return resp
 
 @main_bp.route('/api/sync_full', methods=['POST'])
@@ -4931,9 +5027,9 @@ def api_sync_full():
     tarea_id = "sync_{}_{}".format(pn, int(time.time()))
     if not pf:
         return jsonify({'status': 'error', 'message': 'Perfil no encontrado', 'tarea_id': tarea_id})
-
+    
     iniciar_tarea(tarea_id, "Sincronizando {}".format(pn), 100)
-
+    
     def ejecutar_sync():
         try:
             actualizar_progreso(tarea_id, 5, 'Conectando al servidor...')
@@ -4945,7 +5041,7 @@ def api_sync_full():
                 logger.warning('Sync cancelado para %s: %s', pn, mensaje_error)
                 error_tarea(tarea_id, mensaje_error)
                 return
-
+            
             # === VP SYNC FULL MAC DESDE CONFIGS V1 ===
             # El boton "Sincronizar con Asterisk" primero obtiene los internos de
             # Asterisk y luego cruza solo esos internos con las MAC de /tftpboot.
@@ -4990,7 +5086,7 @@ def api_sync_full():
                     parts = line.split('\t')
                     if len(parts) >= 2:
                         ips_dict[parts[0].strip()] = parts[1].strip()
-
+            
             # Segunda fuente MAC: tabla de vecinos Linux y tablas ARP.
             # Se consultan varios formatos porque cambian entre versiones/distribuciones.
             # La fuente principal sigue siendo el archivo de aprovisionamiento en tftpboot.
@@ -5029,7 +5125,7 @@ def api_sync_full():
             )
             if err_mac_linux:
                 logger.debug('Consulta MAC Linux con aviso en %s: %s', pf.get('host', ''), str(err_mac_linux)[:200])
-
+            
             actualizar_progreso(tarea_id, 40, 'Procesando Excel remoto...')
             ep = get_excel_file(pn)
             directorio_excel = os.path.dirname(os.path.abspath(ep))
@@ -5050,18 +5146,18 @@ def api_sync_full():
             ws = wb.active
             if not os.path.exists(ep):
                 ws.append(COLUMNAS_EXCEL)
-
+            
             nip = nmac = ni = 0
             ex = {}
             for row in ws.iter_rows(min_row=2, values_only=False):
                 if len(row) >= 6 and row[5].value:
                     ex[str(row[5].value).strip()] = row
-
+            
             internos_excel = set()
             for row in ws.iter_rows(min_row=2, values_only=False):
                 if len(row) >= 6 and row[5].value:
                     internos_excel.add(str(row[5].value).strip())
-
+            
             internos_a_eliminar = internos_excel - set(ints.keys())
             internos_protegidos = set()
             if internos_a_eliminar:
@@ -5079,7 +5175,7 @@ def api_sync_full():
                     ws.delete_rows(fila, 1)
                 if internos_protegidos:
                     logger.warning('Sync: {} interno(s) no detectados pero con S/N cargado, NO se borraron: {}'.format(len(internos_protegidos), ', '.join(sorted(internos_protegidos))))
-
+            
             actualizar_progreso(tarea_id, 50, 'Actualizando registros...')
             total_ints = len(ints)
             for idx, (i, di) in enumerate(ints.items()):
@@ -5096,7 +5192,7 @@ def api_sync_full():
                     _vp_candidatas_norm_sync = set(_vp_normalizar_mac_sync(x) for x in _vp_candidatas_mac_sync)
                     if not _vp_candidatas_norm_sync or _vp_mac_arp_sync in _vp_candidatas_norm_sync:
                         mac = _vp_mac_arp_sync.upper()
-
+                
                 if i in ex:
                     f = ex[i]
                     if len(f) >= 8 and ip:
@@ -5113,11 +5209,11 @@ def api_sync_full():
                 else:
                     ws.append(["", "", "", nm, nm, i, mac, ip, ""])
                     ni += 1
-
+                
                 if idx % 10 == 0 or idx == total_ints - 1:
                     progreso = 50 + int((idx / total_ints) * 30)
                     actualizar_progreso(tarea_id, progreso, "Procesando {}/{}...".format(idx+1, total_ints))
-
+            
             # Completar filas existentes con MAC de archivos sin tocar modelo/serie.
             # Primero se aprovecha una correspondencia IP->MAC ya comprobada por ARP;
             # si no existe, solo se asigna por interno cuando la correspondencia es unica.
@@ -5219,16 +5315,16 @@ def api_sync_full():
                 backup=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1'),
                 raise_on_error=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1')
             )
-
+            
             detalles = "{} nuevos, {} IPs actualizadas, {} MACs actualizadas".format(ni, nip, nmac)
             if internos_a_eliminar:
                 detalles += ", {} obsoletos eliminados".format(len(internos_a_eliminar))
-
+            
             completar_tarea(tarea_id, "Sync: {}".format(detalles))
         except Exception as e:
             error_tarea(tarea_id, "Error: {}: {}".format(e.__class__.__name__, str(e)[:600]))
             logger.exception("Error en sync para perfil %s", pn)
-
+    
     thread = threading.Thread(target=ejecutar_sync, daemon=True)
     thread.start()
     return jsonify({'status': 'ok', 'message': 'Sincronizacion iniciada', 'tarea_id': tarea_id})
@@ -5337,8 +5433,8 @@ def api_generar():
 
         try:
             migrar_excel(ep_edicion)
-        except Exception as exc:
-            logger.exception('No se pudo preparar el Excel para editar VLAN')
+        except Exception as e_migrar:
+            logger.error("No se pudo preparar el Excel para editar VLAN: {}".format(e_migrar))
             return jsonify({'status': 'error', 'message': 'No se pudo preparar el inventario para editar.'}), 500
 
         nuevo_vlan_validar = str(d.get('nuevo_vlan', '') or '').strip()
@@ -5498,7 +5594,7 @@ def api_generar():
     tarea_id = "gen_{}_{}".format(d.get('interno', ''), int(time.time()))
     if not pf:
         return jsonify({'status': 'error', 'message': 'Perfil no encontrado', 'tarea_id': tarea_id})
-
+    
     interno = str(d.get('interno', '')).strip()
     ml = REGEX_LIMPIAR_MAC.sub('', d.get('mac', '').upper())
     sn = d.get('numero_serie', '').strip().upper()
@@ -5509,6 +5605,7 @@ def api_generar():
         vlan = vlan_id(vlan)
     if vlan and len(ml) != 12:
         return jsonify({'status': 'error', 'message': 'Para asignar una VLAN, el teléfono debe tener una MAC válida.', 'tarea_id': tarea_id}), 400
+    
     ep = get_excel_file(d.get('perfil_nombre', ''))
     try:
         if os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1':
@@ -5521,7 +5618,7 @@ def api_generar():
             'status': 'error',
             'message': 'No se pudo preparar el Excel del perfil. No se continuó el alta para proteger el inventario. Detalle: {}'.format(str(e)[:220])
         }), 500
-
+    
     if ml or sn:
         error_tipo, interno_conflicto = verificar_duplicados_mac_sn(ep, interno, ml, sn)
         if error_tipo == "MAC_DUPLICADA":
@@ -5536,7 +5633,7 @@ def api_generar():
                 'message': 'El número de serie {} ya está asignado al interno {}. Cada equipo debe tener un S/N único.'.format(sn, interno_conflicto),
                 'tarea_id': tarea_id
             })
-
+    
     plts = cargar_plantillas()
     modelo_req = str(d.get('modelo', '') or '').strip()
     modelo_req_lower = modelo_req.lower()
@@ -5557,7 +5654,7 @@ def api_generar():
             'message': 'Modelo no disponible',
             'tarea_id': tarea_id
         })
-
+    
     # --------------------------------------------------------
     # Contraseña para CREACION INDIVIDUAL
     #
@@ -5665,9 +5762,9 @@ def api_generar():
                 )
 
     base_url_global = request.host_url.rstrip('/')
-
+    
     iniciar_tarea(tarea_id, "Generando interno {}".format(interno), 100)
-
+    
     def ejecutar_generar():
         try:
             if es_paralelo:
@@ -5697,7 +5794,7 @@ def api_generar():
                     )
                 )
                 return
-
+            
             if ml:
                 actualizar_progreso(
                     tarea_id,
@@ -6063,12 +6160,12 @@ def api_generar():
                 source_path=ep, backup=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1'),
                 raise_on_error=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1')
             )
-
+            
             actualizar_progreso(tarea_id, 98, 'Aplicando cambios en Issabel...')
             pf_reload = buscar_perfil(d.get('perfil_nombre', ''))
             if pf_reload:
                 recargar_issabel_completo(pf_reload)
-
+            
             if es_paralelo:
                 mensaje = "Segundo teléfono agregado al interno {} (paralelo) y aplicado".format(interno)
             elif encontrado:
@@ -6081,7 +6178,7 @@ def api_generar():
         except Exception as e:
             error_tarea(tarea_id, "Error: {}".format(str(e)[:100]))
             logger.error("Error en generar: {}".format(e))
-
+    
     thread = threading.Thread(target=ejecutar_generar, daemon=True)
     thread.start()
     return jsonify({'status': 'ok', 'message': 'Generacion iniciada', 'tarea_id': tarea_id})
@@ -6344,9 +6441,9 @@ def api_eliminar():
     tarea_id = "del_{}_{}".format(d.get('interno', ''), int(time.time()))
     if d.get('password') != cfg['seguridad']['admin_password']:
         return jsonify({'status': 'error', 'message': 'Contrasena incorrecta', 'tarea_id': tarea_id})
-
+    
     iniciar_tarea(tarea_id, "Eliminando interno {}".format(d.get("interno", "")), 100)
-
+    
     def ejecutar_eliminar():
         try:
             actualizar_progreso(tarea_id, 20, 'Procesando Excel...')
@@ -6441,25 +6538,25 @@ def api_eliminar():
                                 ejecutar_comando_ssh(pf, cmd_borrar)
                     except Exception as e:
                         logger.error("Error al borrar CFG: " + str(e))
-
+                
                 actualizar_progreso(tarea_id, 70, 'Eliminando de Asterisk...')
                 pf = buscar_perfil(d.get('perfil_nombre', ''))
                 if pf and not quedan_otros:
                     eliminar_interno_asterisk(pf, d.get('interno', ''))
                 elif pf:
                     logger.info("Interno %s: queda otro telefono en el Excel; se conserva en Asterisk", interno_del)
-
+                
                 actualizar_progreso(tarea_id, 90, 'Subiendo Excel actualizado...')
                 subir_excel_remoto(
                     d.get('perfil_nombre', ''), d.get('ruta_remota', '/tftpboot'),
                     source_path=ep, backup=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1'),
                     raise_on_error=(os.environ.get('VOIP_PROVISIONER_REMOTE_EXCEL') == '1')
                 )
-
+                
                 pf_reload = buscar_perfil(d.get('perfil_nombre', ''))
                 if pf_reload:
                     recargar_issabel_completo(pf_reload)
-
+                
                 if quedan_otros:
                     completar_tarea(tarea_id, "Teléfono del interno {} eliminado (el interno sigue activo con otro equipo)".format(d.get("interno", "")))
                 else:
@@ -6467,7 +6564,7 @@ def api_eliminar():
         except Exception as e:
             error_tarea(tarea_id, "Error: {}".format(str(e)[:100]))
             logger.error("Error en eliminar: {}".format(e))
-
+    
     thread = threading.Thread(target=ejecutar_eliminar, daemon=True)
     thread.start()
     return jsonify({'status': 'ok', 'message': 'Eliminacion iniciada', 'tarea_id': tarea_id})
@@ -6836,14 +6933,14 @@ def api_clear_logs():
         cfg = cargar_config()
         if password != cfg['seguridad']['admin_password']:
             return jsonify({'status': 'error', 'message': 'Contrasena incorrecta'})
-
+        
         subprocess.run(['journalctl', '--rotate'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         subprocess.run(['journalctl', '--vacuum-time=1s'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
-
+        
         log_file = '/var/log/voip-provisioner.log'
         if os.path.exists(log_file):
             open(log_file, 'w').close()
-
+        
         return jsonify({'status': 'ok', 'message': 'Logs limpiados correctamente'})
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)})
@@ -6936,7 +7033,7 @@ def api_monitoreo_api():
     pf = buscar_perfil(pn)
     if not pf:
         return jsonify({'status': 'error'})
-
+    
     est = obtener_estado_completo(pf, pn)
     peers_online = sum(
         1 for p in est['peers']
@@ -6944,7 +7041,7 @@ def api_monitoreo_api():
         or str(p.get('status_raw', '') or '').lower() == 'ok'
     )
     peers_offline = len(est['peers']) - peers_online
-
+    
     return jsonify({
         'totales': {
             'canales_activos': len(est['canales']),
@@ -7838,7 +7935,7 @@ def api_crear_backup():
         tipo = d.get('tipo', 'provisioner')
         perfil_nombre = d.get('perfil_nombre', '')
         destino = d.get('destino', 'local')
-
+        
         try:
             ok, result, size = crear_backup(tipo=tipo, perfil_nombre=perfil_nombre, destino=destino)
         except TypeError as te:
@@ -8063,6 +8160,7 @@ def _vp_ssh_session_cleanup_loop():
                         expired.append(_ssh_channels.pop(session_id, None))
             for session in expired:
                 _vp_close_terminal_session(session)
+
             with _explorer_lock:
                 for session_id, session in list(_explorer_sessions.items()):
                     if now - float(session.get('last_activity', now)) >= SSH_IDLE_TIMEOUT:
@@ -8097,13 +8195,16 @@ def ws_terminal_connect():
     perfil_nombre = str(data.get('perfil_nombre') or '').strip()
     username = str(data.get('username_ssh') or data.get('usuario_ssh') or '').strip()
     password_ssh = str(data.get('password_ssh') or '')
+
     if not perfil_nombre:
         return jsonify({'status': 'error', 'message': 'Perfil requerido'}), 400
     if not username or not password_ssh:
         return jsonify({'status': 'error', 'message': 'Ingrese nuevamente el usuario y la contraseña SSH.'}), 400
+
     perfil = buscar_perfil(perfil_nombre, cargar_perfiles())
     if not perfil:
         return jsonify({'status': 'error', 'message': 'Perfil no encontrado'}), 404
+
     host = str(perfil.get('host') or '').strip()
     try:
         port = int(perfil.get('puerto', 22))
@@ -8111,6 +8212,7 @@ def ws_terminal_connect():
         return jsonify({'status': 'error', 'message': 'Puerto SSH no válido.'}), 400
     if not host or port < 1 or port > 65535:
         return jsonify({'status': 'error', 'message': 'Servidor SSH no válido.'}), 400
+
     ssh = None
     channel = None
     try:
@@ -8218,45 +8320,6 @@ def ws_terminal_resize(session_id):
         return jsonify({'status': 'error', 'message': 'No se pudo cambiar el tamaño de la terminal.'}), 400
 
 
-
-# ==========================================================
-# REINICIO SEGURO DEL VOIP PROVISIONER DESDE LA WEB
-# ==========================================================
-
-@main_bp.route('/api/sistema/reiniciar', methods=['POST'])
-def api_sistema_reiniciar():
-    data = request.get_json(silent=True) or {}
-    password = str(data.get('password', ''))
-    cfg = cargar_config()
-    admin_password = str(cfg.get('seguridad', {}).get('admin_password', ''))
-
-    if not password or password != admin_password:
-        return jsonify({
-            'status': 'error',
-            'error': 'Contraseña de administrador incorrecta'
-        }), 401
-
-    try:
-        subprocess.Popen(
-            ['/usr/bin/systemctl', 'restart', 'voip-provisioner'],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True
-        )
-        return jsonify({
-            'status': 'ok',
-            'message': 'Reiniciando VoIP Provisioner...'
-        }), 202
-
-    except Exception as e:
-        logger.exception('Error ejecutando systemctl restart voip-provisioner')
-        return jsonify({
-            'status': 'error',
-            'error': str(e)
-        }), 500
-
-
 # ===== SSH FILE EXPLORER / SFTP =====
 
 def _explorer_auth_profile(data):
@@ -8290,6 +8353,7 @@ def terminal_explorer_auth():
     profile, username, password, error = _explorer_auth_profile(data)
     if error:
         return jsonify({'status': 'error', 'message': error}), 400
+
     host = str(profile.get('host') or '').strip()
     port = int(profile.get('puerto', 22))
     sftp = None
@@ -9901,7 +9965,7 @@ def api_monitoreo_troncal_agregar():
         # Se generan únicamente durante esta operación.
         # ====================================================
 
-
+        
         if tipo == 'IAX2':
             # ====================================================
             # IAX2 BILATERAL
@@ -14500,6 +14564,41 @@ def api_monitoreo_ruteo_externo():
     except Exception as e:
         logger.exception('[RUTEO EXTERNO] Error consultando configuración')
         return jsonify({'ok': False, 'mensaje': 'No se pudo consultar el ruteo externo: ' + str(e)[:500]}), 500
+
+
+
+@main_bp.route('/api/monitoreo/ruteo-externo/entradas-por-troncal', methods=['GET', 'POST'])
+def api_vp_entradas_por_troncal():
+    """Read or change only VoIP Provisioner's managed inbound contexts."""
+    from app.incoming_by_trunk import run_for_profile
+    try:
+        writing = request.method == 'POST'
+        data = request.get_json(silent=True) if writing else request.args
+        if writing and (not isinstance(data, dict) or not _vp_trunk_admin_password(data)):
+            return jsonify({'ok': False, 'mensaje': 'Contraseña de administrador incorrecta.'}), 401
+        name = str(data.get('perfil_nombre') or '').strip()
+        perfil = buscar_perfil(name, cargar_perfiles()) if name else None
+        if not perfil:
+            return jsonify({'ok': False, 'mensaje': 'Seleccioná un servidor válido.'}), 400
+        if not writing:
+            payload = {'op': 'list'}
+        else:
+            op = data.get('op')
+            tid = str(data.get('troncal_id') or '')
+            if op not in ('save', 'delete') or not re.fullmatch(r'(?:0|[1-9][0-9]{0,8})', tid):
+                return jsonify({'ok': False, 'mensaje': 'Elegí una acción y una troncal válidas.'}), 400
+            if op == 'save':
+                ok, result, _ = _vp_trunk_run_sql(
+                    perfil, 'SELECT trunkid FROM trunks WHERE trunkid=' + tid + ' LIMIT 1;', timeout=20)
+                if not ok or str(result).strip() != tid:
+                    return jsonify({'ok': False, 'mensaje': 'La troncal no figura en el catálogo del servidor.'}), 400
+            payload = {key: data.get(key) for key in ('op', 'troncal_id', 'did', 'anterior',
+                                                      'respaldo_contexto', 'destino')}
+        result = run_for_profile(_vp_trunk_exec, perfil, payload)
+        return jsonify(result), 200 if result.get('ok') else 400
+    except Exception:
+        logger.exception('[Ruteo entrante por troncal]')
+        return jsonify({'ok': False, 'mensaje': 'No se pudo completar la operación de entrada por troncal.'}), 502
 
 
 # VP_RUTEO_EXTERNO_EDITAR_API_V2

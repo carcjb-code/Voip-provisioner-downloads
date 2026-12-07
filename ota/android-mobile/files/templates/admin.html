@@ -165,22 +165,19 @@ html[data-theme="oscuro"] .mac-vendor-help{color:#aebbd0!important}
 .vp-menu-back:hover{border-color:var(--blue, #4da6ff);color:var(--blue, #4da6ff)}
 </style>
 <script id="vp-common-menu-back-script">
-function vpEsShellEscritorio(){
-  try{return localStorage.getItem('vpDesktopShell')==='1';}catch(e){return false;}
-}
 function vpConfigurarBotonMenuPrincipal(){
   var boton=document.getElementById('btnVolverMenuPrincipal');
-  var android=window.VoipProvisionerAndroid &&
-      typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function';
-  if(boton && (android || vpEsShellEscritorio())) boton.style.display='inline-flex';
+  if(boton && window.VoipProvisionerAndroid &&
+      typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function'){
+    boton.style.display='inline-flex';
+  }
 }
 function vpVolverMenuPrincipal(){
   try{
     if(window.VoipProvisionerAndroid &&
        typeof window.VoipProvisionerAndroid.volverMenuPrincipal==='function'){
-      window.VoipProvisionerAndroid.volverMenuPrincipal();return;
+      window.VoipProvisionerAndroid.volverMenuPrincipal();
     }
-    if(vpEsShellEscritorio()) window.location.href='/__desktop_dashboard';
   }catch(e){console.error('No se pudo volver al menú principal:',e);}
 }
 document.addEventListener('DOMContentLoaded',vpConfigurarBotonMenuPrincipal);
@@ -209,12 +206,23 @@ h1.vp-page-title,
  .vp-page-title,h1.vp-page-title,.header h1.vp-page-title,.title h1.vp-page-title,.titulo-principal.vp-page-title{font-size:20px!important}
 }
 </style>
+
+<style id="perfilGuardadoEstilos">
+.perfil-guardado-acciones{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.perfil-guardado-acciones .btn{margin:0;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#perfGuardarEstado{display:block;margin:8px 0 0;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+#perfBtnGuardar[data-estado="exito"] ~ #perfGuardarEstado{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#perfGuardarEstado:empty{display:none}
+#perfGuardarEstado[data-error="true"]{color:#a02a20;background:#fff1ef;padding:7px 10px;border-radius:6px}
+#perfBtnGuardar[data-estado="progreso"]{opacity:1;cursor:wait;background:#155685;color:#fff}
+#perfBtnGuardar[data-estado="exito"]{opacity:1;cursor:default;background:#176443;color:#fff}
+</style>
 </head>
 <body>
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
-<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Contraseña SSH</label><input type="password" id="perfPasswordAdmin" placeholder="Dejar en blanco para mantener la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="form-group"><label>🔐 Contraseña Admin (requerida para guardar)</label><input type="password" id="perfPassAdmin"></div><button class="btn btn-success" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button class="btn btn-secondary" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button></div>
+<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Contraseña SSH</label><input type="password" id="perfPasswordAdmin" placeholder="Dejar en blanco para mantener la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="form-group"><label>🔐 Contraseña Admin (requerida para guardar)</label><input type="password" id="perfPassAdmin"></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p></div></div>
 <div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-primary" onclick="clearTpl()">🗑️ Limpiar</button></div>
 <div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><div class="form-group"><label>🔐 Contraseña Admin</label><input type="password" id="ubicPass"></div><button class="btn btn-primary" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
 <div id="sistemas" class="panel"><div class="subtabs"><button class="subtab" onclick="showSub('sistemas','terminal')">💻 Terminal</button><button class="subtab" onclick="showSub('sistemas','backup')">💾 Backup</button></div>
@@ -398,17 +406,6 @@ Seleccione un servidor y abra el explorador.
     </div>
 
 
-    <div class="card-neutral" id="reinicioWebCard" style="display:none;">
-        <h3>🔄 Reiniciar servicio</h3>
-        <p style="margin:10px 0 12px;">
-            Reinicia el servicio web VoIP Provisioner. La página esperará
-            a que el servidor vuelva a responder y se actualizará automáticamente.
-        </p>
-        <button type="button" class="btn btn-danger"
-                id="btnReinicioWeb" onclick="vpPedirReinicioWeb()">
-            🔄 Reiniciar servicio
-        </button>
-    </div>
     <div class="card-neutral" id="appUpdateCard" style="display:none;">
         <h3>🔄 Actualizar la aplicación desde el repositorio público</h3>
         <p id="appUpdateDescription" style="margin:10px 0 12px;">
@@ -443,66 +440,35 @@ Seleccione un servidor y abra el explorador.
     </div>
 
 <div class="card-neutral" id="appServerBackupCard" style="display:none;">
-    <div id="appServerBackupAndroid" style="display:none;">
         <h3>🛡️ Respaldo cifrado de servidores</h3>
         <p style="margin:10px 0 12px;">
-            Protege IP, usuarios y contraseñas SSH con cifrado AES-256-GCM.
-            La copia se guarda fuera de la aplicación, en
-            <b>Documentos/VoIP Provisioner</b>. Se actualiza automáticamente
-            cuando modificás los servidores.
+            Protege IP, usuarios y contraseñas SSH con cifrado AES-256-GCM. La copia se guarda fuera de la aplicación, en
+            <b>Documentos/VoIP Provisioner</b>. La primera vez elegí la carpeta Documentos; después se actualiza automáticamente cada vez que modificás los servidores.
+            Al instalar nuevamente, la app te preguntará si querés buscar ese archivo en Documentos y restaurar los servidores.
         </p>
         <p style="margin:0 0 12px;color:#8a5b00;font-size:13px;">
-            Definí una clave maestra y guardala en un lugar seguro.
-            No se almacena en texto plano y no podemos recuperarla si la olvidás.
+            Definí una clave maestra y guardala en un lugar seguro. No se almacena en texto plano y no podemos recuperarla si la olvidás.
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary"
-                    onclick="VoipProvisionerAndroid.configurarRespaldoCifrado()">
+            <button type="button" class="btn btn-primary" onclick="VoipProvisionerAndroid.configurarRespaldoCifrado()">
                 🔐 Activar / actualizar respaldo
             </button>
-            <button type="button" class="btn btn-secondary"
-                    onclick="VoipProvisionerAndroid.restaurarRespaldoCifrado()">
+            <button type="button" class="btn btn-secondary" onclick="VoipProvisionerAndroid.restaurarRespaldoCifrado()">
                 📥 Restaurar servidores
             </button>
-            <button type="button" class="btn btn-secondary"
-                    onclick="VoipProvisionerAndroid.prepararDesinstalacion()">
+            <button type="button" class="btn btn-secondary" onclick="VoipProvisionerAndroid.prepararDesinstalacion()">
                 📦 Antes de desinstalar
             </button>
-            <button type="button" class="btn btn-danger"
-                    onclick="VoipProvisionerAndroid.eliminarRespaldoCifrado()">
+            <button type="button" class="btn btn-danger" onclick="VoipProvisionerAndroid.eliminarRespaldoCifrado()">
                 🗑️ Eliminar copia cifrada
             </button>
         </div>
         <small style="display:block;margin-top:10px;color:#777;line-height:1.45;">
-            Android no permite mostrar una pregunta durante la desinstalación.
-            Usá “Antes de desinstalar” para elegir si conservar o borrar la copia.
+            Android no permite mostrar una pregunta durante la desinstalación desde Ajustes. Usá “Antes de desinstalar” para elegir si conservar o borrar la copia.
         </small>
     </div>
-    <div id="appServerBackupPortable" style="display:none;">
-        <h3>🛡️ Respaldo de servidores guardados</h3>
-        <p style="margin:10px 0 12px;">
-            Exportá los perfiles SSH y sus contraseñas a un archivo JSON
-            antes de reinstalar o migrar la aplicación. El archivo contiene
-            credenciales: guardalo en un lugar seguro.
-        </p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary"
-                    onclick="exportarRespaldoServidoresUI()">
-                📤 Exportar servidores
-            </button>
-            <button type="button" class="btn btn-primary"
-                    onclick="document.getElementById('appServerBackupFile').click()">
-                📥 Seleccionar respaldo JSON
-            </button>
-            <input type="file" id="appServerBackupFile"
-                   accept=".json,application/json" style="display:none;"
-                   onchange="importarRespaldoServidores()">
-        </div>
-        <div id="appServerBackupMessage" role="status" aria-live="polite"
-             style="display:none;margin-top:12px;white-space:pre-wrap;
-                    overflow-wrap:anywhere;font-size:13px;line-height:1.45;"></div>
-    </div>
-</div>
+
+    
 
     <div class="card-neutral" id="macVendorMaintenanceCard">
         <h3>📡 Actualizar modelos de teléfonos</h3>
@@ -544,9 +510,9 @@ Seleccione un servidor y abra el explorador.
         <div id="macVendorEstado" style="display:none;margin-top:12px;font-size:13px;line-height:1.45;"></div>
     </div>
 
+    
 
-
-
+    
 </div>
 
 <div id="seguridad" class="panel"><h2>🔐 Cambiar Contraseña</h2><div class="form-group"><label>Contraseña Actual</label><input type="password" id="secActual"></div><div class="form-group"><label>Nueva Contraseña</label><input type="password" id="secNueva"></div><div class="form-group"><label>Confirmar</label><input type="password" id="secConf"></div><button class="btn btn-danger" onclick="changePass()">🔐 Cambiar</button></div></div>
@@ -634,74 +600,113 @@ async function loadTermPerfiles() {
     }
 }
 
-async function editPerfilAdmin(n){try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json(),p=d.find(x=>x.nombre===n);if(!p)return;$('perfEditOriginal').value=p.nombre;$('perfNombreAdmin').value=p.nombre;$('perfHostAdmin').value=p.host;$('perfPuertoAdmin').value=p.puerto||22;$('perfUsuarioAdmin').value=p.usuario||'root';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value=p.ruta_remota||'/tftpboot';$('perfDialplanAdmin').value=Array.isArray(p.dialplan)?p.dialplan.join('\n'):'';$('tituloFormPerfil').textContent='✏️ Editar Servidor SSH: '+p.nombre;showAlert('Perfil cargado para edición',true)}catch(e){showAlert('Error: '+e.message,false)}}
-function clearPerfilAdmin(){$('perfEditOriginal').value='';$('perfNombreAdmin').value='';$('perfHostAdmin').value='';$('perfPuertoAdmin').value='22';$('perfUsuarioAdmin').value='';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value='/tftpboot';$('perfDialplanAdmin').value='';$('perfPassAdmin').value='';$('tituloFormPerfil').textContent='➕ Agregar / Editar Servidor SSH'}
+async function editPerfilAdmin(n){if(perfilGuardadoOcupado)return;try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json(),p=d.find(x=>x.nombre===n);if(!p || perfilGuardadoOcupado)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value=p.nombre;$('perfNombreAdmin').value=p.nombre;$('perfHostAdmin').value=p.host;$('perfPuertoAdmin').value=p.puerto||22;$('perfUsuarioAdmin').value=p.usuario||'root';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value=p.ruta_remota||'/tftpboot';$('perfDialplanAdmin').value=Array.isArray(p.dialplan)?p.dialplan.join('\n'):'';$('tituloFormPerfil').textContent='✏️ Editar Servidor SSH: '+p.nombre}catch(e){showAlert('Error: '+e.message,false)}}
+function clearPerfilAdmin(forzar){if(perfilGuardadoOcupado && !forzar)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value='';$('perfNombreAdmin').value='';$('perfHostAdmin').value='';$('perfPuertoAdmin').value='22';$('perfUsuarioAdmin').value='';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value='/tftpboot';$('perfDialplanAdmin').value='';$('perfPassAdmin').value='';$('tituloFormPerfil').textContent='➕ Agregar / Editar Servidor SSH'}
 
+
+
+var perfilGuardadoOcupado = false;
+
+function estadoGuardarPerfil(estado, texto, detalle, error) {
+    var boton = $('perfBtnGuardar'), estadoLocal = $('perfGuardarEstado');
+    boton.dataset.estado = estado;
+    boton.disabled = estado === 'progreso' || estado === 'exito';
+    boton.setAttribute('aria-busy', estado === 'progreso' ? 'true' : 'false');
+    boton.textContent = texto;
+    estadoLocal.dataset.error = error ? 'true' : 'false';
+    estadoLocal.textContent = detalle || '';
+}
+
+function resetEstadoGuardarPerfil() {
+    if (!perfilGuardadoOcupado) estadoGuardarPerfil('listo', '💾 Guardar Servidor');
+}
+
+var camposPerfilGuardar = {
+    nombre: 'perfNombreAdmin', host: 'perfHostAdmin', puerto: 'perfPuertoAdmin',
+    usuario: 'perfUsuarioAdmin', ssh: 'perfPasswordAdmin', admin: 'perfPassAdmin'
+};
+Object.keys(camposPerfilGuardar).map(function(k) { return camposPerfilGuardar[k]; })
+    .concat(['perfRutaAdmin', 'perfDialplanAdmin'])
+    .forEach(function(id) { $(id).addEventListener('input', resetEstadoGuardarPerfil); });
+
+async function respuestaGuardarPerfil(resp) {
+    var datos;
+    try { datos = await resp.json(); }
+    catch (e) {
+        throw new Error('No se pudo confirmar el resultado. Revisá si el perfil figura en la lista antes de reintentar.');
+    }
+    if (!resp.ok || !datos || datos.status !== 'ok') {
+        var error = new Error((datos && datos.message) || 'No se pudieron verificar los datos del perfil.');
+        error.campo = datos && datos.field;
+        throw error;
+    }
+    return datos;
+}
 
 async function savePerfilAdmin() {
-    var adminPassword = $('perfPassAdmin') ? $('perfPassAdmin').value : '';
-    var passField = $('perfPassAdmin');
-    if (!adminPassword) {
-        showAlert('Ingresá la contraseña de administrador para guardar el servidor.', false);
-        if (passField) passField.focus();
+    if (perfilGuardadoOcupado || $('perfBtnGuardar').disabled) return;
+    var original = $('perfEditOriginal').value.trim();
+    var nombre = $('perfNombreAdmin').value.trim(), host = $('perfHostAdmin').value.trim();
+    var usuario = $('perfUsuarioAdmin').value.trim(), puerto = $('perfPuertoAdmin').value.trim() || '22';
+    var adminPassword = $('perfPassAdmin').value;
+    var formError = !nombre ? ['nombre', 'Ingresá el nombre del servidor.'] :
+        !host ? ['host', 'Ingresá la IP o el dominio del servidor.'] :
+        !usuario ? ['usuario', 'Ingresá el usuario SSH.'] :
+        !/^[0-9]{1,5}$/.test(puerto) || Number(puerto) < 1 || Number(puerto) > 65535 ?
+            ['puerto', 'El puerto SSH debe estar entre 1 y 65535.'] :
+        !adminPassword ? ['admin', 'Ingresá la contraseña de administrador.'] : null;
+    if (formError) {
+        estadoGuardarPerfil('listo', '💾 Guardar Servidor', formError[1], true);
+        $(camposPerfilGuardar[formError[0]]).focus();
         return;
     }
-    var botonGuardar = document.querySelector('button[onclick="savePerfilAdmin()"]');
-    if (botonGuardar) {
-        botonGuardar.disabled = true;
-        botonGuardar.textContent = 'Guardando servidor...';
-    }
+    var payload = {
+        nombre: nombre, host: host, usuario: usuario, puerto: puerto,
+        password: $('perfPasswordAdmin').value, admin_password: adminPassword,
+        ruta_remota: $('perfRutaAdmin').value.trim() || '/tftpboot', original_nombre: original,
+        dialplan: $('perfDialplanAdmin').value.split(/\r?\n/).map(function(x) {
+            return x.trim();
+        }).filter(Boolean)
+    };
+    var controles = Object.keys(camposPerfilGuardar).map(function(k) { return camposPerfilGuardar[k]; })
+        .concat(['perfRutaAdmin', 'perfDialplanAdmin', 'perfBtnLimpiar']);
+    var campoError;
+    perfilGuardadoOcupado = true;
+    controles.forEach(function(id) { $(id).disabled = true; });
+    estadoGuardarPerfil('progreso', '25% · Validando administrador', 'Comprobando la contraseña de administrador.');
     try {
-        var vr = await fetch('/api/verificar_password', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({password: adminPassword})
+        var headers = {'Content-Type': 'application/json'};
+        var verificacion = await fetch('/api/verificar_password', {
+            method: 'POST', headers: headers, body: JSON.stringify({password: adminPassword})
         });
-        var vd;
-        try { vd = await vr.json(); }
-        catch (e) { throw new Error('Respuesta inválida al verificar la contraseña administrativa.'); }
-        if (!vr.ok || !vd || vd.status !== 'ok') {
-            showAlert((vd && vd.message) || 'Contraseña de administrador incorrecta.', false);
-            if (passField) passField.focus();
-            return;
+        var datos = await verificacion.json();
+        if (!verificacion.ok || !datos || datos.status !== 'ok') {
+            var error = new Error('Contraseña de administrador incorrecta.');
+            error.campo = 'admin';
+            throw error;
         }
-        var nombre = $('perfNombreAdmin') ? $('perfNombreAdmin').value.trim() : '';
-        var host = $('perfHostAdmin') ? $('perfHostAdmin').value.trim() : '';
-        var puerto = $('perfPuertoAdmin') ? $('perfPuertoAdmin').value : '22';
-        var usuario = $('perfUsuarioAdmin') ? $('perfUsuarioAdmin').value.trim() : '';
-        var passwordSSH = $('perfPasswordAdmin') ? $('perfPasswordAdmin').value : '';
-        var ruta = $('perfRutaAdmin') ? $('perfRutaAdmin').value.trim() : '/tftpboot';
-        var dialplanTexto = $('perfDialplanAdmin') ? $('perfDialplanAdmin').value : '';
-        var dialplan = dialplanTexto.split(/\r?\n/).map(function(x) { return x.trim(); }).filter(function(x) { return !!x; });
-        var original = $('perfEditOriginal') ? $('perfEditOriginal').value.trim() : '';
-        if (!nombre) throw new Error('El nombre del servidor es obligatorio.');
-        if (!host) throw new Error('El host/IP del servidor es obligatorio.');
-        if (!usuario) throw new Error('El usuario SSH es obligatorio.');
-        var payload = {nombre:nombre, host:host, usuario:usuario, password:passwordSSH,
-            ruta_remota:ruta || '/tftpboot', dialplan:dialplan, puerto:puerto || '22', original_nombre:original};
-        var resp = await fetch('/api/perfiles', {
-            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
-        });
-        var texto = await resp.text();
-        var d;
-        try { d = JSON.parse(texto); }
-        catch (e) { throw new Error('El servidor devolvió una respuesta no válida (HTTP ' + resp.status + ').'); }
-        if (!resp.ok || !d || d.status !== 'ok') {
-            throw new Error((d && (d.message || d.error)) || 'No se pudo guardar el perfil del servidor.');
-        }
-        showAlert(d.message || (original ? 'Perfil del servidor actualizado correctamente.' : 'Perfil del servidor guardado correctamente.'), true);
-        await loadPerfilesAdmin();
-        if (typeof loadTermPerfiles === 'function') await loadTermPerfiles();
-        if (typeof loadBackupPerfiles === 'function') await loadBackupPerfiles();
-        if (typeof loadUbicPerfiles === 'function') await loadUbicPerfiles();
-        if (typeof clearPerfilAdmin === 'function') clearPerfilAdmin();
+        estadoGuardarPerfil('progreso', '60% · Comprobando servidor', 'Verificando la conexión antes de guardar.');
+        await respuestaGuardarPerfil(await fetch('/api/perfiles/guardar-verificado', {
+            method: 'POST', headers: headers, body: JSON.stringify(payload)
+        }));
+        clearPerfilAdmin(true);
+        var mensaje = original ? 'Perfil actualizado correctamente' : 'Perfil agregado correctamente';
+        estadoGuardarPerfil('exito', '100% · ' + mensaje, mensaje + '.');
     } catch (e) {
-        console.error('Error guardando perfil del servidor:', e);
-        showAlert('No se pudo guardar el servidor: ' + (e.message || e), false);
+        campoError = camposPerfilGuardar[e.campo];
+        estadoGuardarPerfil('listo', '💾 Guardar Servidor',
+            (e && e.message && e.name !== 'TypeError') ? e.message :
+            'No se pudo confirmar el resultado. Revisá tu conexión y si el perfil figura en la lista.', true);
     } finally {
-        if (botonGuardar) {
-            botonGuardar.disabled = false;
-            botonGuardar.textContent = '💾 Guardar Servidor';
-        }
+        perfilGuardadoOcupado = false;
+        controles.forEach(function(id) { $(id).disabled = false; });
+        if (campoError) $(campoError).focus();
+    }
+    if ($('perfBtnGuardar').dataset.estado === 'exito') {
+        loadPerfilesAdmin();
+        if (typeof loadTermPerfiles === 'function') loadTermPerfiles();
+        if (typeof loadBackupPerfiles === 'function') loadBackupPerfiles();
+        if (typeof loadUbicPerfiles === 'function') loadUbicPerfiles();
     }
 }
 
@@ -3016,70 +3021,6 @@ function adminButtonProgressReset(target){
     }
 
 
-    window.exportarRespaldoServidoresUI = function () {
-        try {
-            if (window.VoipProvisionerAndroid &&
-                typeof window.VoipProvisionerAndroid.exportarRespaldoServidores === 'function') {
-                window.VoipProvisionerAndroid.exportarRespaldoServidores();
-                return;
-            }
-            window.location.href = '/api/mantenimiento/servidores/exportar';
-        } catch (e) {
-            var area = el('appServerBackupMessage');
-            if (area) {
-                area.style.display = 'block';
-                area.style.color = '#b42318';
-                area.textContent = e.message || 'No se pudo exportar el respaldo.';
-            }
-        }
-    };
-
-    window.importarRespaldoServidores = async function () {
-        var input = el('appServerBackupFile');
-        var area = el('appServerBackupMessage');
-        var file = input && input.files && input.files.length ? input.files[0] : null;
-        if (!file) return;
-        if (area) {
-            area.style.display = 'block';
-            area.style.color = '#4b5563';
-            area.textContent = 'Validando respaldo JSON e importando los perfiles...';
-        }
-        try {
-            var form = new FormData();
-            form.append('file', file, file.name);
-            var d = await pedirJson('/api/mantenimiento/servidores/importar', {
-                method: 'POST',
-                body: form,
-                headers: {'Cache-Control': 'no-cache'}
-            });
-            if (area) {
-                area.style.color = '#18794e';
-                area.textContent = d.message || 'Respaldo importado correctamente.';
-            }
-            input.value = '';
-            if (typeof loadPerfilesAdmin === 'function') loadPerfilesAdmin(); else if (typeof cargarPerfiles === 'function') cargarPerfiles();
-        } catch (e) {
-            if (area) {
-                area.style.color = '#b42318';
-                area.textContent = e.message || 'No se pudo importar el respaldo.';
-            }
-        }
-    };
-
-    function configurarTarjetaRespaldoServidores() {
-        var card = el('appServerBackupCard');
-        var androidBox = el('appServerBackupAndroid');
-        var portableBox = el('appServerBackupPortable');
-        var android = !!(window.VoipProvisionerAndroid &&
-            typeof window.VoipProvisionerAndroid.configurarRespaldoCifrado === 'function');
-
-        if (card) card.style.display = 'block';
-        if (androidBox) androidBox.style.display = android ? 'block' : 'none';
-        if (portableBox) portableBox.style.display = android ? 'none' : 'block';
-    }
-
-    configurarTarjetaRespaldoServidores();
-
     window.inicializarActualizadorApp = async function () {
         var card = el('appUpdateCard');
         if (!card) return;
@@ -3087,9 +3028,13 @@ function adminButtonProgressReset(target){
             var d = await pedirJson('/api/mantenimiento/actualizacion-app/estado');
             if (!d.enabled) {
                 card.style.display = 'none';
+                var backupCardUnavailable = el('appServerBackupCard');
+                if (backupCardUnavailable) backupCardUnavailable.style.display = 'none';
                 return;
             }
             card.style.display = 'block';
+            var backupCard = el('appServerBackupCard');
+            if (backupCard) backupCard.style.display = 'block';
             var build = el('appUpdateBuildInfo');
             if (build) build.textContent =
                 'Plataforma: ' + (d.platform === 'android-mobile' ? 'Android' : 'Windows') +
@@ -3210,157 +3155,6 @@ function adminButtonProgressReset(target){
         window.inicializarActualizadorApp();
     }
 })();
-</script>
-
-
-
-
-<script id="vp-reinicio-web-only">
-function vpReinicioEsWeb(){
-    var android = !!window.VoipProvisionerAndroid;
-    var desktop = false;
-    try {
-        desktop = localStorage.getItem('vpDesktopShell') === '1';
-    } catch(e) {}
-    return !android && !desktop;
-}
-
-function vpConfigurarReinicioWeb(){
-    var card = document.getElementById('reinicioWebCard');
-    if(card && vpReinicioEsWeb()) {
-        card.style.display = 'block';
-    }
-}
-
-window.vpMostrarEsperaReinicioWeb = function(mensaje){
-    var overlay = document.getElementById('reinicioWebOverlay');
-
-    if(!overlay){
-        var style = document.createElement('style');
-        style.textContent = '@keyframes vpReinicioGiro{to{transform:rotate(360deg)}}';
-        document.head.appendChild(style);
-
-        overlay = document.createElement('div');
-        overlay.id = 'reinicioWebOverlay';
-        overlay.style.cssText =
-            'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.96);' +
-            'display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;text-align:center;';
-
-        overlay.innerHTML =
-            '<div style="max-width:460px;width:100%;">' +
-            '<div style="width:42px;height:42px;border:4px solid rgba(255,255,255,.25);' +
-            'border-top-color:#fff;border-radius:50%;animation:vpReinicioGiro .9s linear infinite;' +
-            'margin:0 auto 22px;"></div>' +
-            '<h2 style="color:#fff;margin-bottom:14px;">Reiniciando VoIP Provisioner</h2>' +
-            '<p id="reinicioWebMensaje" style="line-height:1.5;"></p>' +
-            '<button type="button" id="reinicioWebRetry" style="display:none;margin-top:20px;' +
-            'padding:10px 18px;border:0;border-radius:7px;cursor:pointer;">' +
-            'Volver a comprobar</button></div>';
-
-        document.body.appendChild(overlay);
-
-        document.getElementById('reinicioWebRetry').addEventListener('click', function(){
-            this.style.display = 'none';
-            window.vpEsperarReinicioWeb(Date.now());
-        });
-    }
-
-    document.getElementById('reinicioWebMensaje').textContent = mensaje;
-    overlay.style.display = 'flex';
-};
-
-window.vpEsperarReinicioWeb = async function(inicio){
-    var limite = 180000;
-
-    while(Date.now() - inicio < limite){
-        await new Promise(function(resolve){ setTimeout(resolve, 1500); });
-
-        try {
-            var r = await fetch('/admin?reinicio_verificacion=' + Date.now(), {
-                method: 'GET',
-                cache: 'no-store',
-                headers: {'Cache-Control':'no-cache'}
-            });
-
-            if(r.ok && Date.now() - inicio >= 7000){
-                document.getElementById('reinicioWebMensaje').textContent =
-                    'El servidor volvió a responder. Recargando la página...';
-
-                setTimeout(function(){ window.location.reload(); }, 1200);
-                return;
-            }
-        } catch(e) {}
-
-        document.getElementById('reinicioWebMensaje').textContent =
-            'Esperando que el servicio termine de reiniciarse y vuelva a estar disponible...';
-    }
-
-    document.getElementById('reinicioWebMensaje').textContent =
-        'No pudimos confirmar automáticamente que el servidor volvió a responder. Podés volver a comprobar la conexión.';
-
-    document.getElementById('reinicioWebRetry').style.display = 'inline-block';
-};
-
-window.vpPedirReinicioWeb = function(){
-    openPasswordModal(
-        'Reiniciar servicio web',
-        'Se reiniciará VoIP Provisioner. La página quedará temporalmente desconectada y se recargará cuando el servicio vuelva a responder.',
-        async function(password){
-            try {
-                var r = await fetch('/api/sistema/reiniciar?t=' + Date.now(), {
-                    method: 'POST',
-                    cache: 'no-store',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({password:password})
-                });
-
-                var raw = await r.text();
-                var d = {};
-                try { d = raw ? JSON.parse(raw) : {}; } catch(e) {}
-
-                if(r.status === 401 || r.status === 403){
-                    return {
-                        status: 'error',
-                        message: d.error || d.message || 'Contraseña incorrecta.'
-                    };
-                }
-
-                if(!r.ok || d.status !== 'ok'){
-                    return {
-                        status: 'error',
-                        message: d.error || d.message || 'No se pudo reiniciar el servicio.'
-                    };
-                }
-
-                window.vpMostrarEsperaReinicioWeb(
-                    'Reinicio solicitado. Esperando que el servidor vuelva a responder...'
-                );
-                window.vpEsperarReinicioWeb(Date.now());
-                return true;
-
-            } catch(e) {
-                var msg = String(e && e.message ? e.message : e);
-
-                if(/Failed to fetch|NetworkError|Load failed|network/i.test(msg)){
-                    window.vpMostrarEsperaReinicioWeb(
-                        'La conexión se interrumpió durante el reinicio. Comprobando cuándo vuelve el servidor...'
-                    );
-                    window.vpEsperarReinicioWeb(Date.now());
-                    return true;
-                }
-
-                return {status:'error', message:msg};
-            }
-        },
-        '🔄 Reiniciar'
-    );
-};
-
-if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', vpConfigurarReinicioWeb);
-}else{
-    vpConfigurarReinicioWeb();
-}
 </script>
 
 </body></html>
