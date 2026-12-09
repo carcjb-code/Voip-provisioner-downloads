@@ -17256,6 +17256,79 @@ def api_vp_call_restrictions_delete_v2():
         logger.exception('[RESTRICCIONES V2] Error eliminando regla')
         return jsonify({'ok': False, 'mensaje': 'No se pudo eliminar la regla: ' + str(exc)[:800], 'respaldo': backup_path}), 500
 # VP_INTERNAL_TRUNK_PERMISSIONS_API_V1
+def _vp_permisos_reglas_por_interno(rules):
+    clases, bloqueos = {}, {}
+    for rule in rules:
+        modo = str(rule.get('modo') or 'bloquear_prefijos')
+        destino = bloqueos if modo == 'bloquear_prefijos' else clases
+        for ext in (rule.get('internos') or []):
+            destino.setdefault(str(ext), []).append(rule)
+    return clases, bloqueos
+
+
+def _vp_permisos_clase_version(rule):
+    if not rule:
+        return ''
+    from hashlib import sha256
+    return sha256(json.dumps(rule, sort_keys=True, ensure_ascii=True).encode('ascii')).hexdigest()
+
+
+def _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data):
+    clases, _ = _vp_permisos_reglas_por_interno(rules)
+    explicit = 'prefijos_permitidos' in data
+    prefixes = []
+    if explicit:
+        raw = data['prefijos_permitidos']
+        if not isinstance(raw, list) or len(raw) > 30:
+            raise ValueError('Ingresá hasta 30 prefijos de destino.')
+        for pref in raw:
+            value = str(pref).strip()
+            if not re.match(r'^[0-9]{1,20}$', value):
+                raise ValueError('Cada prefijo permitido debe tener entre 1 y 20 dígitos.')
+            if value not in prefixes:
+                prefixes.append(value)
+        if len(extensions) != 1 or not isinstance(data.get('activo'), bool):
+            raise ValueError('Editá una sola clase por interno y elegí un estado válido.')
+    selected = set(extensions)
+    additions = []
+    for ext in extensions:
+        candidates = clases.get(ext, [])
+        if len(candidates) > 1:
+            raise ValueError('El interno ' + ext + ' tiene más de una clase. Revisalas en Ruteo externo antes de guardar.')
+        old = candidates[0] if candidates else {}
+        if explicit and data.get('clase_version') != _vp_permisos_clase_version(old):
+            raise ValueError('La clase cambió desde que la abriste. Cerrá y volvé a abrir la ruedita para actualizarla.')
+        allowed = prefixes if explicit else list(old.get('prefijos') or [])
+        if not trunk_ids and allowed:
+            raise ValueError('La clase tiene destinos permitidos. Para quitarla, borrá esos prefijos de forma explícita en el editor de Clase de servicio.')
+        if not trunk_ids:
+            continue
+        rule = dict(old)
+        if not old or len(old.get('internos') or []) != 1:
+            rule['id'] = uuid.uuid4().hex
+        rule.update({
+            'modo': 'clase_servicio', 'nombre': old.get('nombre') or 'Ruteo por troncal - ' + ext,
+            'prefijos': list(allowed), 'internos': [ext], 'alcance': 'todas', 'destino_id': '',
+            'destino_nombre': 'Troncales permitidas', 'troncales_ids': list(trunk_ids),
+            'activo': data['activo'] if explicit else old.get('activo', True),
+        })
+        additions.append(rule)
+    updated = []
+    for rule in rules:
+        if str(rule.get('modo') or 'bloquear_prefijos') == 'bloquear_prefijos':
+            updated.append(rule)
+            continue
+        remaining = [x for x in (rule.get('internos') or []) if str(x) not in selected]
+        if remaining:
+            if len(remaining) == len(rule.get('internos') or []):
+                updated.append(rule)
+            else:
+                copy_rule = dict(rule)
+                copy_rule['internos'] = remaining
+                updated.append(copy_rule)
+    return updated + additions
+
+
 @main_bp.route('/api/monitoreo/internos/permisos-troncales', methods=['GET'])
 def api_vp_internos_permisos_troncales_v1():
     try:
@@ -17271,19 +17344,31 @@ def api_vp_internos_permisos_troncales_v1():
             if p and p[0].strip().isdigit():
                 extensions.append({'interno': p[0].strip(), 'tecnologia': (p[1].strip().upper() if len(p) > 1 else '')})
         remote = _vp_call_restrictions_remote(perfil, {'mode': 'probe'}, timeout=90)
-        assignments = {}
-        for rule in (remote.get('reglas', []) or []):
-            if str(rule.get('modo') or 'bloquear_prefijos') not in ('permitir_troncales', 'clase_servicio'):
-                continue
-            ids = []
-            for value in (rule.get('troncales_ids') or []):
-                value = str(value)
-                if value not in ids:
-                    ids.append(value)
-            for ext in (rule.get('internos') or []):
-                assignments[str(ext)] = ids
+        clases, bloqueos = _vp_permisos_reglas_por_interno(remote.get('reglas') or [])
+        assignments, details = {}, {}
+        for ext, choices in clases.items():
+            rule = next((r for r in choices if r.get('activo', True)), choices[0])
+            ids = list(dict.fromkeys(str(v) for v in (rule.get('troncales_ids') or [])))
+            assignments[ext] = ids
+            details[ext] = {
+                'nombre': rule.get('nombre') or '',
+                'prefijos': list(rule.get('prefijos') or []),
+                'activo': rule.get('activo', True),
+                'multiple': len(choices) > 1,
+                'version': _vp_permisos_clase_version(rule),
+            }
+        blocks = {}
+        for ext, choices in bloqueos.items():
+            blocks[ext] = [{
+                'id': rule.get('id'), 'nombre': rule.get('nombre'),
+                'prefijos': list(rule.get('prefijos') or []),
+                'activo': rule.get('activo', True), 'alcance': rule.get('alcance'),
+                'destino_nombre': rule.get('destino_nombre'),
+                'cantidad_internos': len(rule.get('internos') or []),
+            } for rule in choices]
         return jsonify({'ok': True, 'perfil': perfil_nombre, 'extensiones': extensions,
                         'troncales': catalog.get('troncales', []), 'asignaciones': assignments,
+                        'clases': details, 'bloqueos': blocks,
                         'hook_conflictivo': bool(remote.get('hook_conflictivo'))})
     except Exception as exc:
         logger.exception('[PERMISOS TRONCALES] Error consultando permisos por interno')
@@ -17330,26 +17415,10 @@ def api_vp_interno_permisos_troncales_v1():
             raise ValueError('Una o más troncales ya no existen en el servidor seleccionado.')
         remote = _vp_call_restrictions_remote(perfil, {'mode': 'probe'}, timeout=90)
         rules = remote.get('reglas', []) or []
-        updated = []
-        for rule in rules:
-            if str(rule.get('modo') or 'bloquear_prefijos') not in ('permitir_troncales', 'clase_servicio'):
-                updated.append(rule)
-                continue
-            remaining = [str(x) for x in (rule.get('internos') or []) if str(x) not in extensions]
-            if remaining:
-                copy_rule = dict(rule)
-                copy_rule['internos'] = remaining
-                updated.append(copy_rule)
-        if trunk_ids:
-            for ext in extensions:
-                updated.append({'id': uuid.uuid4().hex, 'modo': 'clase_servicio',
-                                'nombre': 'Ruteo por troncal - ' + ext, 'prefijos': [],
-                                'internos': [ext], 'alcance': 'todas', 'destino_id': '',
-                                'destino_nombre': 'Troncales permitidas', 'troncales_ids': trunk_ids,
-                                'activo': True})
+        updated = _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data)
         applied = _vp_call_restrictions_remote(perfil, {'mode': 'apply', 'reglas': updated}, timeout=90)
         backup_path = applied.get('backup', '') or ''
-        message = ('Se asignó prioridad de salida por ' + str(len(trunk_ids)) + ' troncal(es) a ' + str(len(extensions)) + ' interno(s). El 9 se conserva al salir.') if trunk_ids else ('Se quitó la asignación de troncal de ' + str(len(extensions)) + ' interno(s); vuelven a usar las rutas normales de Issabel.')
+        message = ('Se guardó la clase de servicio del interno ' + extensions[0] + '.') if trunk_ids and 'prefijos_permitidos' in data else ('Se asignó prioridad de salida por ' + str(len(trunk_ids)) + ' troncal(es) a ' + str(len(extensions)) + ' interno(s). El 9 se conserva al salir.') if trunk_ids else ('Se quitó la asignación de troncal de ' + str(len(extensions)) + ' interno(s); vuelven a usar las rutas normales de Issabel.')
         return jsonify({'ok': True, 'mensaje': message, 'respaldo': backup_path,
                         'internos': extensions, 'troncales_ids': trunk_ids})
     except ValueError as exc:

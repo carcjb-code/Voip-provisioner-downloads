@@ -5810,6 +5810,9 @@ function vpGrupoCapturaHtml(interno){
 
 /* VP_INTERNAL_TRUNK_PERMISSIONS_UI_V1 */
 var vpPermisosTroncales = {};
+var vpPermisosClases = {};
+var vpPermisosBloqueos = {};
+var vpPermisosApertura = 0;
 var vpPermisosTroncalesCatalogo = [];
 var vpPermisosTroncalesExtensiones = [];
 var vpPermisosTroncalesPerfil = '';
@@ -5823,16 +5826,21 @@ function vpPermisosTroncalesHtml(interno){
     var t=vpPermisosTroncalesCatalogo.find(function(x){return String(x.id)===String(id);});
     return t?String(t.nombre||('Troncal '+id)):('Troncal '+id);
   });
-  var label=names.length?names.join(', '):'Sin restricción (todas)';
-  return '<span title="'+esc(label)+'">'+esc(label)+'</span> <button type="button" class="vp-grupo-btn" title="Configurar troncales permitidas" onclick="vpPermisosTroncalesAbrir(\''+esc(String(interno))+'\')">⚙️</button>';
+  var clase=vpPermisosClases[String(interno)]||{}, bloques=vpPermisosBloqueos[String(interno)]||[];
+  var activos=bloques.filter(function(x){return x.activo!==false;}).length;
+  var label=names.length?names.join(', ')+(clase.activo===false?' (pausada)':''):(activos?'Sin clase de troncal':'Sin clase asignada');
+  var detalle=(clase.prefijos||[]).length?' · Permitidos: '+clase.prefijos.join(', '):'';
+  if(activos)detalle+=' · '+activos+' bloqueo(s)';
+  if(clase.multiple)detalle+=' · Varias clases';
+  return '<span title="'+esc(label+detalle)+'">'+esc(label+detalle)+'</span> <button type="button" class="vp-grupo-btn" title="Editar clase de servicio y restricciones" onclick="vpPermisosTroncalesAbrir(\''+esc(String(interno))+'\')">⚙️</button>';
 }
 
 async function vpCargarPermisosTroncales(forzar){
   var perfil=vpGrupoPerfilActual();
-  if(!perfil){vpPermisosTroncales={};vpPermisosTroncalesCatalogo=[];vpPermisosTroncalesExtensiones=[];vpPermisosTroncalesPerfil='';return;}
+  if(!perfil){vpPermisosTroncales={};vpPermisosClases={};vpPermisosBloqueos={};vpPermisosTroncalesCatalogo=[];vpPermisosTroncalesExtensiones=[];vpPermisosTroncalesPerfil='';return;}
   if(!forzar&&perfil===vpPermisosTroncalesPerfil&&Date.now()-vpPermisosTroncalesUltimaCarga<20000)return;
   if(vpPermisosTroncalesCargando)return;
-  if(perfil!==vpPermisosTroncalesPerfil){vpPermisosTroncales={};vpPermisosTroncalesCatalogo=[];vpPermisosTroncalesExtensiones=[];vpPermisosTroncalesError='';}
+  if(perfil!==vpPermisosTroncalesPerfil){vpPermisosTroncales={};vpPermisosClases={};vpPermisosBloqueos={};vpPermisosTroncalesCatalogo=[];vpPermisosTroncalesExtensiones=[];vpPermisosTroncalesError='';}
   vpPermisosTroncalesCargando=true;
   try{
     var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),{cache:'no-store'});
@@ -5843,6 +5851,8 @@ async function vpCargarPermisosTroncales(forzar){
     vpPermisosTroncalesExtensiones=Array.isArray(d.extensiones)?d.extensiones:[];
     vpPermisosTroncalesCatalogo=Array.isArray(d.troncales)?d.troncales:[];
     vpPermisosTroncales=d.asignaciones&&typeof d.asignaciones==='object'?d.asignaciones:{};
+    vpPermisosClases=d.clases||{};
+    vpPermisosBloqueos=d.bloqueos||{};
     vpPermisosTroncalesError=d.hook_conflictivo?'El hook de Asterisk requiere revisión antes de aplicar permisos.':'';
     vpPermisosTroncalesUltimaCarga=Date.now();
     renderPeersPage();
@@ -5850,17 +5860,27 @@ async function vpCargarPermisosTroncales(forzar){
   finally{vpPermisosTroncalesCargando=false;}
 }
 
-function vpPermisosTroncalesAbrir(interno){
-  var perfil=vpGrupoPerfilActual();
+async function vpPermisosTroncalesAbrir(interno){
+  var perfil=vpGrupoPerfilActual(), token=++vpPermisosApertura;
   if(!perfil){alert('Seleccioná primero un servidor.');return;}
-  if(vpPermisosTroncalesPerfil!==perfil){
-    vpCargarPermisosTroncales(true).then(function(){
-      if(vpPermisosTroncalesPerfil!==perfil){alert(vpPermisosTroncalesError||'No se pudo cargar el catálogo.');return;}
-      vpPermisosTroncalesAbrir(interno);
-    });
-    return;
-  }
-  if(vpPermisosTroncalesError){alert(vpPermisosTroncalesError);return;}
+  try{
+    var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),{cache:'no-store'});
+    var d=await r.json();
+    if(token!==vpPermisosApertura||perfil!==vpGrupoPerfilActual())return;
+    if(!r.ok||!d.ok||String(d.perfil||'')!==perfil)throw new Error(d.mensaje||'No se pudieron consultar los permisos guardados.');
+    if(d.hook_conflictivo)throw new Error('El hook de Asterisk requiere revisión antes de aplicar permisos.');
+    if(!d.clases||!d.bloqueos)throw new Error('Esta versión aún no informa las restricciones. Actualizá VoIP Provisioner antes de editar desde la ruedita.');
+    vpPermisosTroncalesPerfil=perfil;
+    vpPermisosTroncalesExtensiones=Array.isArray(d.extensiones)?d.extensiones:[];
+    vpPermisosTroncalesCatalogo=Array.isArray(d.troncales)?d.troncales:[];
+    vpPermisosTroncales=d.asignaciones||{};
+    vpPermisosClases=d.clases;vpPermisosBloqueos=d.bloqueos;
+    vpPermisosTroncalesError='';vpPermisosTroncalesUltimaCarga=Date.now();
+    vpPermisosTroncalesMostrar(interno,perfil);
+  }catch(e){if(token===vpPermisosApertura&&perfil===vpGrupoPerfilActual())alert(e&&e.message?e.message:String(e));}
+}
+
+function vpPermisosTroncalesMostrar(interno,perfil){
   if(!vpPermisosTroncalesExtensiones.length){alert('No se encontraron internos.');return;}
   var modal=document.getElementById('vpPermisosTroncalesModal');
   if(!modal){
@@ -5868,43 +5888,60 @@ function vpPermisosTroncalesAbrir(interno){
     st.textContent='#vpPermisosTroncalesModal{position:fixed;z-index:100120;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.6)}#vpPermisosTroncalesModal[hidden]{display:none!important}#vpPermisosTroncalesModal .vpt-box{width:min(600px,100%);max-height:92vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:16px}#vpPermisosTroncalesModal .vpt-list{display:flex;flex-direction:column;gap:4px;margin:10px 0}#vpPermisosTroncalesModal .vpt-trunk-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:5px}#vpPermisosTroncalesModal .vpt-trunk-row label{display:flex;flex:1;gap:8px;align-items:center;border:0;padding:4px;min-width:0}#vpPermisosTroncalesModal .vpt-trunk-row span{display:flex;gap:3px}#vpPermisosTroncalesModal select{width:100%;padding:9px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px}#vpPermisosTroncalesModal button{padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text)}#vpPermisosTroncalesModal .vpt-primary{background:var(--blue);color:white}';
     document.head.appendChild(st);
     modal=document.createElement('div');modal.id='vpPermisosTroncalesModal';modal.hidden=true;
-    modal.addEventListener('click',function(e){if(e.target===modal)modal.hidden=true;});
+    modal.addEventListener('click',function(e){if(e.target===modal){++vpPermisosApertura;modal.hidden=true;}});
     document.body.appendChild(modal);
   }
   var current=String(interno||'').trim();
+  if(current&&!vpPermisosTroncalesExtensiones.some(function(x){return String(x.interno)===current;})){alert('El interno no aparece en el catálogo del servidor.');return;}
   var opts=vpPermisosTroncalesExtensiones.map(function(x){return '<option value="'+esc(x.interno)+'"'+(String(x.interno)===current?' selected':'')+'>'+esc(x.interno)+' · '+esc(x.tecnologia||'')+'</option>';}).join('');
   var ext=current||String(vpPermisosTroncalesExtensiones[0].interno);
   var ids=vpPermisosTroncales[ext]||[];
   var selectedIds=ids.map(String);
+  var clase=vpPermisosClases[ext]||{};
+  var bloques=(vpPermisosBloqueos[ext]||[]).slice();
+  var faltantes=selectedIds.filter(function(id){return !vpPermisosTroncalesCatalogo.some(function(t){return String(t.id)===id;});});
+  var aviso=clase.multiple?'Este interno tiene más de una clase. Editalas en Ruteo externo.':(faltantes.length?'No se encontraron todas las troncales guardadas (ID '+faltantes.join(', ')+'). Revisá el catálogo antes de guardar.':'');
+  var blocks=bloques.map(function(x,i){return '<li><strong>'+esc(x.nombre||'Bloqueo de llamadas')+'</strong> · '+esc((x.prefijos||[]).join(', '))+' · '+esc(x.activo===false?'Pausado':'Activo')+' · '+esc(x.destino_nombre||'Todas las troncales')+' <button type="button" data-vpt-block="'+i+'">Editar bloqueo</button></li>';}).join('');
   var trunkRows=vpPermisosTroncalesCatalogo.slice().sort(function(a,b){var ai=selectedIds.indexOf(String(a.id));var bi=selectedIds.indexOf(String(b.id));if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
   var trunks=trunkRows.map(function(t){
     return '<div class="vpt-trunk-row" data-vpt-row="'+esc(t.id)+'"><label><input type="checkbox" data-vpt-id="'+esc(t.id)+'"'+(selectedIds.indexOf(String(t.id))>=0?' checked':'')+'> '+esc(t.nombre||('Troncal '+t.id))+' ('+esc(t.tecnologia||'')+' · ID '+esc(t.id)+')</label><span><button type="button" data-vpt-up title="Subir prioridad">↑</button><button type="button" data-vpt-down title="Bajar prioridad">↓</button></span></div>';
   }).join('');
-  modal.innerHTML='<div class="vpt-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Clase de servicio · Troncales permitidas</h3><button type="button" id="vptClose">×</button></div><label for="vptInterno">Interno</label><select id="vptInterno">'+opts+'</select><p>Seleccioná las troncales y ordenalas por prioridad (primera principal, luego alternativas):</p><div class="vpt-list">'+(trunks||'No hay troncales configuradas.')+'</div><small>La primera troncal será la principal; las siguientes se intentarán como respaldo. Las llamadas 9 + número conservan el 9. Si dejás todas desmarcadas, el interno vuelve a las rutas normales de Issabel.</small><p id="vptError" style="color:var(--red)"></p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="vptCancel">Cancelar</button><button type="button" class="vpt-primary" id="vptSave">Guardar permisos</button></div></div>';
+  modal.innerHTML='<div class="vpt-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Clase de servicio del interno</h3><button type="button" id="vptClose">×</button></div><label for="vptInterno">Interno</label><select id="vptInterno">'+opts+'</select><p>Seleccioná las troncales y ordenalas por prioridad (primera principal, luego alternativas):</p><div class="vpt-list">'+(trunks||'No hay troncales configuradas.')+'</div><small>La primera troncal será la principal; las demás quedan como respaldo. Las llamadas 9 + número conservan el 9.</small><p><label for="vptPrefixes">Destinos permitidos (prefijos o números)</label><textarea id="vptPrefixes" rows="3" style="width:100%;box-sizing:border-box;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit">'+esc((clase.prefijos||[]).join('\n'))+'</textarea><small>Compará los dígitos que siguen al 9. Separá los prefijos por espacio, coma o salto de línea. Vacío significa todos los destinos con 9, no elimina los bloqueos independientes.</small></p><p><label><input id="vptActive" type="checkbox"'+(clase.activo!==false?' checked':'')+'> Clase activa</label></p><strong>Bloqueos de prefijos independientes</strong>'+(blocks?'<ul>'+blocks+'</ul>':'<p>No hay bloqueos independientes asignados.</p>')+'<p id="vptError" role="alert" style="color:var(--red)">'+esc(aviso)+'</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="vptCancel">Cancelar</button><button type="button" class="vpt-primary" id="vptSave">Guardar permisos</button></div></div>';
   modal.hidden=false;
-  function close(){modal.hidden=true;}
+  function close(){++vpPermisosApertura;modal.hidden=true;}
   modal.querySelector('#vptClose').onclick=close;
   modal.querySelector('#vptCancel').onclick=close;
   var vptList=modal.querySelector('.vpt-list');
   vptList.addEventListener('click',function(ev){var btn=ev.target.closest('[data-vpt-up],[data-vpt-down]');if(!btn)return;var row=btn.closest('[data-vpt-row]');if(!row)return;if(btn.hasAttribute('data-vpt-up')&&row.previousElementSibling)vptList.insertBefore(row,row.previousElementSibling);else if(btn.hasAttribute('data-vpt-down')&&row.nextElementSibling)vptList.insertBefore(row.nextElementSibling,row);});
-  modal.querySelector('#vptInterno').onchange=function(){
-    var a=(vpPermisosTroncales[String(this.value)]||[]).map(String);
-    var rows=Array.prototype.slice.call(vptList.querySelectorAll('[data-vpt-row]'));
-    rows.sort(function(x,y){var xi=a.indexOf(String(x.getAttribute('data-vpt-row')));var yi=a.indexOf(String(y.getAttribute('data-vpt-row')));if(xi>=0&&yi>=0)return xi-yi;if(xi>=0)return -1;if(yi>=0)return 1;return 0;});
-    rows.forEach(function(row){vptList.appendChild(row);var c=row.querySelector('[data-vpt-id]');if(c)c.checked=a.indexOf(String(c.getAttribute('data-vpt-id')))>=0;});
-  };
-  modal.querySelector('#vptSave').onclick=function(){vpPermisosTroncalesGuardar(modal);};
+  modal.querySelector('#vptInterno').onchange=function(){vpPermisosTroncalesAbrir(this.value);};
+  modal.querySelectorAll('[data-vpt-block]').forEach(function(btn){
+    btn.onclick=async function(){
+      var regla=bloques[Number(btn.getAttribute('data-vpt-block'))];
+      if(!regla||typeof window.vpEditarBloqueoDesdeMonitoreo!=='function')return;
+      try{if(await window.vpEditarBloqueoDesdeMonitoreo(perfil,ext,regla.id))close();}
+      catch(e){modal.querySelector('#vptError').textContent=e.message||String(e);}
+    };
+  });
+  var save=modal.querySelector('#vptSave');
+  save.disabled=!!aviso;
+  save.onclick=function(){vpPermisosTroncalesGuardar(modal,perfil,ext,clase.version||'');};
 }
 
-async function vpPermisosTroncalesGuardar(modal){
-  var ext=String(modal.querySelector('#vptInterno').value||'');
+async function vpPermisosTroncalesGuardar(modal,perfil,ext,version){
+  if(perfil!==vpGrupoPerfilActual()||String(modal.querySelector('#vptInterno').value)!==ext){alert('Cambió el servidor o el interno. Volvé a abrir la ruedita.');return;}
   var ids=[];
   modal.querySelectorAll('[data-vpt-id]:checked').forEach(function(c){ids.push(String(c.getAttribute('data-vpt-id')));});
-  if(!confirm(ids.length?'Las llamadas 9 + número del interno '+ext+' saldrán por las troncales seleccionadas en ese orden. El 9 se conserva. Se respaldará extensions_custom.conf y se recargará el dialplan.':'Se quitará la restricción de troncales del interno '+ext+'.'))return;
+  var prefixes=String(modal.querySelector('#vptPrefixes').value||'').trim().split(/[\s,;]+/).filter(Boolean);
+  var active=!!modal.querySelector('#vptActive').checked;
+  var err=modal.querySelector('#vptError');
+  if(prefixes.length>30||prefixes.some(function(x){return !/^[0-9]{1,20}$/.test(x);})){err.textContent='Ingresá hasta 30 prefijos de 1 a 20 dígitos.';return;}
+  if(!ids.length&&prefixes.length){err.textContent='Seleccioná una troncal para mantener estos destinos permitidos.';return;}
+  if(!confirm(ids.length?'Guardar la clase '+(active?'activa':'pausada')+' para el interno '+ext+'?\nDestinos: '+(prefixes.length?prefixes.join(', '):'Todos los marcados con 9')+'\nTroncales seleccionadas: '+ids.length+'. Se mantiene el orden.':'¿Quitar la clase del interno '+ext+' y volver al ruteo normal de Issabel? Los bloqueos independientes no se quitan.'))return;
   var pass=await vpAdminPassword();if(pass===null||pass===undefined||!String(pass))return;
+  if(modal.hidden||perfil!==vpGrupoPerfilActual()||String(modal.querySelector('#vptInterno').value)!==ext){err.textContent='Cambió la pantalla. Volvé a abrir el editor.';return;}
   var btn=modal.querySelector('#vptSave');btn.disabled=true;btn.textContent='Guardando…';
   try{
-    var r=await fetch('/api/monitoreo/interno/permisos-troncales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:vpGrupoPerfilActual(),password:String(pass),internos:[ext],troncales_ids:ids})});
+    var r=await fetch('/api/monitoreo/interno/permisos-troncales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:perfil,password:String(pass),internos:[ext],troncales_ids:ids,prefijos_permitidos:prefixes,activo:active,clase_version:version})});
     var d=await r.json();if(!r.ok||!d.ok)throw new Error(d.mensaje||('HTTP '+r.status));
     modal.hidden=true;alert((d.mensaje||'Permisos guardados.')+(d.respaldo?'\nRespaldo: '+d.respaldo:''));await vpCargarPermisosTroncales(true);
   }catch(e){modal.querySelector('#vptError').textContent=e&&e.message?e.message:String(e);}
@@ -9981,13 +10018,31 @@ async function vpRuteoV6GuardarRango(){
     var alcance=m.querySelector('#vpcr2Scope').value;var destino=alcance==='troncal'?m.querySelector('#vpcr2Trunk').value:(alcance==='ruta'?m.querySelector('#vpcr2Route').value:'');
     if(!nombre){alert('Ingresá el nombre de la clase.');return;}if(!prefijos.length&&!isService){alert('Ingresá al menos un prefijo.');return;}if(isService&&!troncales.length){alert('Seleccioná al menos una troncal permitida.');return;}if(!internos.length){alert('Seleccioná uno o varios internos.');return;}if(!isService&&alcance!=='todas'&&!destino){alert('Elegí la troncal o ruta de salida.');return;}
     if(!confirm('Guardar clase: '+nombre+'\n'+(isService?'Destinos permitidos: ':'Prefijos bloqueados: ')+(prefijos.length?prefijos.join(', '):(isService?'Todos los destinos con 9':''))+(isService?'\nTroncales permitidas: '+troncales.length:'\nAlcance: '+(alcance==='todas'?'Todas las troncales':alcance==='troncal'?'Troncal seleccionada':'Ruta saliente'))+'\nInternos: '+internos.length+'\n\nSe respaldará extensions_custom.conf y se recargará el dialplan.'))return;
-    var pass=await getPassword();if(pass===null||pass===undefined||!String(pass))return;var b=m.querySelector('#vpcr2Save');b.disabled=true;b.textContent='Guardando…';
-    try{var p={perfil_nombre:state.perfil,password:String(pass),nombre:nombre,modo:isService?'clase_servicio':'bloquear_prefijos',prefijos_permitidos:isService?prefijos:undefined,prefijos:isService?undefined:prefijos,troncales_ids:isService?troncales:undefined,internos:internos,alcance:alcance,destino_id:destino,activo:!!m.querySelector('#vpcr2Active').checked};if(o.id)p.id=o.id;var r=await fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas/guardar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});var d=await r.json();if(!r.ok||!d.ok)throw new Error((d.mensaje||('HTTP '+r.status))+(d.respaldo?' · Respaldo: '+d.respaldo:''));closeModal();alert((d.mensaje||'Clase guardada.')+(d.respaldo?'\nRespaldo: '+d.respaldo:''));await load();}
+    var targetProfile=state.perfil;
+    if(targetProfile!==perfil()){alert('Cambió el servidor. Volvé a abrir la regla.');return;}
+    var pass=await getPassword();if(pass===null||pass===undefined||!String(pass))return;
+    if(targetProfile!==perfil()||state.modalRule!==o){alert('Cambió la pantalla. Volvé a abrir la regla.');return;}
+    var b=m.querySelector('#vpcr2Save');b.disabled=true;b.textContent='Guardando…';
+    try{var p={perfil_nombre:targetProfile,password:String(pass),nombre:nombre,modo:isService?'clase_servicio':'bloquear_prefijos',prefijos_permitidos:isService?prefijos:undefined,prefijos:isService?undefined:prefijos,troncales_ids:isService?troncales:undefined,internos:internos,alcance:alcance,destino_id:destino,activo:!!m.querySelector('#vpcr2Active').checked};if(o.id)p.id=o.id;var r=await fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas/guardar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});var d=await r.json();if(!r.ok||!d.ok)throw new Error((d.mensaje||('HTTP '+r.status))+(d.respaldo?' · Respaldo: '+d.respaldo:''));closeModal();alert((d.mensaje||'Clase guardada.')+(d.respaldo?'\nRespaldo: '+d.respaldo:''));await load();if(typeof vpCargarPermisosTroncales==='function')await vpCargarPermisosTroncales(true);}
     catch(e){m.querySelector('#vpcr2Error').textContent=e&&e.message?e.message:String(e);}finally{b.disabled=false;b.textContent='Guardar clase';}
   }
   async function deleteRule(id){var r=state.reglas.find(function(x){return String(x.id)===String(id);});if(!r)return;if(!confirm('¿Eliminar la clase/regla "'+String(r.nombre||'')+'"? Se quitará el bloqueo del dialplan después de recargar Asterisk.'))return;var pass=await getPassword();if(pass===null||pass===undefined||!String(pass))return;
     try{var response=await fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas/eliminar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:state.perfil,password:String(pass),id:id})});var out=await response.json();if(!response.ok||!out.ok)throw new Error((out.mensaje||('HTTP '+response.status))+(out.respaldo?' · Respaldo: '+out.respaldo:''));alert((out.mensaje||'Regla eliminada.')+(out.respaldo?'\nRespaldo: '+out.respaldo:''));await load();}catch(e){alert('No se pudo eliminar la clase: '+(e&&e.message?e.message:String(e)));}
   }
+  window.vpEditarBloqueoDesdeMonitoreo=async function(p,ext,id){
+    if(!p||p!==perfil())throw new Error('Cambió el servidor seleccionado.');
+    var q='?perfil_nombre='+encodeURIComponent(p)+'&_='+Date.now();
+    var rs=await Promise.all([fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas/catalogo'+q,{cache:'no-store'}),fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas'+q,{cache:'no-store'})]);
+    var a=await rs[0].json(),b=await rs[1].json();
+    if(!rs[0].ok||!rs[1].ok||!a.ok||!b.ok||!Array.isArray(b.reglas)||b.hook_conflictivo)throw new Error('No se pudo comprobar el bloqueo guardado. Actualizá las restricciones.');
+    if(p!==perfil())throw new Error('Cambió el servidor seleccionado.');
+    var regla=b.reglas.find(function(x){return String(x.id)===String(id)&&String(x.modo||'bloquear_prefijos')==='bloquear_prefijos'&&(x.internos||[]).map(String).indexOf(String(ext))>=0;});
+    if(!regla)throw new Error('Ese bloqueo ya no está asignado a este interno.');
+    var miembros=(regla.internos||[]).length;
+    if(miembros>1&&!confirm('Este bloqueo lo comparten '+miembros+' internos. Los cambios en ese bloqueo se aplicarán a todos. ¿Abrirlo igual?'))return false;
+    state.perfil=p;state.catalog=a;state.reglas=b.reglas;
+    openModal(id);return true;
+  };
   var oldRender=window.vpRuteoRender;window.vpRuteoRender=function(){vpRuteoV5SincronizarBusqueda();if(isView()){render();return;}if(typeof oldRender==='function')return oldRender.apply(this,arguments);};
   var oldChange=window.vpRuteoCambiarVista;window.vpRuteoCambiarVista=function(v){if(v==='restricciones'){window.vpRuteoExternoVista='restricciones';markTab();window.vpRuteoRender();load();return;}if(typeof oldChange==='function')return oldChange.apply(this,arguments);};
   var p=document.getElementById('profileSelect');if(p)p.addEventListener('change',function(){if(isView())load();});

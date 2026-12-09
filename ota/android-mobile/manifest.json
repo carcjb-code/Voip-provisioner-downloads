@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "8f5682095dac9d7c3b8b5640737f8a885cabe8fd",
-  "updated_at": "2026-12-09T11:41:06.570Z",
+  "source_commit": "89c7b96a097350fa2a9b6db86da3f1df6321110c",
+  "updated_at": "2026-12-09T12:22:27.472Z",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -62,8 +62,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "7eecd9e3b229e360f0f02e7f14ad8a36acbd8427c1e6debe462afe8d06609b19",
-      "size": 682386
+      "sha256": "5e89b5528553ef86dbdb56cfa53860ccb0489f2beb68a25432b1bd3ec2f10743",
+      "size": 685761
     },
     {
       "path": "app/ssh_client.py",
@@ -189,8 +189,8 @@
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "bafaf23faf1b88f1aa4e404044437d2e43b0035cc8faacfe10dbfebba8649743",
-      "size": 401426
+      "sha256": "189421267c1606301f8959231db1ee5023eba757bc9326b4a2b9f62271963583",
+      "size": 407352
     },
     {
       "path": "templates/softphone.html",
@@ -4312,6 +4312,11 @@
     },
     {
       "source_commit": "8f5682095dac9d7c3b8b5640737f8a885cabe8fd",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "89c7b96a097350fa2a9b6db86da3f1df6321110c",
       "requires_full_update": false,
       "full_update_paths": []
     }
