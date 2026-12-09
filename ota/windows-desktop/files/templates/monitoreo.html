@@ -10848,6 +10848,125 @@ table.vp-troncales-canonicas-v4.vp-troncales-acciones-v5 td:nth-child(5){padding
 })();
 </script>
 
+<!-- VP_DESKTOP_TABLE_SCROLL_V1 -->
+<style>
+/* Evita que el recorte horizontal del documento cree un contenedor
+   de scroll invisible y rompa la posición fija de los controles. */
+@supports (overflow:clip){
+  @media (hover:hover) and (pointer:fine){html,body{overflow-x:clip;overflow-y:visible}}
+}
+.vp-table-scrollbar[hidden]{display:none!important}
+.vp-table-scrollbar{
+  box-sizing:border-box;display:flex;align-items:center;gap:8px;
+  position:sticky;top:0;z-index:5;
+  max-width:100%;min-width:0;margin:0 0 5px;padding:4px 8px;
+  border:1px solid var(--line,#7d8796);border-radius:8px;
+  background:var(--panel2,#eff3f8);color:var(--text,#172437);font-size:12px;
+}
+.vp-table-scrollbar button{
+  flex:none;width:34px;min-height:30px;padding:0;border:1px solid var(--line,#7d8796);
+  border-radius:6px;background:var(--panel,#fff);color:inherit;font-size:20px;line-height:1;cursor:pointer;
+}
+.vp-table-scrollbar button[aria-disabled="true"]{opacity:.45;cursor:default}
+.vp-table-scrollbar input[type="range"]{width:100%;min-width:0;margin:0;cursor:ew-resize;accent-color:var(--blue,#3282ce)}
+.vp-table-scrollbar button:focus-visible,.vp-table-scrollbar input:focus-visible{outline:2px solid var(--blue,#3282ce);outline-offset:2px}
+@media(max-width:600px){.vp-table-scrollbar .vp-table-scrollbar-caption{display:none}}
+</style>
+<script id="vp-desktop-table-scroll-js">
+(function(){
+  'use strict';
+  if (!window.matchMedia || !window.MutationObserver) return;
+  var desktop=window.matchMedia('(hover: hover) and (pointer: fine)');
+  var selector='.table-wrap,.vp-ruteo-table-wrap';
+  var records=new Map(),frame=0,serial=0,watching=false;
+  function queue(){
+    if (!frame) frame=window.requestAnimationFrame(refresh);
+  }
+  function make(wrap, table){
+    var bar=document.createElement('div');
+    bar.className='vp-table-scrollbar';bar.hidden=true;
+    bar.setAttribute('role','group');
+    bar.setAttribute('aria-label','Desplazamiento horizontal de la tabla');
+    if(!wrap.id){
+      var id;do { id='vp-table-scroll-'+(++serial); } while(document.getElementById(id));
+      wrap.id=id;
+    }
+    function button(symbol,label){
+      var b=document.createElement('button');
+      b.type='button';b.textContent=symbol;b.title=label;
+      b.setAttribute('aria-label',label);b.setAttribute('aria-controls',wrap.id);
+      return b;
+    }
+    var left=button('‹','Ver columnas de la izquierda'),right=button('›','Ver columnas de la derecha');
+    var label=document.createElement('span');
+    label.className='vp-table-scrollbar-caption';label.textContent='Columnas';label.setAttribute('aria-hidden','true');
+    var slider=document.createElement('input');
+    slider.type='range';slider.min='0';slider.step='1';slider.value='0';
+    slider.setAttribute('aria-label','Mover columnas a izquierda o derecha');
+    slider.setAttribute('aria-controls',wrap.id);
+    bar.append(left,label,slider,right);
+    wrap.parentNode.insertBefore(bar,wrap);
+    var max=0;
+    function sync(){
+      var pos=Math.max(0,Math.min(max,Math.round(wrap.scrollLeft)));
+      slider.value=String(pos);
+      left.setAttribute('aria-disabled',String(pos<=1));
+      right.setAttribute('aria-disabled',String(pos>=max-1));
+    }
+    function move(dir){
+      wrap.scrollLeft+=dir*Math.max(64,Math.round(wrap.clientWidth*.7));
+      sync();
+    }
+    left.addEventListener('click',function(){move(-1);});
+    right.addEventListener('click',function(){move(1);});
+    slider.addEventListener('input',function(){wrap.scrollLeft=Number(slider.value);sync();});
+    wrap.addEventListener('scroll',sync,{passive:true});
+    var observer=window.ResizeObserver?new ResizeObserver(queue):null;
+    if(observer){observer.observe(wrap);observer.observe(table);}
+    return {bar:bar,table:table,update:function(){
+      max=Math.max(0,wrap.scrollWidth-wrap.clientWidth);
+      bar.hidden=!desktop.matches||!wrap.clientWidth||max<=1;
+      slider.max=String(max);sync();
+    },destroy:function(){
+      if(observer)observer.disconnect();
+      wrap.removeEventListener('scroll',sync);bar.remove();
+    }};
+  }
+  function refresh(){
+    frame=0;
+    records.forEach(function(state,wrap){
+      if(!desktop.matches||!wrap.isConnected||!state.table.isConnected||!wrap.contains(state.table)||!state.bar.isConnected){
+        state.destroy();records.delete(wrap);
+      }
+    });
+    if(!desktop.matches)return;
+    document.querySelectorAll(selector).forEach(function(wrap){
+      var table=wrap.querySelector('table');
+      if(!table)return;
+      var state=records.get(wrap);
+      if(!state){state=make(wrap,table);records.set(wrap,state);}
+      state.update();
+    });
+  }
+  var observer=new MutationObserver(function(mutations){
+    if (!window.ResizeObserver || !records.size){queue();return;}
+    function containsTable(n){return n.nodeType===1&&(n.matches('table,'+selector)||n.querySelector('table,'+selector));}
+    if(mutations.some(function(m){
+      return Array.prototype.some.call(m.addedNodes,containsTable)||Array.prototype.some.call(m.removedNodes,containsTable);
+    }))queue();
+  });
+  function configure(){
+    if(desktop.matches&&!watching){observer.observe(document.body,{childList:true,subtree:true});watching=true;}
+    if(!desktop.matches&&watching){observer.disconnect();watching=false;}
+    queue();
+  }
+  if(desktop.addEventListener)desktop.addEventListener('change',configure);
+  else if(desktop.addListener)desktop.addListener(configure);
+  window.addEventListener('resize',queue,{passive:true});
+  configure();
+})();
+</script>
+<!-- FIN VP_DESKTOP_TABLE_SCROLL_V1 -->
 </body>
 </html>
 
