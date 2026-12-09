@@ -8534,9 +8534,26 @@ function vpRuteoV3Select(id,label,opts,value,help,full){
   opts.forEach(function(o){h+='<option value="'+vpRuteoEsc(o.value)+'"'+(String(o.value)===String(value)?' selected':'')+'>'+vpRuteoEsc(o.label)+'</option>';});
   h+='</select>'+(help?'<div class="vp-ruteo-form-help">'+vpRuteoEsc(help)+'</div>':'')+'</div>';return h;
 }
-function vpRuteoV3DestinationOptions(current){
+function vpRuteoV3InboundTrunks(){
+  var d=vpRuteoExternoDatos||{}, profile=document.getElementById('profileSelect');
+  if(!profile||String(profile.value||'').trim()!==String(d.perfil||''))return [];
+  var seen=Object.create(null), rows=Array.isArray(d.troncales_catalogo)?d.troncales_catalogo:[];
+  return rows.reduce(function(out,t){
+    if(!t)return out;
+    var id=String(t.trunkid==null?'':t.trunkid).trim(), tech=String(t.tech||'').trim();
+    if(!/^\d+$/.test(id)||/^enum$/i.test(tech)||seen[id])return out;
+    seen[id]=true;
+    out.push({value:id,label:String(t.nombre||'Troncal').trim()+(tech?' · '+tech:'')+' (ID '+id+')'});
+    return out;
+  },[]);
+}
+function vpRuteoV3DestinationOptions(current,prefix){
   var raw=String(current||'').trim(), p=raw.split(','), ctx=p[0]||'', id=p.length>1?p[1]:'';
   var kind='custom';
+  var trunk=prefix==='v3_in_dest'&&raw.match(/^ext-trunk,(\d+),1$/);
+  if(trunk&&vpRuteoV3InboundTrunks().some(function(t){return t.value===trunk[1];})){
+    return {kind:'troncal',id:trunk[1],raw:raw};
+  }
   if(ctx==='ext-local')kind='interno';else if(ctx==='ext-group')kind='grupo';else if(ctx==='ext-queues')kind='cola';else if(ctx==='timeconditions')kind='condicion';
   else if(/^ivr-/.test(ctx)){kind='ivr';id=ctx.replace(/^ivr-/,'');}
   return {kind:kind,id:id,raw:raw};
@@ -8547,11 +8564,12 @@ function vpRuteoV3DestControls(prefix,currentKind,currentValue){
     {value:'cola',label:'Cola de atención'},{value:'ivr',label:'IVR / menú'},
     {value:'condicion',label:'Condición horaria'},{value:'custom',label:'Destino avanzado de Issabel'}
   ];
+  if(prefix==='v3_in_dest')opts.splice(opts.length-1,0,{value:'troncal',label:'Una troncal de destino'});
   var h=vpRuteoV3Select(prefix+'_tipo','Enviar la llamada a',opts,currentKind||'interno','Elegí un destino conocido o usá el formato avanzado de Issabel.',true);
   var value=String(currentValue||'');
   h+='<div id="'+prefix+'_idwrap" class="vp-ruteo-form-field full"><label id="'+prefix+'_idlabel" for="'+prefix+'_id">Número de destino</label><select id="'+prefix+'_id">';
-  var currentId=vpRuteoV3DestinationOptions(value).id||(/^\d+$/.test(value)?value:'');
-  h+='</select><div class="vp-ruteo-form-help" id="'+prefix+'_idhelp"></div><input id="'+prefix+'_manual" value="'+vpRuteoEsc(currentId)+'" placeholder="O escribí el número / ID"><div class="vp-ruteo-form-help">Podés elegir de la lista o escribir el número manualmente.</div></div>';
+  var currentId=vpRuteoV3DestinationOptions(value,prefix).id||(/^\d+$/.test(value)?value:'');
+  h+='</select><div class="vp-ruteo-form-help" id="'+prefix+'_idhelp"></div><input id="'+prefix+'_manual" value="'+vpRuteoEsc(currentId)+'" placeholder="O escribí el número / ID"><div class="vp-ruteo-form-help" id="'+prefix+'_manualhelp">Podés elegir de la lista o escribir el número manualmente.</div></div>';
   h+='<div id="'+prefix+'_rawwrap" class="vp-ruteo-form-field full"><label for="'+prefix+'_raw">Destino completo de Issabel (avanzado)</label><input id="'+prefix+'_raw" value="'+vpRuteoEsc(value)+'" placeholder="Ej.: ext-local,1001,1"><div class="vp-ruteo-form-help">Usalo solo para destinos que no aparecen en la lista.</div></div>';
   return h;
 }
@@ -8574,6 +8592,19 @@ function vpRuteoV3DestRefresh(prefix,selected){
     (d.condiciones_horarias||[]).forEach(function(c){if(c.id)options.push({value:String(c.id),label:String(c.nombre||c.descripcion||('Condición '+c.id))+' (ID '+c.id+')'});});
     label.textContent='Condición horaria';help.textContent='Primero creá una condición horaria y después seleccionála aquí.';
   }
+  var manual=document.getElementById(prefix+'_manual'), manualHelp=document.getElementById(prefix+'_manualhelp');
+  var trunk=prefix==='v3_in_dest'&&kind==='troncal';
+  if(manual)manual.style.display=trunk?'none':'';
+  if(manualHelp)manualHelp.style.display=trunk?'none':'';
+  if(trunk){
+    options=vpRuteoV3InboundTrunks();
+    label.textContent='Troncal de destino';
+    help.textContent=options.length?'Elegí la troncal a la que se enviará la llamada. No cambia la troncal de llegada.':'No hay troncales disponibles para este servidor. Actualizá Ruteo externo.';
+    if(idwrap)idwrap.style.display='';if(rawwrap)rawwrap.style.display='none';
+    sel.innerHTML='<option value="">'+(options.length?'Elegí una troncal…':'Sin troncales disponibles')+'</option>'+options.map(function(o){return '<option value="'+vpRuteoEsc(o.value)+'">'+vpRuteoEsc(o.label)+'</option>';}).join('');
+    sel.value=options.some(function(o){return o.value===String(selected);})?String(selected):'';
+    return;
+  }
   if(!options.length && kind!=='custom')options.push({value:'',label:'Escribí el número abajo si no aparece'});
   if(kind==='custom'){
     if(idwrap)idwrap.style.display='none';if(rawwrap)rawwrap.style.display='';
@@ -8587,6 +8618,13 @@ function vpRuteoV3DestRefresh(prefix,selected){
 function vpRuteoV3DestValue(prefix){
   var typ=document.getElementById(prefix+'_tipo');var sel=document.getElementById(prefix+'_id');var raw=document.getElementById(prefix+'_raw');if(!typ)return '';
   var kind=typ.value;if(kind==='custom')return String(raw?raw.value:'').trim();
+  if(prefix==='v3_in_dest'&&kind==='troncal'){
+    var trunkId=String(sel?sel.value:'').trim();
+    if(!vpRuteoV3InboundTrunks().some(function(t){return t.value===trunkId;})){
+      throw new Error('Elegí una troncal de destino del servidor seleccionado.');
+    }
+    return 'ext-trunk,'+trunkId+',1';
+  }
   var manual=document.getElementById(prefix+'_manual');var id=String(manual?manual.value:'').trim();if(!id)id=String(sel?sel.value:'').trim();
   if(!id)return '';
   if(kind==='interno')return 'ext-local,'+id+',1';if(kind==='grupo')return 'ext-group,'+id+',1';if(kind==='cola')return 'ext-queues,'+id+',1';if(kind==='ivr')return 'ivr-'+id+',s,1';if(kind==='condicion')return 'timeconditions,'+id+',1';return '';
@@ -8603,7 +8641,7 @@ function vpRuteoV3AttachDest(prefix,selected){var t=document.getElementById(pref
 function vpRuteoV3BuildForm(tipo,obj,crear){
   var d=vpRuteoExternoDatos||{};var body='<div class="vp-ruteo-warning">'+(crear?'Vas a crear una regla nueva.':'Los cambios se guardan con respaldo previo y validación de Issabel.')+' El servidor seleccionado es el destino del cambio.</div><div class="vp-ruteo-form-grid">';
   if(tipo==='entrada'){
-    var cur=obj?vpRuteoV3DestinationOptions(obj.destino):{kind:'interno',id:'',raw:''};
+    var cur=obj?vpRuteoV3DestinationOptions(obj.destino,'v3_in_dest'):{kind:'interno',id:'',raw:''};
     body+=vpRuteoV3Field('v3_did','Número que recibís (DID)',obj?obj.did:'','Vacío significa cualquier DID.', 'text',false);
     body+=vpRuteoV3Field('v3_cid','Número de origen (opcional)',obj?obj.caller_id:'','Vacío acepta cualquier identificador.', 'text',false);
     body+=vpRuteoV3Field('v3_desc','Nombre / descripción',obj?obj.descripcion:'','Usá un nombre que identifique la línea.', 'text',true);
