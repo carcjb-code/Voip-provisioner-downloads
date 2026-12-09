@@ -2,112 +2,112 @@
   "schema_version": 1,
   "platform": "windows-desktop",
   "source_commit": "113f1ba41c0c194e7bd206b1952e34c16d29afb5",
-  "updated_at": "2026-12-09T12:22:27.473Z",
+  "updated_at": "2026-12-09T12:23:56.002857+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
-      "sha256": "2d5fdb05d46f89f5f7d50061c23fd41db0e6cb3135f227714b9fbb1eb47c0ff1",
-      "size": 5066
+      "sha256": "d371adfac5a3b6665f6e25eba9f5033e8bfe0151fbeefa528c123805c39585f6",
+      "size": 4935
     },
     {
       "path": "app/asterisk.py",
-      "sha256": "05f19d4d0adbc57857be647a41ce7dd51cfef4cf2e327f8e3d3d8e5ba6b8e0e9",
-      "size": 85440
+      "sha256": "a55cb551abb0c3622f11d8aed7bbdf8cff25a86ccb9176d84fbde7fcfb2a53b9",
+      "size": 82983
     },
     {
       "path": "app/audit_logger.py",
-      "sha256": "2420324099888a1828d51204e443692219468f5610f495495c604f8d6ef5d8d2",
-      "size": 9688
+      "sha256": "b11ac3a2f99876487b583249f83d64f35fec577576b4dc95ee3a9f8c32893c5c",
+      "size": 9468
     },
     {
       "path": "app/backup.py",
-      "sha256": "e1c9af7318b91a20abed32716f5e41089c3907770f0cdc168660352cee76e141",
-      "size": 25558
+      "sha256": "ccc65c37a734af32d8067aa0913b638c13e043dc17ad0273eeb65c2f30ed5c50",
+      "size": 24797
     },
     {
       "path": "app/config.py",
-      "sha256": "639714d74c816b97905b88667b9401cc78c03c964749084b8f5d4fe8d7772e93",
-      "size": 11111
+      "sha256": "27d775488f072a53013780bb58751e7d5ef849c2092c1f411483e04058204d17",
+      "size": 10841
     },
     {
       "path": "app/database.py",
-      "sha256": "2f338bfbcbd6651570b25cb44db70a5888d3a0778c84a947bd406d3430e2e693",
-      "size": 3238
+      "sha256": "323e842890db0e6b442924594dc6a68f860e764839c3fbd3388808a263a131cf",
+      "size": 3134
     },
     {
       "path": "app/excel_utils.py",
-      "sha256": "ac483463ec3e39e2ced4d86059d21ca975cc452a84df45249550b8297c7ed8e3",
-      "size": 2809
+      "sha256": "16a5f203afbc420268bb0fcf5785cffdde7a6fe9ff93193705762a9c98c0de53",
+      "size": 2730
     },
     {
       "path": "app/incoming_by_trunk.py",
-      "sha256": "4e0da83be11beaad65524bd5e29608b5826571845c2424a57bc6fe310b222d8e",
-      "size": 11412
+      "sha256": "81c00ef94b4f1711b6da69fd55bd56d8efed3cbbbd38e13460e43e835c2ce18f",
+      "size": 11181
     },
     {
       "path": "app/issabel_local.py",
-      "sha256": "3cc32fb4c233a82e2016999a573f08e14d4726ff737dd8edc6da30a91ec34c04",
-      "size": 1337
+      "sha256": "a594f0abc9879b150c693cc4e5b1d57c1898bd1df317af25ae014402ae65d06d",
+      "size": 1295
     },
     {
       "path": "app/mac_vendor_db.py",
-      "sha256": "906bb8c0978a8fb1ca9f8569b42ae5c9fa4d20d0515e6f5f8832dcf13b699eaf",
-      "size": 15868
+      "sha256": "79696897c3d8a2280718e8b48b408ed1b6b4be246b28aa4fe4c229f3b0e2b796",
+      "size": 15485
     },
     {
       "path": "app/monitor.py",
-      "sha256": "1569dc38c1920ce3c3e0f289ea6c2508f83d6b919c7fcc14257262f0a58803df",
-      "size": 60651
+      "sha256": "4ff485acb40d0883ea2245fcdeb2d184f2779094ee7cf12ba3471d627b49a1b3",
+      "size": 58634
     },
     {
       "path": "app/monitor_cache.py",
-      "sha256": "9e40ce4fcad852d65e7f4b6b081cf5492c5e00e1e107c16076af61d650aaca47",
-      "size": 2399
+      "sha256": "e90d03f7068106f69b8976ebfad9d4a2ac076daaa0562aaf24260feae55a5709",
+      "size": 2326
     },
     {
       "path": "app/ota_updater.py",
-      "sha256": "1a70f5706bd5967443ae005caf719ca816475103b1d7d34a1cc27014a0f53220",
-      "size": 23358
+      "sha256": "69031964e738e6b8bd73488a24c815f009b83bb1b5f461555859824928d233eb",
+      "size": 22771
     },
     {
       "path": "app/progress.py",
-      "sha256": "e477fcfb4fc09298788ab391a87b080c6482e06b470fefeeada97df9bbb1ae1c",
-      "size": 2801
+      "sha256": "0eddb61eb6e1bd9e785a751dd3c1b1ce2acbb8836fc4d34feb1bbb2dbbba6295",
+      "size": 2726
     },
     {
       "path": "app/routes.py",
-      "sha256": "5b72b2e6dc21ed3180c3e003db60d9e7c36f59441000898d460902300f39a334",
-      "size": 703530
+      "sha256": "1d91d9459c1dcd866cceee627c2bdaee4db821de5823dbe476e3cc3e4891a296",
+      "size": 685795
     },
     {
       "path": "app/ssh_client.py",
-      "sha256": "c13adac24eb3edbcd9d9bda933927f52bc9534a2b513c2f8e556ea0704e4d8e3",
-      "size": 1622
+      "sha256": "9da450fd4ee2eb0479c0781af0a63baa07540a62e343bbd52537a05022c11bc8",
+      "size": 1583
     },
     {
       "path": "app/tftp_diagnostic.py",
-      "sha256": "4d1f3492d5817a3a6db7dc88c115575a241cf4bf113ab2fceef88cf68846bc54",
-      "size": 14998
+      "sha256": "f039923713db3cc1d0da7220b764fa323849bd610204367bcb015a15acdddb50",
+      "size": 14230
     },
     {
       "path": "app/vlan_provision.py",
-      "sha256": "4972a4672db31c62f8a1947a836428a64a57b964c25c70d6ba08782d216a9c33",
-      "size": 5330
+      "sha256": "67def4f7afb0013870d1958eb7fd4eec95c5631cdca1aad4f3b531fa703ab9e5",
+      "size": 5208
     },
     {
       "path": "data/plantillas/Denwa DW-320G.cfg",
-      "sha256": "0caa8a09396a5480db948fe54185878fe9c944a7f5c86c0e0c47a1edda61074e",
-      "size": 49820
+      "sha256": "613c2284f25fe88a9b4a3eba0b3f9ebeb56f70e1736a70551cb5d4325eb9a00e",
+      "size": 48132
     },
     {
       "path": "data/plantillas/Fanvil V61G.cfg",
-      "sha256": "4e04b1b034ad6063a09a4d8a6508b8b3b9aba1f0102deb3881c25fe9e919aa3d",
-      "size": 36545
+      "sha256": "4375725af7fba5889df3046a4f151825447b189f08a985fc926724a6cdf7238f",
+      "size": 35284
     },
     {
       "path": "data/plantillas/GrandstreamGXP1628.xml",
-      "sha256": "bbeaa52da4314dbe8eb929469cea242b079be322e273f75d2d31ea22311b7a52",
-      "size": 601
+      "sha256": "f0df6af4f76ae857f8a2690482aaec2d8e95444badbec214453a48bf5ab26f5a",
+      "size": 575
     },
     {
       "path": "static/Icono-telefono.png",
@@ -181,8 +181,8 @@
     },
     {
       "path": "static/quagga.min.js",
-      "sha256": "b8e059cca53873fdf1fc633aff996086c31e9360e6480b31b3d84a4edb6c7437",
-      "size": 128582
+      "sha256": "67e746dcd7558c03b413aceb27208ffd7249e6b910f533da09240c657ee55d72",
+      "size": 128580
     },
     {
       "path": "static/sip-0.20.0.min.js",
@@ -201,43 +201,43 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "9e29ed5b17c5be96c4eecee7aa7123ae16f74bc0aaf89dfdc7aae5280f0b2702",
-      "size": 129972
+      "sha256": "752aec00297338a9345511eec2ab62ca344ef04dcaa46b8a28bf8df41a55dc72",
+      "size": 126761
     },
     {
       "path": "templates/dashboard.html",
-      "sha256": "1d4960a4f5d73d8cb2160c1b8811a433cacb144d11353c592a7a3fc4ca112c3f",
-      "size": 9827
+      "sha256": "2d1c1ecdab4c5067051bc036bd87bc32539edfdff881b81c4357dc2fa4d713d7",
+      "size": 9341
     },
     {
       "path": "templates/desktop_dashboard.html",
-      "sha256": "ff24a19e3a4bf2a80ab0a2b3ee39922c1c0ff7accbd38eb6d15f1b4bb63d63f4",
-      "size": 13039
+      "sha256": "30de617c8883e4c729ead15dd62b1c30a82920a852988d93adc2769bbc639e90",
+      "size": 12893
     },
     {
       "path": "templates/explorer.html",
-      "sha256": "01ee3130379300d7983e86b5b905fff81d7f6e351a519efdad4a8650806a593d",
-      "size": 22687
+      "sha256": "7ad4f3f231649164da53ac07d52dde0531f534bc0847fb99439c5a20be41969d",
+      "size": 21422
     },
     {
       "path": "templates/index.html",
-      "sha256": "6e342a80b586e45c795364e6de5a8c89dcde5769222770a43f1a3edf37c9f57d",
-      "size": 175939
+      "sha256": "04acb075bf53156fe0853912dc9ab0d4853bb8b091e11af20d92fda57c01ce83",
+      "size": 172331
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "00d288829651c0cd07b5bd42f0890cf07de0ab3a89f219e3897e5d7857e41009",
-      "size": 419642
+      "sha256": "f8c7a8ad3b942e303687c5321a13e920757010eeaaef58b741b9997809fbea8a",
+      "size": 408728
     },
     {
       "path": "templates/softphone.html",
-      "sha256": "80f9ebe1c4ace0ccca8d3032d500470c26d6f888ed51d42293c01d324d1c6f15",
-      "size": 27678
+      "sha256": "852cf492cfbb6f8ea53e4777cad75ba66ff62c28004e5872eb1ce26ef6801d17",
+      "size": 27024
     },
     {
       "path": "templates/terminal.html",
-      "sha256": "c644b68a573504f4709f7b9a92ab554ec5d151021baae8d83076abb3d9c74365",
-      "size": 18803
+      "sha256": "bea3b586f8a0f02f9aa6c5dafedab4246368eaf98895b48009106d0eb64e182f",
+      "size": 18284
     }
   ],
   "removed_paths": [],
@@ -5527,6 +5527,11 @@
     },
     {
       "source_commit": "0c65e344096288aedd9c4351027b2288777767eb",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "9c2143ada3d53e408f33a5b47547bd509ad8345a",
       "requires_full_update": false,
       "full_update_paths": []
     },
