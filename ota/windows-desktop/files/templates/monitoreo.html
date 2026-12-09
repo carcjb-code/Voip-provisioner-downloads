@@ -1625,7 +1625,8 @@ h1.vp-page-title,
               >Grupo de captura <span class="vp-orden-ind">↕</span></th>
               <th id="vpClaseServicioTh" class="th-filtro" title="Clic para ordenar" onclick="vpCambiarOrdenPeer('claseServicio')">Clase de servicio <span class="vp-orden-ind">↕</span></th>
               <th id="peerUbicacionTh" class="th-filtro" title="Clic para ordenar" onclick="vpCambiarOrdenPeer('ubicacion')">Ubicación <span class="vp-orden-ind">↕</span></th>
-              <th id="vpVlanTh">VLAN</th>
+              <th
+                id="vpVlanTh">VLAN</th>
               <th
                 id="vpDesvioTh"
                 class="th-filtro"
@@ -1679,7 +1680,7 @@ h1.vp-page-title,
   <div class="vp-ruteo-tabs vp-ruteo-tabs-plus" role="tablist" aria-label="Vistas de ruteo externo">
     <div class="vp-ruteo-tabitem" role="group" aria-label="Rutas entrantes">
       <button type="button" class="vp-ruteo-tab active" role="tab" aria-selected="true" data-ruteo="entrantes" onclick="vpRuteoCambiarVista('entrantes')">☎ Entrantes</button>
-      <button type="button" class="vp-ruteo-tab-plus" title="Agregar ruta entrante" aria-label="Agregar ruta entrante" onclick="vpRuteoAltaDesdePestana(event,'entrada')">+</button>
+      <button type="button" class="vp-ruteo-tab-plus" title="Agregar ruta entrante" aria-label="Agregar ruta entrante" aria-expanded="false" aria-controls="vpRuteoMenuEntrada" onclick="vpRuteoAltaDesdePestana(event,'entrada')">+</button>
     </div>
     <div class="vp-ruteo-tabitem" role="group" aria-label="Rutas salientes">
       <button type="button" class="vp-ruteo-tab" role="tab" aria-selected="false" data-ruteo="salientes" onclick="vpRuteoCambiarVista('salientes')">↗ Salientes</button>
@@ -1699,7 +1700,14 @@ h1.vp-page-title,
     </div>
     
   </div>
-<div id="vpRuteoContenido"><div class="vp-ruteo-loading">Todavía no se consultó el servidor.</div></div>
+<div class="vp-ruteo-busqueda" id="vpRuteoBusquedaBox" role="search" aria-label="Ruteo externo" hidden>
+    <label for="vpRuteoBusqueda">Buscar en ruteo externo</label>
+    <div class="vp-ruteo-busqueda-fila">
+      <input type="search" id="vpRuteoBusqueda" autocomplete="off" spellcheck="false" maxlength="150" oninput="if(!event.isComposing)vpRuteoV5Buscar(this.value)" oncompositionend="vpRuteoV5Buscar(this.value)" aria-controls="vpRuteoContenido">
+      <button type="button" class="btn" id="vpRuteoBusquedaLimpiar" onclick="vpRuteoV5LimpiarBusqueda()" disabled>Limpiar</button>
+    </div>
+  </div>
+  <div id="vpRuteoContenido"><div class="vp-ruteo-loading">Todavía no se consultó el servidor.</div></div>
   <div class="vp-ruteo-muted">Los destinos se muestran tal como están guardados en Issabel. Cada cambio requiere contraseña administrativa y genera un respaldo SQL previo antes de regenerar la configuración de Issabel.</div>
 </section>
 
@@ -3352,7 +3360,7 @@ function renderPeersPage(){
     );
 
   if(!pagina.length){
-    $('peersBody').innerHTML='<tr><td colspan="10" class="empty">'+
+    $('peersBody').innerHTML='<tr><td colspan="8" class="empty">'+
       (total ? 'No hay internos en esta página' : 'No hay internos que coincidan con la búsqueda o el filtro')+
       '</td></tr>';
   }else{
@@ -5914,7 +5922,7 @@ function vpPermisosTroncalesAbrir(interno){
   var selectedIds=ids.map(String);
   var trunkRows=vpPermisosTroncalesCatalogo.slice().sort(function(a,b){var ai=selectedIds.indexOf(String(a.id));var bi=selectedIds.indexOf(String(b.id));if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
   var trunks=trunkRows.map(function(t){
-    return '<div class="vpt-trunk-row" data-vpt-row="'+esc(t.id)+'"><label><input type="checkbox" data-vpt-id="'+esc(t.id)+'"'+(selectedIds.indexOf(String(t.id))>=0?' checked':'')+'> '+esc(t.nombre||('Troncal '+t.id))+' ('+esc(t.tecnologia||'')+' · ID '+esc(t.id)+')</label><span><button type="button" data-vpt-up title="Subir prioridad">↑</button><button type="button" data-vpt-down title="Bajar prioridad">↓</button></span></div>';
+    return '<div class="vpt-trunk-row" data-vpt-row="${esc(t.id)}"><label><input type="checkbox" data-vpt-id="${esc(t.id)}"'+(selectedIds.indexOf(String(t.id))>=0?' checked':'')+'> '+esc(t.nombre||('Troncal '+t.id))+' ('+esc(t.tecnologia||'')+' · ID '+esc(t.id)+')</label><span><button type="button" data-vpt-up title="Subir prioridad">↑</button><button type="button" data-vpt-down title="Bajar prioridad">↓</button></span></div>';
   }).join('');
   modal.innerHTML='<div class="vpt-box"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Clase de servicio · Troncales permitidas</h3><button type="button" id="vptClose">×</button></div><label for="vptInterno">Interno</label><select id="vptInterno">'+opts+'</select><p>Seleccioná las troncales y ordenalas por prioridad (primera principal, luego alternativas):</p><div class="vpt-list">'+(trunks||'No hay troncales configuradas.')+'</div><small>La primera troncal será la principal; las siguientes se intentarán como respaldo. Las llamadas 9 + número conservan el 9. Si dejás todas desmarcadas, el interno vuelve a las rutas normales de Issabel.</small><p id="vptError" style="color:var(--red)"></p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="vptCancel">Cancelar</button><button type="button" class="vpt-primary" id="vptSave">Guardar permisos</button></div></div>';
   modal.hidden=false;
@@ -8300,6 +8308,14 @@ async function vpRuteoCargar(){
   var content = document.getElementById('vpRuteoContenido');
   var label = document.getElementById('vpRuteoPerfilLabel');
   var btn = document.getElementById('vpRuteoRefresh');
+  if(vpRuteoV5PerfilBusqueda!==perfil){
+    vpRuteoV5PerfilBusqueda=perfil;
+    vpRuteoV5Busquedas=Object.create(null);
+    vpRuteoV5Seleccionados=Object.create(null);
+    Object.keys(vpRuteoV5Pagina).forEach(function(k){vpRuteoV5Pagina[k]=1;});
+  }
+  vpRuteoExternoDatos=null;
+  vpRuteoV5SincronizarBusqueda();
   if(!perfil){
     if(status) status.textContent = 'Primero seleccioná un servidor en la parte superior de Monitoreo.';
     if(content) content.innerHTML = '<div class="vp-ruteo-loading">No hay servidor seleccionado.</div>';
@@ -8776,6 +8792,23 @@ function vpRuteoAltaDesdePestana(event,tipo){
   if(typeof vpRuteoCrear==='function')vpRuteoCrear(tipo);
   else alert('No se encontró el formulario de alta. Recargá Monitoreo con Ctrl + F5.');
 }
+function vpRuteoAjustarMenu(menu){
+  if(!menu || menu.hidden || !menu.offsetWidth)return;
+  menu.style.left='';
+  menu.style.right='';
+  var rect=menu.getBoundingClientRect();
+  var width=document.documentElement.clientWidth;
+  var left=Math.min(Math.max(rect.left,8),Math.max(8,width-8-rect.width));
+  if(Math.abs(left-rect.left)>=1){
+    var offset=menu.offsetLeft;
+    menu.style.right='auto';
+    menu.style.left=(offset+left-rect.left)+'px';
+  }
+}
+window.addEventListener('resize',function(){
+  vpRuteoAjustarMenu(document.getElementById('vpRuteoMenuHorario'));
+  vpRuteoAjustarMenu(document.getElementById('vpRuteoMenuEntrada'));
+});
 function vpRuteoMenuHorarioCerrar(){
   var menu=document.getElementById('vpRuteoMenuHorario');
   if(menu)menu.hidden=true;
@@ -8789,7 +8822,7 @@ function vpRuteoMenuHorarioToggle(event){
   if(!menu)return;
   var abrir=menu.hidden;
   vpRuteoMenuHorarioCerrar();
-  if(abrir){menu.hidden=false;if(btn)btn.setAttribute('aria-expanded','true');}
+  if(abrir){menu.hidden=false;vpRuteoAjustarMenu(menu);if(btn)btn.setAttribute('aria-expanded','true');}
 }
 function vpRuteoMenuHorarioElegir(tipo){
   vpRuteoMenuHorarioCerrar();
@@ -8808,19 +8841,97 @@ var vpRuteoV5Seleccionados = Object.create(null);
 function vpRuteoV5Key(x){
   return JSON.stringify([String(x&&x.did||''),String(x&&x.caller_id||''),String(x&&x.descripcion||''),String(x&&x.destino||'')]);
 }
+// VP_RUTEO_BUSQUEDA_PAGINADA_V1
+var vpRuteoV5Busquedas=Object.create(null);
+var vpRuteoV5PerfilBusqueda=null;
+function vpRuteoV5VistaBusqueda(tipo){return (tipo==='condiciones'||tipo==='grupos')?'horarios':tipo;}
+function vpRuteoV5NormalizarBusqueda(valor){
+  var s=String(valor==null?'':valor).toLowerCase();
+  return typeof s.normalize==='function'?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s;
+}
+function vpRuteoV5Terminos(tipo){
+  return vpRuteoV5NormalizarBusqueda(vpRuteoV5Busquedas[vpRuteoV5VistaBusqueda(tipo)]||'').trim().split(/\s+/).filter(Boolean);
+}
+function vpRuteoV5SincronizarBusqueda(){
+  var box=document.getElementById('vpRuteoBusquedaBox'),input=document.getElementById('vpRuteoBusqueda');
+  if(!box||!input)return;
+  var ayudas={
+    entrantes:'DID, CID, descripción o destino',
+    salientes:'Nombre de ruta, patrón o troncal',
+    numeracion:'Ruta, prefijo o patrón de marcado',
+    horarios:'Nombre, horario o destino'
+  };
+  var ayuda=ayudas[vpRuteoExternoVista];
+  box.hidden=!vpRuteoExternoDatos||!ayuda;
+  if(box.hidden)return;
+  var valor=vpRuteoV5Busquedas[vpRuteoExternoVista]||'';
+  if(input.value!==valor)input.value=valor;
+  input.placeholder=ayuda;
+  document.getElementById('vpRuteoBusquedaLimpiar').disabled=!valor;
+}
+function vpRuteoV5Buscar(valor){
+  var vista=vpRuteoExternoVista;
+  if(!vpRuteoExternoDatos)return;
+  if((vpRuteoV5Busquedas[vista]||'')===valor)return;
+  vpRuteoV5Busquedas[vista]=valor;
+  if(vista==='horarios'){vpRuteoV5Pagina.condiciones=vpRuteoV5Pagina.grupos=1;}
+  else vpRuteoV5Pagina[vista]=1;
+  if(vista==='entrantes')vpRuteoV5Seleccionados=Object.create(null);
+  vpRuteoRender();
+}
+function vpRuteoV5LimpiarBusqueda(){
+  vpRuteoV5Buscar('');
+  var input=document.getElementById('vpRuteoBusqueda');
+  if(input)input.focus();
+}
+function vpRuteoV5Indices(tipo,lista){
+  var terminos=vpRuteoV5Terminos(tipo);
+  if(!terminos.length)return lista.map(function(_,i){return i;});
+  var datos=vpRuteoExternoDatos||{},nombres=Object.create(null),franjas=Object.create(null);
+  (datos.grupos_horarios||[]).forEach(function(g){nombres[String(g.id)]=g.descripcion;});
+  if(tipo==='grupos')(datos.franjas_horarias||[]).forEach(function(f){
+    var id=String(f.grupo_id);
+    if(!franjas[id])franjas[id]=[];
+    franjas[id].push(f.horario,f.dias_semana,f.dias_mes,f.meses,f.descripcion);
+  });
+  var indices=[];
+  lista.forEach(function(x,i){
+    var campos;
+    if(tipo==='entrantes'){
+      campos=[x.did,x.caller_id,x.descripcion,x.destino,x.contexto_destino,x.extension_destino];
+    }else if(tipo==='salientes'||tipo==='numeracion'){
+      campos=[x.nombre,x.orden,x.route_id,x.time_group_id,nombres[String(x.time_group_id)]];
+      (x.patrones||[]).forEach(function(p){campos.push(p.prefijo,p.patron,p.cid,p.anteponer);});
+      (x.troncales||[]).forEach(function(t){campos.push(t.trunk_id,t.nombre,t.tech);});
+    }else if(tipo==='condiciones'){
+      campos=[x.id,x.nombre,x.descripcion,x.destino_si,x.destino_no,x.horario,x.modo,x.habilitada,x.time_group_id,nombres[String(x.time_group_id)]];
+    }else{
+      campos=[x.id,x.descripcion].concat(franjas[String(x.id)]||[]);
+    }
+    var contenido=vpRuteoV5NormalizarBusqueda(campos.join(' '));
+    if(terminos.every(function(t){return contenido.indexOf(t)>=0;}))indices.push(i);
+  });
+  return indices;
+}
+function vpRuteoV5Vacio(tipo,original){
+  return vpRuteoV5Terminos(tipo).length?'No hay resultados para esta búsqueda.':original;
+}
 function vpRuteoV5Paginar(tipo,lista){
   lista=Array.isArray(lista)?lista:[];
   var por=Math.max(1,parseInt(vpRuteoV5PorPagina,10)||20);
-  var paginas=Math.max(1,Math.ceil(lista.length/por));
+  var coinciden=vpRuteoV5Indices(tipo,lista);
+  var paginas=Math.max(1,Math.ceil(coinciden.length/por));
   var pag=Math.max(1,parseInt(vpRuteoV5Pagina[tipo]||1,10));
   if(pag>paginas)pag=paginas;
   vpRuteoV5Pagina[tipo]=pag;
   var inicio=(pag-1)*por;
-  return {items:lista.slice(inicio,inicio+por),inicio:inicio,fin:Math.min(inicio+por,lista.length),total:lista.length,pagina:pag,paginas:paginas};
+  var indices=coinciden.slice(inicio,inicio+por);
+  return {items:indices.map(function(i){return lista[i];}),indices:indices,inicio:inicio,fin:Math.min(inicio+por,coinciden.length),total:coinciden.length,original:lista.length,pagina:pag,paginas:paginas};
 }
 function vpRuteoV5Controles(tipo,p){
   var opts=[20,50,100,200].map(function(n){return '<option value="'+n+'"'+(Number(vpRuteoV5PorPagina)===n?' selected':'')+'>'+n+'</option>';}).join('');
   var muestra=p.total?('Mostrando '+(p.inicio+1)+'–'+p.fin+' de '+p.total):'0 registros';
+  if(vpRuteoV5Terminos(tipo).length)muestra+=' · '+p.original+' sin filtrar';
   return '<div class="vp-ruteo-v5-pages"><span class="vp-ruteo-v5-count">'+muestra+'</span><label>Por página <select aria-label="Rutas por página" onchange="vpRuteoV5CambiarTamano(this.value)">'+opts+'</select></label><button type="button" class="btn" '+(p.pagina<=1?'disabled':'')+' onclick="vpRuteoV5CambiarPagina(\''+tipo+'\',-1)">‹ Anterior</button><span class="vp-ruteo-v5-pageinfo">Página '+p.pagina+' de '+p.paginas+'</span><button type="button" class="btn" '+(p.pagina>=p.paginas?'disabled':'')+' onclick="vpRuteoV5CambiarPagina(\''+tipo+'\',1)">Siguiente ›</button></div>';
 }
 function vpRuteoV5CambiarTamano(valor){
@@ -8829,7 +8940,7 @@ function vpRuteoV5CambiarTamano(valor){
 }
 function vpRuteoV5CambiarPagina(tipo,delta){
   var datos=vpRuteoExternoDatos||{};var arrays={entrantes:datos.entrantes||[],salientes:datos.salientes||[],numeracion:datos.salientes||[],condiciones:datos.condiciones_horarias||[],grupos:datos.grupos_horarios||[]};
-  var paginas=Math.max(1,Math.ceil((arrays[tipo]||[]).length/vpRuteoV5PorPagina));
+  var paginas=vpRuteoV5Paginar(tipo,arrays[tipo]||[]).paginas;
   vpRuteoV5Pagina[tipo]=Math.max(1,Math.min(paginas,(vpRuteoV5Pagina[tipo]||1)+delta));vpRuteoRender();
 }
 function vpRuteoV5EntradaElegida(x){return !!vpRuteoV5Seleccionados[vpRuteoV5Key(x)];}
@@ -8840,7 +8951,7 @@ function vpRuteoV5ActualizarSeleccion(idx,checked){
 }
 function vpRuteoV5SeleccionarPagina(checked){
   var d=vpRuteoExternoDatos||{},p=vpRuteoV5Paginar('entrantes',d.entrantes||[]);
-  for(var i=p.inicio;i<p.fin;i++){var x=(d.entrantes||[])[i];var k=vpRuteoV5Key(x);if(checked)vpRuteoV5Seleccionados[k]={did:String(x.did||''),caller_id:String(x.caller_id||''),descripcion:String(x.descripcion||''),destino:String(x.destino||'')};else delete vpRuteoV5Seleccionados[k];}
+  for(var i=0;i<p.items.length;i++){var x=p.items[i];var k=vpRuteoV5Key(x);if(checked)vpRuteoV5Seleccionados[k]={did:String(x.did||''),caller_id:String(x.caller_id||''),descripcion:String(x.descripcion||''),destino:String(x.destino||'')};else delete vpRuteoV5Seleccionados[k];}
   vpRuteoRender();
 }
 function vpRuteoV5ControlesEntrantesSeleccion(p){
@@ -8850,28 +8961,107 @@ function vpRuteoV5ControlesEntrantesSeleccion(p){
 function vpRuteoV5RevisarSeleccion(){
   var data=vpRuteoExternoDatos||{},valid=Object.create(null);(data.entrantes||[]).forEach(function(x){valid[vpRuteoV5Key(x)]=true;});Object.keys(vpRuteoV5Seleccionados).forEach(function(k){if(!valid[k])delete vpRuteoV5Seleccionados[k];});
 }
+// VP_INCOMING_TRUNK_UI_V1
+function vpEntradaTroncalPanel(){
+  return '<details class="vp-ruteo-v3-item" id="vpEntradaTroncal" style="display:block;margin:10px 0;padding:10px" ontoggle="if(this.open)vpEntradaTroncalCargar(this)"><summary style="cursor:pointer"><strong>Entradas por troncal</strong> · Elegir troncal y número recibido</summary><div class="vp-ruteo-form-grid" data-vpit-body><p>Cargando…</p></div></details>';
+}
+function vpEntradaTroncalPerfil(){
+  var p=document.getElementById('profileSelect');return p?String(p.value||''):'';
+}
+async function vpEntradaTroncalApi(perfil,data){
+  var url='/api/monitoreo/ruteo-externo/entradas-por-troncal';
+  var response=await fetch(data?url:url+'?perfil_nombre='+encodeURIComponent(perfil),
+    data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
+  var result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.mensaje||'No se pudo abrir la configuración por troncal.');
+  return result;
+}
+async function vpEntradaTroncalCargar(panel){
+  var scope=vpEntradaTroncalPerfil(),body=panel.querySelector('[data-vpit-body]');
+  if(!scope){body.textContent='Seleccioná un servidor.';return;}
+  if(!vpRuteoExternoDatos||vpRuteoExternoDatos.perfil!==scope){body.textContent='Pulsá Actualizar para leer las troncales de este servidor.';return;}
+  body.textContent='Cargando reglas por troncal…';
+  try{
+    var data=await vpEntradaTroncalApi(scope);
+    if(!panel.isConnected||scope!==vpEntradaTroncalPerfil())return;
+    vpEntradaTroncalForm(panel,scope,data.reglas||{});
+  }catch(e){if(panel.isConnected)body.textContent=e.message;}
+}
+function vpEntradaTroncalForm(panel,perfil,data){
+  var b=panel.querySelector('[data-vpit-body]'),esc=vpRuteoEsc;
+  var cat=((vpRuteoExternoDatos||{}).troncales_catalogo||[]).filter(function(t){return /^(0|[1-9][0-9]{0,8})$/.test(String(t.trunkid));});
+  var opt=cat.map(function(t){return '<option value="'+esc(t.trunkid)+'">'+esc(t.nombre||('Troncal '+t.trunkid))+' · '+esc(t.tech||'')+' · ID '+esc(t.trunkid)+'</option>';}).join('');
+  Object.keys(data).forEach(function(id){if(!cat.some(function(t){return String(t.trunkid)===id;}))opt+='<option value="'+esc(id)+'">Troncal '+esc(id)+' (ya no está en catálogo)</option>';});
+  b.innerHTML='<p class="full vp-ruteo-form-help">Solo se aplica si la llamada llega por esa troncal con el DID exacto. Las entradas normales de Issabel no cambian. Esta función no reasigna troncales.</p>'+
+    '<div class="vp-ruteo-form-field"><label for="vpit-trunk">Troncal de entrada</label><select id="vpit-trunk"><option value="">Elegir troncal…</option>'+opt+'</select></div>'+
+    '<div class="vp-ruteo-form-field"><label for="vpit-did">DID exacto recibido</label><input id="vpit-did" inputmode="tel" maxlength="25" placeholder="Como llega desde la troncal"></div>'+
+    '<div class="vp-ruteo-form-field full"><label for="vpit-fallback">Contexto entrante original de esa troncal</label><select id="vpit-fallback"><option value="">Verificá el contexto en Issabel antes de elegir</option><option>from-trunk</option><option>from-pstn</option><option>from-pstn-toheader</option><option>from-pstn-e164-us</option></select><div class="vp-ruteo-form-help">Las llamadas sin coincidencia siguen el contexto original. Si tu troncal tiene otro contexto, no uses esta opción sin revisarlo.</div></div>'+
+    '<div class="vp-ruteo-form-field"><label for="vpit-kind">Tipo de destino</label><select id="vpit-kind"><option value="ext-local">Interno</option><option value="ext-group">Grupo de timbrado</option><option value="ext-queues">Cola</option><option value="ivr">IVR</option><option value="timeconditions">Condición horaria</option></select></div>'+
+    '<div class="vp-ruteo-form-field"><label for="vpit-dest">Número o ID de destino</label><input id="vpit-dest" inputmode="numeric" maxlength="12"></div>'+
+    '<div class="full vp-ruteo-form-help" id="vpit-link"></div><div class="full"><button type="button" class="btn" id="vpit-save">Guardar regla</button> <button type="button" class="btn danger" id="vpit-delete" hidden>Quitar regla</button></div>'+
+    '<div role="status" class="full" id="vpit-status"></div><div class="full" id="vpit-existing"></div>';
+  function el(id){return b.querySelector('#vpit-'+id);}
+  function refresh(){
+    var id=el('trunk').value, item=data[id], got=item&&item.rules[el('did').value.trim()];
+    el('fallback').disabled=!!item;
+    el('fallback').value=item?item.fallback:'';
+    el('dest').value='';el('kind').value='ext-local';
+    if(got){var parts=got.split(',');el('kind').value=parts[0].indexOf('ivr-')===0?'ivr':parts[0];el('dest').value=el('kind').value==='ivr'?parts[0].slice(4):parts[1];}
+    el('delete').hidden=!got;
+    el('save').disabled=!cat.some(function(t){return String(t.trunkid)===id;});
+    el('link').textContent=id?'Contexto dedicado: vp-entrada-troncal-'+id+'. Guardar no enlaza la troncal. Para activarlo, asigná este contexto a esa troncal en Issabel durante una prueba controlada.':'Elegí la troncal afectada antes de guardar.';
+  }
+  Object.keys(data).forEach(function(id){Object.keys(data[id].rules).forEach(function(did){
+    var btn=document.createElement('button');btn.type='button';btn.className='btn';btn.style.margin='3px';btn.textContent='Troncal '+id+' · DID '+did;
+    btn.onclick=function(){el('trunk').value=id;el('did').value=did;refresh();el('did').focus();};el('existing').appendChild(btn);
+  });});
+  el('trunk').addEventListener('change',refresh);el('did').addEventListener('input',function(){var previous=el('fallback').value;refresh();if(!el('fallback').disabled)el('fallback').value=previous;});
+  async function submit(op){
+    var id=el('trunk').value,did=el('did').value.trim(),num=el('dest').value.trim(),kind=el('kind').value,fb=el('fallback').value;
+    var previous=((data[id]||{}).rules||{})[did]||'';
+    if(!id||!/^\+?[0-9]{1,24}$/.test(did)||(op==='save'&&(!fb||!/^\d{1,12}$/.test(num)))||(op==='delete'&&!previous)){
+      el('status').textContent='Revisá la troncal, el DID exacto, el destino y el contexto original.';return;
+    }
+    var dest=kind==='ivr'?'ivr-'+num+',s,1':kind+','+num+',1';
+    var info=op==='save'?' → '+dest+'; las demás llamadas siguen a '+fb:'; el resto sigue el contexto original';
+    if(!confirm((op==='save'?'Guardar':'Quitar')+' DID '+did+' solo para la troncal ID '+id+' en el perfil '+perfil+info+'? Se respalda y recarga el dialplan. No se modifica la troncal.'))return;
+    var pass=await vpAdminPassword();if(!pass)return;
+    if(!panel.isConnected||perfil!==vpEntradaTroncalPerfil())return;
+    el('save').disabled=el('delete').disabled=true;
+    try{
+      var result=await vpEntradaTroncalApi(perfil,{perfil_nombre:perfil,password:String(pass),op:op,troncal_id:id,did:did,anterior:previous,respaldo_contexto:fb,destino:dest});
+      if(panel.isConnected&&perfil===vpEntradaTroncalPerfil()){
+        vpEntradaTroncalForm(panel,perfil,result.reglas||{});
+        panel.querySelector('#vpit-status').textContent=(op==='save'?'Regla guardada en ':'Regla retirada de ')+result.contexto+'. No se cambió el contexto de la troncal.';
+      }
+    }catch(e){el('status').textContent=e.message;el('delete').disabled=false;el('save').disabled=!cat.some(function(t){return String(t.trunkid)===id;});}
+  }
+  el('save').onclick=function(){submit('save');};el('delete').onclick=function(){submit('delete');};
+  refresh();
+}
+
 function vpRuteoV5RenderEntrantes(d){
-  var list=d.entrantes||[],p=vpRuteoV5Paginar('entrantes',list),html=vpRuteoV5ControlesEntrantesSeleccion(p);
+  var list=d.entrantes||[],p=vpRuteoV5Paginar('entrantes',list),html=vpEntradaTroncalPanel()+vpRuteoV5ControlesEntrantesSeleccion(p);
   html+='<div class="vp-ruteo-table-wrap"><table class="vp-ruteo-table vp-ruteo-v5-table"><thead><tr><th class="vp-ruteo-v5-check"><input type="checkbox" id="vpRuteoV5SelectPage" aria-label="Seleccionar toda esta página"'+(p.items.length>0&&p.items.every(function(x){return vpRuteoV5EntradaElegida(x);})?' checked':'')+' onchange="vpRuteoV5SeleccionarPagina(this.checked)"></th><th>DID / número recibido</th><th>CID de origen</th><th>Descripción</th><th>Destino</th><th>Acciones</th></tr></thead><tbody>';
-  if(!p.items.length)html+='<tr><td colspan="6" class="empty">No hay rutas entrantes configuradas. Usá “Crear DID masivamente” o el + de la pestaña para agregar la primera.</td></tr>';
-  else p.items.forEach(function(x,j){var idx=p.inicio+j;var dest=vpRuteoTexto(x.destino,'Destino no informado');if(x.contexto_destino)dest+='<div class="vp-ruteo-muted">Contexto: '+vpRuteoEsc(x.contexto_destino)+(x.extension_destino?' · Extensión: '+vpRuteoEsc(x.extension_destino):'')+'</div>';html+='<tr><td class="vp-ruteo-v5-check"><input type="checkbox" class="vp-ruteo-v5-did-check" data-index="'+idx+'" aria-label="Seleccionar DID '+vpRuteoEsc(x.did||'vacío')+'"'+(vpRuteoV5EntradaElegida(x)?' checked':'')+' onchange="vpRuteoV5ActualizarSeleccion(this.getAttribute(\'data-index\'),this.checked)"></td><td>'+vpRuteoTexto(x.did,'DID vacío')+'</td><td>'+vpRuteoTexto(x.caller_id,'Cualquiera')+'</td><td>'+vpRuteoTexto(x.descripcion,'Sin descripción')+'</td><td>'+dest+'</td><td><div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('entrada',idx)+'</div></td></tr>';});
-  html+='</tbody></table></div>'+vpRuteoV5Controles('entrantes',p)+'<div class="vp-ruteo-info">Podés seleccionar rutas de distintas páginas; la eliminación se limita a las filas elegidas, verifica que cada una siga existiendo y crea un respaldo previo.</div>';
+  if(!p.items.length)html+='<tr><td colspan="6" class="empty">'+vpRuteoEsc(vpRuteoV5Vacio('entrantes','No hay rutas entrantes configuradas. Usá el + de la pestaña para agregar la primera.'))+'</td></tr>';
+  else p.items.forEach(function(x,j){var idx=p.indices[j];var dest=vpRuteoTexto(x.destino,'Destino no informado');if(x.contexto_destino)dest+='<div class="vp-ruteo-muted">Contexto: '+vpRuteoEsc(x.contexto_destino)+(x.extension_destino?' · Extensión: '+vpRuteoEsc(x.extension_destino):'')+'</div>';html+='<tr><td class="vp-ruteo-v5-check"><input type="checkbox" class="vp-ruteo-v5-did-check" data-index="'+idx+'" aria-label="Seleccionar DID '+vpRuteoEsc(x.did||'vacío')+'"'+(vpRuteoV5EntradaElegida(x)?' checked':'')+' onchange="vpRuteoV5ActualizarSeleccion(this.getAttribute(\'data-index\'),this.checked)"></td><td>'+vpRuteoTexto(x.did,'DID vacío')+'</td><td>'+vpRuteoTexto(x.caller_id,'Cualquiera')+'</td><td>'+vpRuteoTexto(x.descripcion,'Sin descripción')+'</td><td>'+dest+'</td><td><div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('entrada',idx)+'</div></td></tr>';});
+  html+='</tbody></table></div>'+vpRuteoV5Controles('entrantes',p)+'<div class="vp-ruteo-info">Podés seleccionar rutas de distintas páginas. Si cambiás la búsqueda, se limpia la selección. La eliminación se limita a las filas elegidas, verifica que cada una siga existiendo y crea un respaldo previo.</div>';
   return html;
 }
 function vpRuteoV5RenderSalientes(d,tipo){
   var list=d.salientes||[],p=vpRuteoV5Paginar(tipo,list),gr={};(d.grupos_horarios||[]).forEach(function(g){gr[String(g.id)]=g.descripcion;});
-  var filas=p.items.map(function(x,j){var idx=p.inicio+j;var pats=(x.patrones||[]).map(function(v){return vpRuteoEsc([v.prefijo,v.patron].filter(function(a){return String(a||'').trim();}).join(' + ')+(v.cid?' · CID '+v.cid:'')+(v.anteponer?' · anteponer '+v.anteponer:''));});var ts=(x.troncales||[]).map(function(t){return '<div><span class="vp-ruteo-chip">ID '+vpRuteoEsc(t.trunk_id)+'</span> '+vpRuteoEsc(t.nombre||'Sin nombre')+(t.tech?' <span class="vp-ruteo-muted">('+vpRuteoEsc(t.tech)+')</span>':'')+'</div>';});var tg=String(x.time_group_id||'0');var horario=(!tg||tg==='0')?'Sin grupo':('ID '+vpRuteoEsc(tg)+(gr[tg]?' · '+vpRuteoEsc(gr[tg]):''));if(tipo==='numeracion')return [vpRuteoTexto(x.nombre,'Ruta')+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.route_id)+'</div>',pats.length?pats.join('<br>'):'<span class="vp-ruteo-muted">Sin patrones</span>','<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('salida',idx)+vpRuteoBotonEliminar('salida',idx)+'</div>'];return [vpRuteoTexto(x.orden,'—'),vpRuteoTexto(x.nombre,'Sin nombre')+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.route_id)+'</div>',pats.length?pats.join('<br>'):'<span class="vp-ruteo-muted">Sin patrones</span>',ts.length?ts.join(''):'<span class="vp-ruteo-muted">Sin troncales</span>',horario,'<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('salida',idx)+vpRuteoBotonEliminar('salida',idx)+'</div>'];});
-  var html='';if(tipo==='numeracion')html+=vpRuteoTabla('Plan de numeración saliente',['Ruta','Prefijo | patrón | CID | anteponer','Acciones'],filas,'No se detectaron reglas de numeración.');else html+=vpRuteoTabla('Rutas salientes',['Orden','Ruta','Patrones','Troncales / prioridad','Grupo horario','Acciones'],filas,'No se detectaron rutas salientes.');
+  var filas=p.items.map(function(x,j){var idx=p.indices[j];var pats=(x.patrones||[]).map(function(v){return vpRuteoEsc([v.prefijo,v.patron].filter(function(a){return String(a||'').trim();}).join(' + ')+(v.cid?' · CID '+v.cid:'')+(v.anteponer?' · anteponer '+v.anteponer:''));});var ts=(x.troncales||[]).map(function(t){return '<div><span class="vp-ruteo-chip">ID '+vpRuteoEsc(t.trunk_id)+'</span> '+vpRuteoEsc(t.nombre||'Sin nombre')+(t.tech?' <span class="vp-ruteo-muted">('+vpRuteoEsc(t.tech)+')</span>':'')+'</div>';});var tg=String(x.time_group_id||'0');var horario=(!tg||tg==='0')?'Sin grupo':('ID '+vpRuteoEsc(tg)+(gr[tg]?' · '+vpRuteoEsc(gr[tg]):''));if(tipo==='numeracion')return [vpRuteoTexto(x.nombre,'Ruta')+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.route_id)+'</div>',pats.length?pats.join('<br>'):'<span class="vp-ruteo-muted">Sin patrones</span>','<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('salida',idx)+vpRuteoBotonEliminar('salida',idx)+'</div>'];return [vpRuteoTexto(x.orden,'—'),vpRuteoTexto(x.nombre,'Sin nombre')+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.route_id)+'</div>',pats.length?pats.join('<br>'):'<span class="vp-ruteo-muted">Sin patrones</span>',ts.length?ts.join(''):'<span class="vp-ruteo-muted">Sin troncales</span>',horario,'<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('salida',idx)+vpRuteoBotonEliminar('salida',idx)+'</div>'];});
+  var html='';if(tipo==='numeracion')html+=vpRuteoTabla('Plan de numeración saliente',['Ruta','Prefijo | patrón | CID | anteponer','Acciones'],filas,vpRuteoV5Vacio(tipo,'No se detectaron reglas de numeración.'));else html+=vpRuteoTabla('Rutas salientes',['Orden','Ruta','Patrones','Troncales / prioridad','Grupo horario','Acciones'],filas,vpRuteoV5Vacio(tipo,'No se detectaron rutas salientes.'));
   html+=vpRuteoV5Controles(tipo,p);return html;
 }
 function vpRuteoV5RenderHorario(d){
   var html='',tc=d.condiciones_horarias||[],pc=vpRuteoV5Paginar('condiciones',tc);
-  var filas=pc.items.map(function(x,j){var idx=pc.inicio+j;return [vpRuteoTexto(x.nombre||x.descripcion,'Condición '+(x.id||''))+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.id)+'</div>',vpRuteoTexto(x.destino_si,'No informado'),vpRuteoTexto(x.destino_no,'No informado'),vpRuteoTexto(x.horario,'No informado'),vpRuteoTexto(x.modo,'Predeterminado')+' · '+vpRuteoTexto(x.habilitada,'Sin estado'),'<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('condicion',idx)+vpRuteoBotonEliminar('condicion',idx)+'</div>'];});
-  html+=vpRuteoTabla('Condiciones horarias',['Regla','Si coincide','Si no coincide','Horario / grupo','Modo / estado','Acciones'],filas,'No se detectaron condiciones horarias.')+vpRuteoV5Controles('condiciones',pc);
+  var filas=pc.items.map(function(x,j){var idx=pc.indices[j];return [vpRuteoTexto(x.nombre||x.descripcion,'Condición '+(x.id||''))+'<div class="vp-ruteo-muted">ID '+vpRuteoEsc(x.id)+'</div>',vpRuteoTexto(x.destino_si,'No informado'),vpRuteoTexto(x.destino_no,'No informado'),vpRuteoTexto(x.horario,'No informado'),vpRuteoTexto(x.modo,'Predeterminado')+' · '+vpRuteoTexto(x.habilitada,'Sin estado'),'<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('condicion',idx)+vpRuteoBotonEliminar('condicion',idx)+'</div>'];});
+  html+=vpRuteoTabla('Condiciones horarias',['Regla','Si coincide','Si no coincide','Horario / grupo','Modo / estado','Acciones'],filas,vpRuteoV5Vacio('condiciones','No se detectaron condiciones horarias.'))+vpRuteoV5Controles('condiciones',pc);
   var gr=d.grupos_horarios||[],pg=vpRuteoV5Paginar('grupos',gr);
   var fg=(d.franjas_horarias||[]);
-  var grRows=pg.items.map(function(g,j){var idx=pg.inicio+j;var rows=fg.filter(function(f){return String(f.grupo_id)===String(g.id);});var txt=rows.map(function(f){return '<div>'+vpRuteoEsc([f.horario,f.dias_semana,f.dias_mes,f.meses].join(' · '))+'</div>';}).join('');return [vpRuteoTexto(g.id),vpRuteoTexto(g.descripcion,'Sin descripción'),txt||'<span class="vp-ruteo-muted">Sin franjas</span>','<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('grupo',idx)+vpRuteoBotonEliminar('grupo',idx)+'</div>'];});
-  html+=vpRuteoTabla('Grupos horarios y franjas',['ID','Grupo','Franjas configuradas','Acciones'],grRows,'No se detectaron grupos horarios.')+vpRuteoV5Controles('grupos',pg);
+  var grRows=pg.items.map(function(g,j){var idx=pg.indices[j];var rows=fg.filter(function(f){return String(f.grupo_id)===String(g.id);});var txt=rows.map(function(f){return '<div>'+vpRuteoEsc([f.horario,f.dias_semana,f.dias_mes,f.meses].join(' · '))+'</div>';}).join('');return [vpRuteoTexto(g.id),vpRuteoTexto(g.descripcion,'Sin descripción'),txt||'<span class="vp-ruteo-muted">Sin franjas</span>','<div class="vp-ruteo-action-cell">'+vpRuteoBotonEditar('grupo',idx)+vpRuteoBotonEliminar('grupo',idx)+'</div>'];});
+  html+=vpRuteoTabla('Grupos horarios y franjas',['ID','Grupo','Franjas configuradas','Acciones'],grRows,vpRuteoV5Vacio('grupos','No se detectaron grupos horarios.'))+vpRuteoV5Controles('grupos',pg);
   return html;
 }
 vpRuteoRender = function(){
@@ -8882,9 +9072,12 @@ vpRuteoRender = function(){
   else if(vpRuteoExternoVista==='salientes')html=vpRuteoV5RenderSalientes(d,'salientes');
   else if(vpRuteoExternoVista==='numeracion')html=vpRuteoV5RenderSalientes(d,'numeracion');
   else html=vpRuteoV5RenderHorario(d);
+  var panelTroncal=vpRuteoExternoVista==='entrantes'?document.getElementById('vpEntradaTroncal'):null;
   target.innerHTML=html;
+  var panelNuevo=panelTroncal?document.getElementById('vpEntradaTroncal'):null;
+  if(panelNuevo)panelNuevo.parentNode.replaceChild(panelTroncal,panelNuevo);
   var pageCheck=document.getElementById('vpRuteoV5SelectPage');
-  if(pageCheck){var page=vpRuteoV5Paginar('entrantes',d.entrantes||[]);var n=0;for(var i=page.inicio;i<page.fin;i++)if(vpRuteoV5EntradaElegida((d.entrantes||[])[i]))n++;pageCheck.indeterminate=n>0&&n<page.items.length;}
+  if(pageCheck){var page=vpRuteoV5Paginar('entrantes',d.entrantes||[]);var n=0;for(var i=0;i<page.items.length;i++)if(vpRuteoV5EntradaElegida(page.items[i]))n++;pageCheck.indeterminate=n>0&&n<page.items.length;}
 };
 
 function vpRuteoV5CrearModal(){
@@ -8947,17 +9140,25 @@ window.vpRuteoAltaDesdePestana=function(event,tipo){
     var item=document.querySelector('.vp-ruteo-tabitem[aria-label="Rutas entrantes"]');
     if(!item)return;
     var old=item.querySelector('.vp-ruteo-v6-entrada-menu');
-    if(old){old.remove();return;}
+    if(old){vpRuteoV6CerrarMenusEntrada();return;}
     vpRuteoV6CerrarMenusEntrada();
-    var m=document.createElement('div');m.className='vp-ruteo-v6-entrada-menu';
+    var m=document.createElement('div');m.className='vp-ruteo-v6-entrada-menu';m.id='vpRuteoMenuEntrada';
     m.innerHTML='<button type="button" onclick="vpRuteoV6EntradaElegir(\'individual\')">Nueva entrada individual</button><button type="button" onclick="vpRuteoV6EntradaElegir(\'rango\')">Crear rango DID → internos</button><button type="button" onclick="vpRuteoV6EntradaElegir(\'manual\')">Carga manual de varios DID</button>';
-    item.appendChild(m);return;
+    item.appendChild(m);
+    item.querySelector('.vp-ruteo-tab-plus').setAttribute('aria-expanded','true');
+    vpRuteoAjustarMenu(m);return;
   }
   if(vpRuteoV6AltaAnterior)return vpRuteoV6AltaAnterior(event,tipo);
   if(typeof vpRuteoCrear==='function')return vpRuteoCrear(tipo);
 };
 window.vpRuteoAltaDesdePestana.__vpRuteoV6Wrapper=true;
-function vpRuteoV6CerrarMenusEntrada(){document.querySelectorAll('.vp-ruteo-v6-entrada-menu').forEach(function(x){x.remove();});}
+function vpRuteoV6CerrarMenusEntrada(){
+  var menu=document.getElementById('vpRuteoMenuEntrada');
+  if(!menu)return;
+  var btn=menu.parentNode.querySelector('.vp-ruteo-tab-plus');
+  if(btn)btn.setAttribute('aria-expanded','false');
+  menu.remove();
+}
 function vpRuteoV6EntradaElegir(tipo){vpRuteoV6CerrarMenusEntrada();if(tipo==='rango')return vpRuteoV6AbrirRango();if(tipo==='manual')return vpRuteoV5AbrirLote();if(typeof vpRuteoCrear==='function')return vpRuteoCrear('entrada');}
 document.addEventListener('click',function(e){if(!(e.target&&e.target.closest&&e.target.closest('.vp-ruteo-tabitem[aria-label="Rutas entrantes"]')))vpRuteoV6CerrarMenusEntrada();});
 
@@ -9115,15 +9316,23 @@ async function vpRuteoV6GuardarRango(){
 .vp-ruteo-tabs-plus .vp-ruteo-tab-plus{display:inline-flex;align-items:center;justify-content:center;min-width:29px;padding:0 8px;border:0;border-left:1px solid var(--line);border-radius:0 8px 8px 0;background:transparent;color:var(--muted);font:inherit;font-size:17px;font-weight:400;line-height:1;cursor:pointer;transition:background .15s ease,color .15s ease;}
 .vp-ruteo-tabs-plus .vp-ruteo-tab-plus:hover,.vp-ruteo-tabs-plus .vp-ruteo-tab-plus:focus-visible{background:rgba(102,140,255,.10);color:var(--text);outline:none;}
 .vp-ruteo-tabs-plus .vp-ruteo-tabitem:focus-within{border-color:var(--blue);}
-.vp-ruteo-plus-menu{position:absolute;z-index:30;top:calc(100% + 5px);right:0;min-width:170px;padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:var(--shadow);}
+.vp-ruteo-plus-menu{position:absolute;z-index:30;top:calc(100% + 5px);right:0;box-sizing:border-box;width:185px;max-width:calc(100vw - 16px);padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:var(--shadow);}
 .vp-ruteo-plus-menu[hidden]{display:none!important}
-.vp-ruteo-plus-menu button{display:block;width:100%;border:0;border-radius:6px;padding:8px 10px;background:transparent;color:var(--text);font:inherit;font-size:12px;text-align:left;cursor:pointer;white-space:nowrap;}
+.vp-ruteo-plus-menu button{display:block;width:100%;border:0;border-radius:6px;padding:8px 10px;background:transparent;color:var(--text);font:inherit;font-size:12px;text-align:left;cursor:pointer;white-space:normal;overflow-wrap:break-word;}
 .vp-ruteo-plus-menu button:hover,.vp-ruteo-plus-menu button:focus-visible{background:var(--panel2);outline:none;}
 @media(max-width:480px){.vp-ruteo-tabs-plus{gap:6px}.vp-ruteo-tabs-plus .vp-ruteo-tab{padding:8px}.vp-ruteo-tabs-plus .vp-ruteo-tab-plus{min-width:27px;padding:0 7px}}
 </style>
 
 <style id="vp-ruteo-did-masivo-css-v5">
 /* VP_RUTEO_EXTERNO_DID_MASIVO_CSS_V5 */
+.vp-ruteo-busqueda{margin:10px 0 12px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.vp-ruteo-busqueda[hidden]{display:none}
+.vp-ruteo-busqueda label{display:block;margin:0 0 5px;font-size:12px;font-weight:700}
+.vp-ruteo-busqueda-fila{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
+.vp-ruteo-busqueda input{flex:1 1 160px;min-width:0;max-width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font:inherit}
+.vp-ruteo-busqueda input:focus{border-color:var(--blue);outline:1px solid var(--blue)}
+.vp-ruteo-busqueda .btn:disabled{opacity:.45;cursor:not-allowed}
+
 .vp-ruteo-v5-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 10px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 .vp-ruteo-v5-toolbar>div:first-child{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.vp-ruteo-v5-toolbar strong{font-size:13px}.vp-ruteo-v5-toolbar span{font-size:11px;color:var(--muted)}
 .vp-ruteo-v5-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.vp-ruteo-v5-actions .btn{font-size:11px;padding:7px 9px}.vp-ruteo-v5-soft{background:transparent;border-color:var(--line);color:var(--text)}.vp-ruteo-v5-delete:disabled{opacity:.45;cursor:not-allowed}
@@ -9135,8 +9344,8 @@ async function vpRuteoV6GuardarRango(){
 
 <style id="vp-ruteo-rangos-cos-css-v6">
 /* VP_RUTEO_EXTERNO_RANGOS_COS_CSS_V6 */
-.vp-ruteo-v6-entrada-menu{position:absolute;z-index:40;top:calc(100% + 5px);right:0;min-width:205px;padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:var(--shadow)}
-.vp-ruteo-v6-entrada-menu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:12px;text-align:left;cursor:pointer;white-space:nowrap}
+.vp-ruteo-v6-entrada-menu{position:absolute;z-index:40;top:calc(100% + 5px);left:0;box-sizing:border-box;width:235px;max-width:calc(100vw - 16px);padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:var(--shadow)}
+.vp-ruteo-v6-entrada-menu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:12px;text-align:left;cursor:pointer;white-space:normal;overflow-wrap:break-word}
 .vp-ruteo-v6-entrada-menu button:hover{background:var(--panel2)}
 .vp-ruteo-v6-preview{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;line-height:1.55}
 .vp-ruteo-v6-trunk-note{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--muted);font-size:11px;line-height:1.5}
@@ -9759,7 +9968,7 @@ async function vpRuteoV6GuardarRango(){
       var grid=m.querySelector('.vpcr2-grid');var internals=m.querySelector('#vpcr2Filter').closest('.vpcr2-field');
       var selected=(o.troncales_ids||[]).map(String);
       var trunkRows=(d.troncales||[]).slice().sort(function(a,b){var ai=selected.indexOf(String(a.id));var bi=selected.indexOf(String(b.id));if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
-      var opts=trunkRows.map(function(t){return '<div data-vpcr2-trunk-row="'+esc(t.id)+'" style="display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:3px 5px"><label class="vpcr2-trunk-opt" style="flex:1;border:0;margin:0"><input type="checkbox" data-vpcr2-trunk="'+esc(t.id)+'"'+(selected.indexOf(String(t.id))>=0?' checked':'')+'><span>'+esc(t.nombre)+'</span><small>ID '+esc(t.id)+'</small></label><span style="display:flex;gap:3px"><button type="button" data-vpcr2-trunk-up title="Subir prioridad">↑</button><button type="button" data-vpcr2-trunk-down title="Bajar prioridad">↓</button></span></div>';}).join('');
+      var opts=trunkRows.map(function(t){return '<div data-vpcr2-trunk-row="${esc(t.id)}" style="display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:3px 5px"><label class="vpcr2-trunk-opt" style="flex:1;border:0;margin:0"><input type="checkbox" data-vpcr2-trunk="${esc(t.id)}"'+(selected.indexOf(String(t.id))>=0?' checked':'')+'><span>'+esc(t.nombre)+'</span><small>ID '+esc(t.id)+'</small></label><span style="display:flex;gap:3px"><button type="button" data-vpcr2-trunk-up title="Subir prioridad">↑</button><button type="button" data-vpcr2-trunk-down title="Bajar prioridad">↓</button></span></div>';}).join('');
       var field=document.createElement('div');field.className='vpcr2-field full';field.innerHTML='<label>Troncales permitidas · orden de prioridad</label><div class="vpcr2-ext-list vpcr2-trunk-priority-list" style="max-height:220px">'+(opts||'<div class="vpcr2-help">No se encontraron troncales.</div>')+'</div><div class="vpcr2-help">La primera es la principal. Si no puede cursar la llamada, Issabel intenta la siguiente. Usá ↑ y ↓ para ordenar. La numeración marcada con 9 se envía completa.</div>';
       if(internals)grid.insertBefore(field,internals);
       var trunkList=field.querySelector('.vpcr2-trunk-priority-list');
@@ -9823,8 +10032,8 @@ async function vpRuteoV6GuardarRango(){
   async function deleteRule(id){var r=state.reglas.find(function(x){return String(x.id)===String(id);});if(!r)return;if(!confirm('¿Eliminar la clase/regla "'+String(r.nombre||'')+'"? Se quitará el bloqueo del dialplan después de recargar Asterisk.'))return;var pass=await getPassword();if(pass===null||pass===undefined||!String(pass))return;
     try{var response=await fetch('/api/monitoreo/ruteo-externo/restricciones-llamadas/eliminar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:state.perfil,password:String(pass),id:id})});var out=await response.json();if(!response.ok||!out.ok)throw new Error((out.mensaje||('HTTP '+response.status))+(out.respaldo?' · Respaldo: '+out.respaldo:''));alert((out.mensaje||'Regla eliminada.')+(out.respaldo?'\nRespaldo: '+out.respaldo:''));await load();}catch(e){alert('No se pudo eliminar la clase: '+(e&&e.message?e.message:String(e)));}
   }
-  var oldRender=window.vpRuteoRender;window.vpRuteoRender=function(){if(isView()){render();return;}if(typeof oldRender==='function')return oldRender.apply(this,arguments);};
-  var oldChange=window.vpRuteoCambiarVista;window.vpRuteoCambiarVista=function(v){if(v==='restricciones'){window.vpRuteoExternoVista='restricciones';markTab();render();load();return;}if(typeof oldChange==='function')return oldChange.apply(this,arguments);};
+  var oldRender=window.vpRuteoRender;window.vpRuteoRender=function(){vpRuteoV5SincronizarBusqueda();if(isView()){render();return;}if(typeof oldRender==='function')return oldRender.apply(this,arguments);};
+  var oldChange=window.vpRuteoCambiarVista;window.vpRuteoCambiarVista=function(v){if(v==='restricciones'){window.vpRuteoExternoVista='restricciones';markTab();window.vpRuteoRender();load();return;}if(typeof oldChange==='function')return oldChange.apply(this,arguments);};
   var p=document.getElementById('profileSelect');if(p)p.addEventListener('change',function(){if(isView())load();});
 })();
 </script>

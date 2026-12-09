@@ -6,7 +6,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Provisionamiento</title>
+    <title>VoIP Provisioner</title>
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#4da6ff">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,10 +39,6 @@
         @media (max-width: 480px) { .main-header { gap: 8px; } .titulo-principal { font-size: 18px; } .vp-menu-back { padding: 7px 9px; font-size: 12px; } }
         .vp-menu-back { display: none; align-items: center; justify-content: center; gap: 6px; background: var(--card-bg); color: var(--blue); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; line-height: 1.25; text-decoration: none; white-space: nowrap; }
         .vp-menu-back:hover { border-color: var(--blue); color: var(--blue); }
-        .titulo-empresa { display:flex; align-items:center; gap:7px; margin-top:3px; color:var(--text-muted); font-size:13px; }
-        .empresa-logo { display:none; max-width:130px; max-height:27px; object-fit:contain; }
-        .header-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-        @media (max-width:620px) { .header-controls { gap:5px; } .titulo-empresa { font-size:11px; } }
         .tema-switch { position: relative; display: inline-block; width: 56px; height: 28px; flex-shrink: 0; cursor: pointer; }
         .tema-switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #4a4a6a; transition: 0.3s; border-radius: 28px; }
@@ -128,7 +124,7 @@
         .btn-progress-text { position: relative; z-index: 1; }
         .btn-disabled-overlay { opacity: 0.7; cursor: not-allowed !important; }
         .mac-invalid { border-color: var(--red) !important; }
-
+    
 .combo-ubi { position:relative; width:100%; }
 .combo-ubi input { width:100%; padding-right:38px; }
 .combo-ubi .combo-arrow { position:absolute; right:5px; top:50%; transform:translateY(-50%); border:0; background:transparent; cursor:pointer; font-size:18px; color:var(--text-muted); padding:6px; }
@@ -374,36 +370,15 @@ h1.vp-page-title,
  .vp-page-title,h1.vp-page-title,.header h1.vp-page-title,.title h1.vp-page-title,.titulo-principal.vp-page-title{font-size:20px!important}
 }
 </style>
-<style id="vp-provisionamiento-branding-compat">
-    /* Los destinos de branding anteriores quedan disponibles para el JS legado, nunca visibles. */
-    #tituloPrincipal, #empresaNombre, #empresaLogo, .main-header .titulo-empresa { display:none !important; }
-    </style>
-<style id="vp-provisionamiento-tema-compat">
-    [data-vp-tema-oculto], #temaToggle, label[for="temaToggle"], .tema-switch { display:none !important; }
-    </style>
 </head>
 <body>
 <div class="container">
     <div class="main-header">
         <div class="titulo-container">
-            <div class="titulo-principal vp-page-title" id="vpProvisionamientoTitulo">Provisionamiento</div>
-            <span id="tituloPrincipal" hidden aria-hidden="true" style="display:none!important"></span>
-            <div class="titulo-empresa">
-                <img id="empresaLogo" class="empresa-logo" style="display:none;" alt="">
-                <span id="empresaNombre">Mi Empresa</span>
-            </div>
+            <div class="titulo-principal vp-page-title" id="tituloPrincipal">VoIP Provisioner</div>
         </div>
-        <div class="header-controls">
-            
-            
-            
-            <label class="tema-switch" title="Cambiar tema" data-vp-tema-oculto="1">
-                <input type="checkbox" id="temaToggle" onchange="alternarTema()" data-vp-tema-oculto="1">
-                <span class="slider"></span>
-            </label>
-            <button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back"
-                    onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button>
-        </div>
+        <button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back"
+                onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button>
     </div>
     <div class="server-row">
         <select id="perfilSelect"><option value="">🖥️ Seleccionar servidor</option></select>
@@ -436,13 +411,12 @@ h1.vp-page-title,
                     </div>
                 </div>
                 <div class="fila campo-ancho">
-                    <input type="number" id="vlan" min="1" max="4094" step="1" inputmode="numeric" autocomplete="off" placeholder="🌐 VLAN del teléfono (opcional, 1-4094)">
-                </div>
-                <div class="fila campo-ancho">
                     <input type="text" id="interno" autocomplete="off" placeholder="🔢 Interno *">
                     <input type="password" id="password" autocomplete="new-password" placeholder="🔐 Contraseña">
                 </div>
-
+                <div class="fila campo-ancho">
+                    <input type="number" id="vlan" min="1" max="4094" step="1" inputmode="numeric" autocomplete="off" placeholder="🌐 VLAN del teléfono (opcional, 1-4094)">
+                </div>
                 <div class="fila-mac-sn campo-ancho">
                     <div class="mac-sn-fields">
                         <input type="text" id="mac" autocomplete="off" placeholder="🔖 MAC (12 hex)" maxlength="12">
@@ -659,8 +633,6 @@ let scanMac=null, scanSn=null;
 
 function aplicarTema(modo, guardar=true) {
     document.documentElement.setAttribute('data-theme', modo);
-    const toggleTema = document.getElementById('temaToggle');
-    if (toggleTema) toggleTema.checked = (modo === 'claro');
     if (guardar) {
         try {
             localStorage.setItem('tema_voip', modo);
@@ -668,11 +640,6 @@ function aplicarTema(modo, guardar=true) {
         } catch(e) {}
     }
 }
-function alternarTema() {
-    const toggle = document.getElementById('temaToggle');
-    aplicarTema(toggle && toggle.checked ? 'claro' : 'oscuro');
-}
-
 function temaInicialAutomatico() {
     let guardado = null;
     try {
@@ -717,20 +684,8 @@ async function cargarConfigEmpresa() {
     try {
         const resp = await fetch('/api/config', {cache:'no-store'});
         configApp = await resp.json();
-        const titulo = document.getElementById('tituloPrincipal');
-        const empresa = document.getElementById('empresaNombre');
-        const logo = document.getElementById('empresaLogo');
-        if (configApp.aplicacion && configApp.aplicacion.titulo && titulo) {
-            titulo.textContent = configApp.aplicacion.titulo;
-        }
-        if (configApp.empresa && configApp.empresa.nombre && empresa) {
-            empresa.textContent = configApp.empresa.nombre;
-        }
-        if (logo && configApp.empresa && configApp.empresa.logo) {
-            logo.src = configApp.empresa.logo;
-            logo.style.display = 'inline-block';
-        }
-        if (configApp.empresa && configApp.empresa.color_primario) {
+        // El título de la pantalla se mantiene como "VoIP Provisioner".
+        if (configApp.empresa?.color_primario) {
             document.documentElement.style.setProperty('--blue', configApp.empresa.color_primario);
         }
     } catch(e) { console.error('Error config:', e); }
@@ -1821,41 +1776,28 @@ async function consultarModeloPorMAC(mac) {
 
 function normalizarMAC12(txt) {
     if (!txt) return null;
-    const texto = String(txt);
-    const lineas = texto.split(/[\r\n]+/);
-
-    // Primero confiar en el campo explícitamente rotulado como MAC.
-    // Nunca extraer 12 caracteres hexadecimales desde una serie alfanumérica.
-    for (let i = 0; i < lineas.length; i++) {
-        const rotulada = lineas[i].match(/\bmac(?:\s*(?:address|addr))?\b\s*[:#=]?\s*((?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|[0-9a-f]{12})/i);
-        if (rotulada && rotulada[1]) {
-            const valor = rotulada[1].replace(/[^0-9a-f]/gi, '').toLowerCase();
-            if (valor.length === 12) return valor;
-        }
+    const s = String(txt).trim().toLowerCase();
+    const pref = s.match(/mac[^0-9a-f]*([0-9a-f]{12})(?![0-9a-f])/);
+    if (pref && pref[1]) return pref[1];
+    const sep = s.match(/([0-9a-f]{2}(?::[0-9a-f]{2}){5})|([0-9a-f]{2}(?:-[0-9a-f]{2}){5})|([0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4})/);
+    if (sep) {
+        const mac = sep[0].replace(/[^0-9a-f]/g, '');
+        if (mac.length === 12) return mac;
     }
-
-    // Los códigos de barras pueden devolver solo la MAC, sin la etiqueta.
-    // En ese caso aceptar el valor completo, nunca una coincidencia parcial.
-    const valorCompleto = texto.trim();
-    const exacta = valorCompleto.match(/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?:[0-9a-f]{4}\.){2}[0-9a-f]{4})$/i);
-    if (exacta) {
-        const valor = valorCompleto.replace(/[^0-9a-f]/gi, '').toLowerCase();
-        if (valor.length === 12) return valor;
+    const seqs = s.match(/[0-9a-f]+/g) || [];
+    for (let i = 0; i < seqs.length; i++) {
+        if (seqs[i].length === 12) return seqs[i];
     }
     return null;
 }
 
 function extraerSN(txt) {
     if (!txt) return '';
-    const lineas = String(txt).split(/[\r\n]+/);
-    const patron = /(?:\bs\s*\/\s*n\b|\bserial(?:\s*(?:number|no\.?))?\b|\bserie\b|\bservice\s*tag\b)\s*[:#=]?\s*([a-z0-9][a-z0-9._-]{2,39})/i;
-    for (let i = 0; i < lineas.length; i++) {
-        const m = lineas[i].match(patron);
-        if (m && m[1]) return m[1].replace(/[.,;:]+$/, '').toUpperCase();
-    }
+    const s = String(txt).trim();
+    const m = s.match(/(?:s\/?n|serial|serie|service\s*tag)[\s:#=]*([A-Za-z0-9\-_.]+)/i);
+    if (m && m[1]) return m[1].toUpperCase();
     return '';
 }
-
 
 window.cargarCamarasModal = async function() {
     // Solo LISTA cámaras. Ya NO abre/cierra la cámara (eso causaba NotReadableError en Android).
@@ -2171,87 +2113,51 @@ function recrearDivLector() {
     container.appendChild(nuevo);
 }
 
-function onVoipScan(text, origen) {
-    const ahora = Date.now();
-    const throttle = origen === 'ocr' ? 1100 : (window._nativeScanner ? 1500 : 3000);
-    const firma = String(origen || 'barcode') + ':' + String(text || '').trim();
-    if (firma === voipScanLast.txt && ahora - voipScanLast.ts < throttle) return;
-    voipScanLast = {txt: firma, ts: ahora};
-
+function onVoipScan(text) {
+    const now = Date.now();
+    // Con BarcodeDetector nativo, throttle más agresivo (ya es muy rápido)
+    const throttle = window._nativeScanner ? 1500 : 3000;
+    if (text === voipScanLast.txt && now - voipScanLast.ts < throttle) return;
+    voipScanLast = {txt: text, ts: now};
     const mac = normalizarMAC12(text);
-    let sn = extraerSN(text);
+    const sn = extraerSN(text);
+    let detecto = false;
     const macInput = document.getElementById('mac');
     const snInput = document.getElementById('numeroSerie');
-    let detecto = false;
-
     if (mac && validarMAC(mac) && scanMac !== mac) {
         scanMac = mac;
-        if (macInput) {
-            macInput.value = mac.toUpperCase();
-            macInput.dispatchEvent(new Event('input', {bubbles:true}));
-        }
+        if (macInput) { macInput.value = mac; macInput.dispatchEvent(new Event('input', {bubbles:true})); }
         consultarModeloPorMAC(mac);
         detecto = true;
     }
-
-    // Los lectores de barras pueden devolver solo el contenido, sin el rótulo S/N.
-    // Aceptarlo como serie únicamente si es un valor alfanumérico independiente.
-    // El OCR, en cambio, exige que la serie esté asociada a S/N/Serial.
-    if (!sn && !mac && origen !== 'ocr') {
-        const crudo = String(text || '').trim().replace(/[\r\n]+/g, '').toUpperCase();
-        if (/^[A-Z0-9][A-Z0-9._-]{3,39}$/.test(crudo) && /[A-Z]/.test(crudo)) {
-            sn = crudo;
+    if (sn && scanSn !== sn) {
+        const clean = sn.replace(/[^0-9A-F]/g, '');
+        if (clean.length !== 12 && sn.length >= 3) {
+            scanSn = sn;
+            if (snInput) snInput.value = sn;
+            detecto = true;
+        }
+    } else if (!mac && !sn) {
+        const limpio = String(text || '').trim();
+        if (limpio.length >= 4 && limpio.length !== 12 && scanSn !== limpio.toUpperCase()) {
+            scanSn = limpio.toUpperCase();
+            if (snInput) snInput.value = scanSn;
+            detecto = true;
         }
     }
-
-    if (sn && snInput && sn !== scanMac && scanSn !== sn) {
-        scanSn = sn;
-        snInput.value = sn;
-        detecto = true;
-    }
-
     if (detecto) {
-        try {
-            const a = new (window.AudioContext || window.webkitAudioContext)();
-            const o = a.createOscillator();
-            const g = a.createGain();
-            o.connect(g); g.connect(a.destination);
-            o.frequency.value = 880; g.gain.value = 0.3;
-            o.start();
-            g.gain.exponentialRampToValueAtTime(0.00001, a.currentTime + 0.3);
-            o.stop(a.currentTime + 0.3);
-        } catch(e) {}
-        if (navigator.vibrate) navigator.vibrate(100);
-
-        // Al completar ambos campos, validar la MAC y cerrar el lector automáticamente.
-        // El formulario queda cargado para continuar con el aprovisionamiento.
-        const macCompleta = macInput && macInput.value &&
-            validarMAC(macInput.value) &&
-            macInput.value.replace(/[^0-9a-f]/gi, '').toLowerCase() === scanMac;
-        const serieCompleta = snInput && snInput.value.trim() &&
-            snInput.value.trim().toUpperCase() === scanSn;
-
-        if (scanMac && scanSn && macCompleta && serieCompleta) {
-            setScanMsg('✅ MAC: ' + scanMac.toUpperCase() + ' | S/N: ' + scanSn + ' — Datos reconocidos', '#27ae60');
-            setTimeout(function() {
-                if (window.cerrarScannerMAC) window.cerrarScannerMAC();
-            }, 900);
+        try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = 0.3; o.start(); g.gain.exponentialRampToValueAtTime(0.00001, a.currentTime + 0.3); o.stop(a.currentTime + 0.3); } catch(e){}
+        if (navigator.vibrate) navigator.vibrate(150);
+        if (scanMac && scanSn) {
+            setScanMsg('✅ MAC: ' + scanMac + ' | S/N: ' + scanSn + ' — Cerrando...', '#27ae60');
+            setTimeout(cerrarScannerMAC, 1000);
         } else if (scanMac && !scanSn) {
-            setScanMsg('✅ MAC: ' + scanMac.toUpperCase() + ' — Buscando el S/N...', '#f39c12');
+            setScanMsg('✅ MAC: ' + scanMac + ' — Ahora escaneá el S/N', '#f39c12');
         } else if (!scanMac && scanSn) {
-            setScanMsg('✅ S/N: ' + scanSn + ' — Buscando la MAC...', '#f39c12');
+            setScanMsg('✅ S/N: ' + scanSn + ' — Ahora escaneá la MAC', '#f39c12');
         }
     }
 }
-
-// Recibe texto reconocido por el OCR nativo de Android (modelo incluido en el APK).
-window.onVoipOcrResult = function(text) {
-    if (!text) return;
-    const modal = document.getElementById('voipScanModal');
-    if (!modal || modal.style.display === 'none') return;
-    onVoipScan(text, 'ocr');
-};
-
 
 async function iniciarScannerMAC(deviceId, forzado) {
     if (voipIniciando) return;
@@ -2387,8 +2293,6 @@ async function iniciarScannerMAC(deviceId, forzado) {
 
         // Decodificador: BarcodeDetector nativo o, si no existe, Html5Qrcode.scanFile sobre frames
         let detector = null, h5 = null, canvas = null;
-        const ocrCanvas = document.createElement('canvas');
-        let ultimoEnvioOcr = 0;
         if ('BarcodeDetector' in window) {
             try { detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'itf'] }); }
             catch (e) { try { detector = new BarcodeDetector(); } catch (e2) {} }
@@ -2402,15 +2306,11 @@ async function iniciarScannerMAC(deviceId, forzado) {
             } catch (e) { h5 = null; }
         }
 
-        const tieneOCRAndroid = !!(window.VoipProvisionerAndroid &&
-            typeof window.VoipProvisionerAndroid.reconocerTextoEtiqueta === 'function');
-        if (!detector && !h5 && !tieneOCRAndroid) {
-            setScanMsg('📷 Cámara activa, pero no hay lector de códigos ni OCR disponible.', '#f39c12');
+        if (!detector && !h5) {
+            setScanMsg('📷 Cámara activa, pero este navegador no tiene lector de códigos. Cargá la MAC a mano.', '#f39c12');
         } else {
             const resolucionCamara = video.videoWidth && video.videoHeight ? video.videoWidth + '×' + video.videoHeight : 'resolución automática';
-            setScanMsg(tieneOCRAndroid
-                ? '📷 Cámara activa — lector de códigos + OCR local Android'
-                : '📷 Cámara activa (' + resolucionCamara + ') — enfocá el código en el centro', '#27ae60');
+            setScanMsg('📷 Cámara activa (' + resolucionCamara + ') — enfocá el código en el centro', '#27ae60');
             const loop = async function() {
                 if (!activo) return;
                 if (video.readyState >= 2 && video.videoWidth > 0) {
@@ -2426,7 +2326,7 @@ async function iniciarScannerMAC(deviceId, forzado) {
                             }
                             const res = await detector.detect(src);
                             res.forEach(function(r) { if (r.rawValue) onVoipScan(r.rawValue); });
-                        } else if (h5) {
+                        } else {
                             // Mantener el stream en alta resolución para ver/enfocar mejor,
                             // pero limitar el frame que procesa el decodificador para no demorar.
                             const escalaScan = Math.min(1, 2048 / Math.max(video.videoWidth, video.videoHeight));
@@ -2442,30 +2342,7 @@ async function iniciarScannerMAC(deviceId, forzado) {
                                 if (txt) onVoipScan(txt);
                             }
                         }
-
-                    } catch (e) { /* el decodificador de barras no encontró un código en este fotograma */ }
-                    try {
-                            // OCR local Android: procesa una imagen reducida cada ~1,4 s.
-                            // El puente nativo descarta llamadas mientras procesa un frame anterior.
-                            const puenteAndroid = window.VoipProvisionerAndroid;
-                            const ahoraOcr = Date.now();
-                            if (puenteAndroid &&
-                                    typeof puenteAndroid.reconocerTextoEtiqueta === 'function' &&
-                                    ahoraOcr - ultimoEnvioOcr >= 1400) {
-                                ultimoEnvioOcr = ahoraOcr;
-                                const escalaOcr = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-                                ocrCanvas.width = Math.max(1, Math.round(video.videoWidth * escalaOcr));
-                                ocrCanvas.height = Math.max(1, Math.round(video.videoHeight * escalaOcr));
-                                const contextoOcr = ocrCanvas.getContext('2d');
-                                contextoOcr.imageSmoothingEnabled = true;
-                                contextoOcr.imageSmoothingQuality = 'high';
-                                contextoOcr.drawImage(video, 0, 0, ocrCanvas.width, ocrCanvas.height);
-                                const jpegOcr = ocrCanvas.toDataURL('image/jpeg', 0.72);
-                                puenteAndroid.reconocerTextoEtiqueta(jpegOcr.substring(jpegOcr.indexOf(',') + 1));
-                            }
-                    } catch (errorOcr) {
-                        console.warn('OCR de etiqueta:', errorOcr);
-                    }
+                    } catch (e) { /* sin código en este frame */ }
                 }
                 if (activo) setTimeout(loop, detector ? 250 : 600);
             };
@@ -3217,7 +3094,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) carg
 // Observar cambios en tabla para agregar botones CFG
 const tbodyObs = document.getElementById('tbody');
 if (tbodyObs && window.MutationObserver) {
-
+    
 }
 
 

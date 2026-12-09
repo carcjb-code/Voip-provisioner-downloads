@@ -491,7 +491,6 @@ async function reconnect() {
     term.clear();
     document.getElementById('loginOverlay').classList.remove('hidden');
     document.getElementById('perfilSelect').value = '';
-    document.getElementById('sshUsername').value = '';
     document.getElementById('sshPassword').value = '';
     document.getElementById('profileInfo').textContent = '';
     document.getElementById('loginError').textContent = '';
@@ -512,9 +511,6 @@ window.addEventListener('beforeunload', () => {
 });
 
 initTerminal();
-document.getElementById('sshUsername').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') document.getElementById('sshPassword').focus();
-});
 document.getElementById('sshPassword').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') connectTerminal();
 });

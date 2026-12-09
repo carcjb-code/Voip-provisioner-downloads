@@ -32,16 +32,26 @@ html[data-theme="oscuro"] .theme-thumb{left:31px;color:#2a364a}
 html[data-theme="oscuro"] .exit-holder{background:#2b3749}
 .power-symbol{width:48px;height:48px;overflow:visible}
 .power-symbol path{fill:none;stroke:#707e92;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.help-overlay{position:fixed!important;inset:0!important;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:rgba(8,15,27,.62);overscroll-behavior:contain}
+.help-overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;overflow:hidden;background:rgba(8,15,27,.62);overscroll-behavior:contain}
 .help-overlay.open{display:flex!important}
-.help-dialog{width:min(720px,96vw);max-height:calc(100vh - 36px);margin:auto;position:relative;flex:0 1 720px;overflow:auto;background:var(--card);color:var(--title);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.3);padding:22px 24px}
-.help-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:6px}
+.help-dialog{display:flex;flex-direction:column;width:100%;max-width:720px;max-height:100%;min-height:0;min-width:0;overflow:hidden;background:var(--card);color:var(--title);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.3);padding:0}
+.help-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.help-section{flex:1 1 auto;min-height:0;overflow:auto;padding:0 16px 16px;overflow-wrap:break-word}
 .help-head h2{margin:0;font-size:20px}
 .help-close{border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--title);padding:7px 12px;cursor:pointer;font-size:13px}
 .help-section h3{margin:15px 0 4px;color:#217edc;font-size:14px;line-height:1.35}
 .help-section p{margin:0;color:var(--title);font-size:13px;line-height:1.55}
 @media(max-width:560px){.page{padding:22px 18px 24px}.title{font-size:24px}.grid{gap:14px}.card{height:180px}}
 @media(max-width:360px){.page{padding-left:12px;padding-right:12px}.card{padding-left:6px;padding-right:6px}}
+/* VP_DASHBOARD_FONDO_V1 */
+body{background:radial-gradient(ellipse at 48% -10%,#a7d5ff 0%,rgba(180,221,255,.65) 23%,transparent 61%),linear-gradient(138deg,#d6ebff 0%,#edf6ff 51%,#fff 100%)}
+html[data-theme="oscuro"] body, .vp-dashboard-sin-tema body{background:radial-gradient(ellipse at 48% -10%,#2579bd 0%,rgba(29,101,143,.62) 23%,transparent 62%),linear-gradient(139deg,#104959 0%,#102b46 48%,#0a1529 100%)}
+html[data-theme="oscuro"]{--muted:#b8cfe2}
+html[data-theme="oscuro"] .art,html[data-theme="oscuro"] .glyph.icon-image img{border-radius:26%;overflow:hidden}
+html[data-theme="oscuro"] .theme-thumb{background:#253955;color:#eaf4ff}
+.vp-web-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:14px;padding:9px 14px;border:1px solid var(--line,#c6d6e7);border-radius:12px;background:var(--card,var(--panel,#192436));color:var(--title,var(--text,#eff3f9));text-decoration:none;font-size:14px;font-weight:700}
+.vp-web-link:hover{text-decoration:underline}.vp-web-link:focus-visible{outline:2px solid #478ae2;outline-offset:3px}
+.vp-web-link svg{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -70,6 +80,7 @@ html[data-theme="oscuro"] .exit-holder{background:#2b3749}
       <span class="card-label">Salir</span><span class="card-detail">Cerrar la aplicación</span>
     </a>
   </section>
+  <a class="vp-web-link" href="https://ip.voip-provisioner.workers.dev/" aria-label="Página web oficial de VoIP Provisioner"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Página web</span></a>
 </main>
 <div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <section class="help-dialog">
@@ -113,8 +124,19 @@ html[data-theme="oscuro"] .exit-holder{background:#2b3749}
     link.addEventListener('click',function(event){event.preventDefault();var mode=document.documentElement.getAttribute('data-theme')||'claro';window.location.href=this.getAttribute('data-route')+'?vp_theme='+encodeURIComponent(mode);});
   });
   var overlay=document.getElementById('helpOverlay');
-  function openHelp(){window.scrollTo(0,0);document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';overlay.classList.add('open');}
-  function closeHelp(){overlay.classList.remove('open');document.documentElement.style.overflow='';document.body.style.overflow='';}
+  var trigger=document.getElementById('helpOpen');
+  var close=document.getElementById('helpClose');
+  function openHelp(){
+    document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
+    overlay.classList.add('open');
+    overlay.querySelector('.help-section').scrollTop=0;
+    close.focus();
+  }
+  function closeHelp(){
+    if(!overlay.classList.contains('open'))return;
+    overlay.classList.remove('open');document.documentElement.style.overflow='';document.body.style.overflow='';
+    trigger.focus();
+  }
   document.getElementById('helpOpen').addEventListener('click',openHelp);
   document.getElementById('helpClose').addEventListener('click',closeHelp);
   overlay.addEventListener('click',function(event){if(event.target===overlay)closeHelp();});
