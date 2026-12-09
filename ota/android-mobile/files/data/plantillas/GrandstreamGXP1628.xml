@@ -10,14 +10,12 @@
 <P3>{nombre_mostrar}</P3>
 <P47>{servidor_sip}</P47>
 <P48>{servidor_sip}</P48>
-<P51>{vlan}</P51>
 <P31>1</P31>
 <P32>60</P32>
 <P40>5060</P40>
 
-<!-- NTP: host del perfil Issabel configurado en VoIP Provisioner -->
-<P30>{servidor_sip}</P30>
-<P143>0</P143>
+<!-- DHCP 42 aporta el NTP de la red cuando esta configurado. -->
+<P143>1</P143>
 
 <!-- Zona horaria Argentina (UTC-3), sin que DHCP Option 2 la pise -->
 <P64>ART3</P64>
