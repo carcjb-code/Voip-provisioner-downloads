@@ -16571,7 +16571,7 @@ def safe_rules(rules):
         prefs = r.get('prefijos') or []
         tids = r.get('troncales_ids') or []
         mode = str(r.get('modo') or 'bloquear_prefijos')
-        if mode not in ('bloquear_prefijos', 'permitir_troncales', 'clase_servicio'):
+        if mode not in ('bloquear_prefijos', 'permitir_troncales', 'clase_servicio', 'clase_servicio_excepto'):
             raise RuntimeError('El modo de una restricción no es válido.')
         if not exts or len(exts) > 1000:
             raise RuntimeError('Cada regla requiere internos válidos.')
@@ -16579,8 +16579,10 @@ def safe_rules(rules):
             raise RuntimeError('Cada bloqueo requiere entre 1 y 30 prefijos.')
         if mode == 'permitir_troncales' and (not tids or len(tids) > 100 or prefs):
             raise RuntimeError('Cada permiso de troncales requiere una lista válida de troncales y no admite prefijos.')
-        if mode == 'clase_servicio' and (not tids or len(tids) > 100 or len(prefs) > 30):
+        if mode in ('clase_servicio', 'clase_servicio_excepto') and (not tids or len(tids) > 100 or len(prefs) > 30):
             raise RuntimeError('Cada clase de servicio requiere troncales y admite como máximo 30 prefijos de destino; vacío significa todos los destinos que comienzan con 9.')
+        if mode == 'clase_servicio_excepto' and (not isinstance(prefs, list) or not prefs or not all(re.fullmatch(r'[0-9]{1,20}', str(x)) for x in prefs)):
+            raise RuntimeError('El modo Todo excepto requiere entre 1 y 30 prefijos numéricos bloqueados.')
         for x in exts:
             if not re.match(r'^\d{1,20}$', str(x)):
                 raise RuntimeError('Un interno de la restricción no pasó la validación.')
@@ -16596,7 +16598,7 @@ def safe_rules(rules):
             raise RuntimeError('Una restricción por troncal requiere exactamente una troncal.')
         if r.get('alcance') == 'ruta' and not tids:
             raise RuntimeError('Una restricción por ruta no tiene troncales asociadas.')
-        if mode == 'clase_servicio' and r.get('activo', True):
+        if mode in ('clase_servicio', 'clase_servicio_excepto') and r.get('activo', True):
             for value in exts:
                 ext = str(value)
                 if ext in service_owner and service_owner[ext] != rid:
@@ -16611,7 +16613,7 @@ def render_block(rules, include_context=True):
         return ''
     encoded = base64.b64encode(json.dumps(rules, ensure_ascii=True, separators=(',', ':')).encode('utf-8')).decode('ascii')
     hook_rules = [r for r in rules
-                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
+                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') not in ('clase_servicio', 'clase_servicio_excepto')]
     lines = [BEGIN]
     for offset in range(0, len(encoded), 120):
         lines.append(DATA_PREFIX + encoded[offset:offset + 120])
@@ -16633,7 +16635,7 @@ def render_block(rules, include_context=True):
         if not r.get('activo', True):
             continue
         mode = str(r.get('modo') or 'bloquear_prefijos')
-        if mode == 'clase_servicio':
+        if mode in ('clase_servicio', 'clase_servicio_excepto'):
             # Las clases se interceptan antes de las rutas en outbound-allroutes-custom.
             continue
         label = 'vpcr_%03d' % ix
@@ -16670,7 +16672,7 @@ def render_cos_route_block(rules):
     entries = []
     assigned = {}
     for rule in rules:
-        if not rule.get('activo', True) or str(rule.get('modo') or '') != 'clase_servicio':
+        if not rule.get('activo', True) or str(rule.get('modo') or '') not in ('clase_servicio', 'clase_servicio_excepto'):
             continue
         tids = []
         for value in (rule.get('troncales_ids') or []):
@@ -16689,11 +16691,11 @@ def render_cos_route_block(rules):
             if ext in assigned:
                 raise RuntimeError('El interno ' + ext + ' está asignado a más de una clase de servicio.')
             assigned[ext] = True
-            entries.append((ext, tids, prefs))
+            entries.append((ext, tids, prefs, rule.get('modo') == 'clase_servicio_excepto'))
     if not entries:
         return ''
     lines = [COS_ROUTE_BEGIN + ' (ruteo por interno; conserva el 9)', '[outbound-allroutes-custom]']
-    for ext, tids, prefs in entries:
+    for ext, tids, prefs, block_list in entries:
         label = 'vp_cos_' + ext
         allowed = label + '_allowed'
         lines.append('exten => _9./' + ext + ',1,NoOp(VP_COS_ROUTE_EXT_' + ext + ' - VoIP Provisioner COS conserva 9)')
@@ -16703,7 +16705,17 @@ def render_cos_route_block(rules):
         lines.append(' same => n,Set(MOHCLASS=${IF($["${MOHCLASS}"=""]?default:${MOHCLASS})})')
         lines.append(' same => n,Set(_NODEST=)')
         lines.append(' same => n,Gosub(sub-record-check,s,1(out,${EXTEN},))')
-        if prefs:
+        if block_list:
+            blocked = label + '_blocked'
+            for pref in prefs:
+                # La x fuerza comparación de texto, incluso con ceros iniciales.
+                lines.append(' same => n,GotoIf($["x${EXTEN:1:%d}" = "x%s"]?%s)' % (len(pref), pref, blocked))
+            lines.append(' same => n,Goto(' + allowed + ')')
+            lines.append(' same => n(' + blocked + '),NoOp(VoIP Provisioner COS: prefijo bloqueado para interno ' + ext + ')')
+            lines.append(' same => n,Playback(ss-noservice)')
+            lines.append(' same => n,Hangup(21)')
+            lines.append(' same => n(' + allowed + '),NoOp(VoIP Provisioner COS: destino no bloqueado; número original ${EXTEN})')
+        elif prefs:
             for pref in prefs:
                 lines.append(' same => n,GotoIf($["${EXTEN:1:%d}" = "%s"]?%s)' % (len(pref), pref, allowed))
             lines.append(' same => n,NoOp(VoIP Provisioner COS: destino no autorizado para interno ' + ext + ')')
@@ -16731,7 +16743,7 @@ def render_cos_route_block(rules):
 def validate_cos_route_conflicts(content, rules):
     targets = set()
     for rule in rules:
-        if not rule.get('activo', True) or str(rule.get('modo') or '') != 'clase_servicio':
+        if not rule.get('activo', True) or str(rule.get('modo') or '') not in ('clase_servicio', 'clase_servicio_excepto'):
             continue
         for value in (rule.get('internos') or []):
             targets.add(str(value))
@@ -16913,7 +16925,7 @@ def main():
     file_hook = bool(re.search(r'^\s*\[macro-dialout-trunk-predial-hook\]', base, re.I | re.M))
     hook_integrable = bool(file_hook and hook_context_supported(base))
     old_hook_rules = [r for r in old_rules
-                      if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
+                      if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') not in ('clase_servicio', 'clase_servicio_excepto')]
     if mode == 'probe':
         loaded_hook = False
         if old_hook_rules and not file_hook and not managed_hook:
@@ -16930,9 +16942,9 @@ def main():
         raise RuntimeError('Modo remoto no permitido.')
     rules = safe_rules(P.get('reglas') or [])
     hook_rules = [r for r in rules
-                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') != 'clase_servicio']
+                  if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') not in ('clase_servicio', 'clase_servicio_excepto')]
     class_rules = [r for r in rules
-                   if r.get('activo', True) and str(r.get('modo') or '') == 'clase_servicio']
+                   if r.get('activo', True) and str(r.get('modo') or '') in ('clase_servicio', 'clase_servicio_excepto')]
     if class_rules:
         route_ready, route_message = outbound_custom_context_state()
         if not route_ready:
@@ -17092,7 +17104,10 @@ def api_vp_call_restrictions_save_v2():
         nombre = str(data.get('nombre') or '').strip()
         if not nombre or len(nombre) > 100 or any(ord(c) < 32 for c in nombre):
             raise ValueError('Ingresá un nombre de regla de hasta 100 caracteres.')
-        service_class = str(data.get('modo') or '').strip().lower() == 'clase_servicio'
+        rule_mode = str(data.get('modo') or 'bloquear_prefijos').strip().lower()
+        if rule_mode not in ('bloquear_prefijos', 'clase_servicio', 'clase_servicio_excepto'):
+            raise ValueError('Elegí un modo de clase de servicio válido.')
+        service_class = rule_mode in ('clase_servicio', 'clase_servicio_excepto')
         raw_prefixes = data.get('prefijos_permitidos', []) if service_class else data.get('prefijos', [])
         if isinstance(raw_prefixes, str):
             raw_prefixes = re.split(r'[\s,;]+', raw_prefixes.strip())
@@ -17107,6 +17122,8 @@ def api_vp_call_restrictions_save_v2():
                 raise ValueError('Cada prefijo debe contener sólo dígitos (1–20). Ejemplos: 15, 00, 011.')
             if value not in prefixes:
                 prefixes.append(value)
+        if rule_mode == 'clase_servicio_excepto' and not prefixes:
+            raise ValueError('Ingresá al menos un prefijo a bloquear.')
         if (not prefixes and not service_class) or len(prefixes) > 30:
             raise ValueError('Definí prefijos para el bloqueo o hasta 30 prefijos permitidos para la clase de servicio.')
         raw_exts = data.get('internos', [])
@@ -17190,6 +17207,13 @@ def api_vp_call_restrictions_save_v2():
         else:
             rule_id = uuid.uuid4().hex
         was_edit = found is not None
+        # Un cliente viejo puede mostrar los prefijos de exclusión como si fueran de otro modo.
+        if data.get('edita_politica_prefijos') is not True and any(
+                old.get('modo') == 'clase_servicio_excepto' and (
+                    str(old.get('id') or '') == rule_id or
+                    (service_class and set(map(str, old.get('internos') or [])).intersection(extensions)))
+                for old in rules):
+            raise ValueError('Actualizá VoIP Provisioner para editar esta clase de servicio.')
         if service_class:
             # Una extensión sólo debe pertenecer a una clase combinada. Al asignarla,
             # quitarla de clases previas y de permisos de troncal individuales.
@@ -17198,7 +17222,7 @@ def api_vp_call_restrictions_save_v2():
                 old_mode = str(old_rule.get('modo') or 'bloquear_prefijos')
                 if str(old_rule.get('id') or '') == rule_id:
                     continue
-                if old_mode not in ('clase_servicio', 'permitir_troncales'):
+                if old_mode not in ('clase_servicio', 'clase_servicio_excepto', 'permitir_troncales'):
                     filtered_rules.append(old_rule)
                     continue
                 remaining = [str(x) for x in (old_rule.get('internos') or []) if str(x) not in extensions]
@@ -17208,7 +17232,7 @@ def api_vp_call_restrictions_save_v2():
                     filtered_rules.append(copy_rule)
             rules = filtered_rules
             found = None
-        rule = {'id': rule_id, 'modo': ('clase_servicio' if service_class else 'bloquear_prefijos'),
+        rule = {'id': rule_id, 'modo': rule_mode,
                 'nombre': nombre, 'prefijos': prefixes,
                 'internos': sorted(extensions, key=lambda x: (len(x), x)),
                 'alcance': alcance, 'destino_id': target_id, 'destino_nombre': target_name,
@@ -17276,6 +17300,9 @@ def _vp_permisos_clase_version(rule):
 def _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data):
     clases, _ = _vp_permisos_reglas_por_interno(rules)
     explicit = 'prefijos_permitidos' in data
+    requested_mode = data.get('modo_clase')
+    if 'modo_clase' in data and (not explicit or requested_mode not in ('clase_servicio', 'clase_servicio_excepto')):
+        raise ValueError('Elegí un modo de clase de servicio válido.')
     prefixes = []
     if explicit:
         raw = data['prefijos_permitidos']
@@ -17298,16 +17325,21 @@ def _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data):
         old = candidates[0] if candidates else {}
         if explicit and data.get('clase_version') != _vp_permisos_clase_version(old):
             raise ValueError('La clase cambió desde que la abriste. Cerrá y volvé a abrir la ruedita para actualizarla.')
+        if explicit and requested_mode is None and old.get('modo') == 'clase_servicio_excepto':
+            raise ValueError('Actualizá VoIP Provisioner para editar esta clase de servicio.')
+        mode = requested_mode or ('clase_servicio_excepto' if old.get('modo') == 'clase_servicio_excepto' else 'clase_servicio')
         allowed = prefixes if explicit else list(old.get('prefijos') or [])
+        if trunk_ids and mode == 'clase_servicio_excepto' and not allowed:
+            raise ValueError('Ingresá al menos un prefijo a bloquear.')
         if not trunk_ids and allowed:
-            raise ValueError('La clase tiene destinos permitidos. Para quitarla, borrá esos prefijos de forma explícita en el editor de Clase de servicio.')
+            raise ValueError('La clase tiene prefijos configurados. Para quitarla, borrá esos prefijos de forma explícita en el editor de Clase de servicio.')
         if not trunk_ids:
             continue
         rule = dict(old)
         if not old or len(old.get('internos') or []) != 1:
             rule['id'] = uuid.uuid4().hex
         rule.update({
-            'modo': 'clase_servicio', 'nombre': old.get('nombre') or 'Ruteo por troncal - ' + ext,
+            'modo': mode, 'nombre': old.get('nombre') or 'Ruteo por troncal - ' + ext,
             'prefijos': list(allowed), 'internos': [ext], 'alcance': 'todas', 'destino_id': '',
             'destino_nombre': 'Troncales permitidas', 'troncales_ids': list(trunk_ids),
             'activo': data['activo'] if explicit else old.get('activo', True),
@@ -17352,6 +17384,7 @@ def api_vp_internos_permisos_troncales_v1():
             assignments[ext] = ids
             details[ext] = {
                 'nombre': rule.get('nombre') or '',
+                'modo': rule.get('modo') or 'clase_servicio',
                 'prefijos': list(rule.get('prefijos') or []),
                 'activo': rule.get('activo', True),
                 'multiple': len(choices) > 1,
