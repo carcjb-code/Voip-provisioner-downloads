@@ -13,8 +13,7 @@
 
 <style id="modal-password-perfil-tpl">
 #tplPass { display:none !important; }
-#perfPassAdmin { display:block !important; visibility:visible !important; opacity:1 !important; }
-#perfPasswordAdmin { display:block !important; }
+
 </style>
 
 
@@ -230,9 +229,9 @@ h1.vp-page-title,
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
-<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Contraseña SSH</label><input type="password" id="perfPasswordAdmin" placeholder="Dejar en blanco para mantener la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="form-group"><label>🔐 Contraseña Admin (requerida para guardar)</label><input type="password" id="perfPassAdmin"></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-secondary" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
+<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-secondary" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
 <div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-primary" onclick="clearTpl()">🗑️ Limpiar</button></div>
-<div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><div class="form-group"><label>🔐 Contraseña Admin</label><input type="password" id="ubicPass"></div><button class="btn btn-primary" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
+<div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><button class="btn btn-primary" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
 <div id="sistemas" class="panel"><div class="subtabs"><button class="subtab" onclick="showSub('sistemas','terminal')">💻 Terminal</button></div>
 
 <div id="terminal" class="subpanel">
@@ -543,8 +542,16 @@ Seleccione un servidor y abra el explorador.
     
 </div>
 
-<div id="seguridad" class="panel"><h2>🔐 Cambiar Contraseña</h2><div class="form-group"><label>Contraseña Actual</label><input type="password" id="secActual"></div><div class="form-group"><label>Nueva Contraseña</label><input type="password" id="secNueva"></div><div class="form-group"><label>Confirmar</label><input type="password" id="secConf"></div><button class="btn btn-danger" onclick="changePass()">🔐 Cambiar</button></div></div>
-<div id="modalBackdrop" class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage"><h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p><div id="modalPasswordWrap"><label for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" placeholder="Contraseña de administración"></div><div id="modalError" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600;"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div></div></div>
+<div id="seguridad" class="panel"><h2>🔐 Cambiar contraseña</h2><button type="button" class="btn btn-danger" onclick="changePass()">🔐 Cambiar contraseña</button></div>
+<div id="modalBackdrop" class="modal-backdrop" tabindex="-1">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" style="max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain">
+        <h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p>
+        <div id="modalPasswordWrap" class="form-group"><label id="modalPasswordLabel" for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div id="modalExtras"></div>
+        <div id="modalError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600"></div>
+        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-secondary" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
+    </div>
+</div>
 <script>
 const $=id=>document.getElementById(id);function showAlert(m,ok){const a=$('alertBox');a.textContent=m;a.className='alert '+(ok?'alert-ok':'alert-err');a.style.display='block';setTimeout(()=>a.style.display='none',4000)}
 function showMain(id){document.querySelectorAll('.tabs>.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='servidores')loadPerfilesAdmin();}
@@ -628,8 +635,8 @@ async function loadTermPerfiles() {
     }
 }
 
-async function editPerfilAdmin(n){if(perfilGuardadoOcupado)return;try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json(),p=d.find(x=>x.nombre===n);if(!p || perfilGuardadoOcupado)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value=p.nombre;$('perfNombreAdmin').value=p.nombre;$('perfHostAdmin').value=p.host;$('perfPuertoAdmin').value=p.puerto||22;$('perfUsuarioAdmin').value=p.usuario||'root';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value=p.ruta_remota||'/tftpboot';$('perfDialplanAdmin').value=Array.isArray(p.dialplan)?p.dialplan.join('\n'):'';$('tituloFormPerfil').textContent='✏️ Editar Servidor SSH: '+p.nombre}catch(e){showAlert('Error: '+e.message,false)}}
-function clearPerfilAdmin(forzar){if(perfilGuardadoOcupado && !forzar)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value='';$('perfNombreAdmin').value='';$('perfHostAdmin').value='';$('perfPuertoAdmin').value='22';$('perfUsuarioAdmin').value='';$('perfPasswordAdmin').value='';$('perfRutaAdmin').value='/tftpboot';$('perfDialplanAdmin').value='';$('perfPassAdmin').value='';$('tituloFormPerfil').textContent='➕ Agregar / Editar Servidor SSH'}
+async function editPerfilAdmin(n){if(perfilGuardadoOcupado)return;try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json(),p=d.find(x=>x.nombre===n);if(!p || perfilGuardadoOcupado)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value=p.nombre;$('perfNombreAdmin').value=p.nombre;$('perfHostAdmin').value=p.host;$('perfPuertoAdmin').value=p.puerto||22;$('perfUsuarioAdmin').value=p.usuario||'root';$('perfRutaAdmin').value=p.ruta_remota||'/tftpboot';$('perfDialplanAdmin').value=Array.isArray(p.dialplan)?p.dialplan.join('\n'):'';$('tituloFormPerfil').textContent='✏️ Editar Servidor SSH: '+p.nombre}catch(e){showAlert('Error: '+e.message,false)}}
+function clearPerfilAdmin(forzar){if(perfilGuardadoOcupado && !forzar)return;resetEstadoGuardarPerfil();$('perfEditOriginal').value='';$('perfNombreAdmin').value='';$('perfHostAdmin').value='';$('perfPuertoAdmin').value='22';$('perfUsuarioAdmin').value='';$('perfRutaAdmin').value='/tftpboot';$('perfDialplanAdmin').value='';$('tituloFormPerfil').textContent='➕ Agregar / Editar Servidor SSH'}
 
 
 
@@ -659,7 +666,7 @@ function revisarConexionPerfil() {
 
 var camposPerfilGuardar = {
     nombre: 'perfNombreAdmin', host: 'perfHostAdmin', puerto: 'perfPuertoAdmin',
-    usuario: 'perfUsuarioAdmin', ssh: 'perfPasswordAdmin', admin: 'perfPassAdmin'
+    usuario: 'perfUsuarioAdmin'
 };
 Object.keys(camposPerfilGuardar).map(function(k) { return camposPerfilGuardar[k]; })
     .concat(['perfRutaAdmin', 'perfDialplanAdmin'])
@@ -680,83 +687,99 @@ async function respuestaGuardarPerfil(resp) {
     return datos;
 }
 
-async function savePerfilAdmin(confirmarSinConexion) {
-    var esConfirmacion = confirmarSinConexion === true;
-    if (perfilGuardadoOcupado) return;
+function savePerfilAdmin(confirmarSinConexion) {
+    const esConfirmacion = confirmarSinConexion === true;
+    if (perfilGuardadoOcupado || modalAction) return;
     if (esConfirmacion ? $('perfConfirmarSinConexion').hidden : $('perfBtnGuardar').disabled) return;
-    var original = $('perfEditOriginal').value.trim();
-    var nombre = $('perfNombreAdmin').value.trim(), host = $('perfHostAdmin').value.trim();
-    var usuario = $('perfUsuarioAdmin').value.trim(), puerto = $('perfPuertoAdmin').value.trim() || '22';
-    var adminPassword = $('perfPassAdmin').value;
-    var formError = !nombre ? ['nombre', 'Ingresá el nombre del servidor.'] :
+    const original = $('perfEditOriginal').value.trim();
+    const nombre = $('perfNombreAdmin').value.trim(), host = $('perfHostAdmin').value.trim();
+    const usuario = $('perfUsuarioAdmin').value.trim(), puerto = $('perfPuertoAdmin').value.trim() || '22';
+    const formError = !nombre ? ['nombre', 'Ingresá el nombre del servidor.'] :
         !host ? ['host', 'Ingresá la IP o el dominio del servidor.'] :
         !usuario ? ['usuario', 'Ingresá el usuario SSH.'] :
         !/^[0-9]{1,5}$/.test(puerto) || Number(puerto) < 1 || Number(puerto) > 65535 ?
-            ['puerto', 'El puerto SSH debe estar entre 1 y 65535.'] :
-        !adminPassword ? ['admin', 'Ingresá la contraseña de administrador.'] : null;
+            ['puerto', 'El puerto SSH debe estar entre 1 y 65535.'] : null;
     if (formError) {
         estadoGuardarPerfil('listo', '💾 Guardar Servidor', formError[1], true);
         $(camposPerfilGuardar[formError[0]]).focus();
         return;
     }
-    var payload = {
-        nombre: nombre, host: host, usuario: usuario, puerto: puerto,
-        password: $('perfPasswordAdmin').value, admin_password: adminPassword,
+    const datosPerfil = {
+        nombre, host, usuario, puerto,
         ruta_remota: $('perfRutaAdmin').value.trim() || '/tftpboot', original_nombre: original,
         confirmar_sin_conexion: esConfirmacion,
-        dialplan: $('perfDialplanAdmin').value.split(/\r?\n/).map(function(x) {
-            return x.trim();
-        }).filter(Boolean)
+        dialplan: $('perfDialplanAdmin').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
     };
-    var controles = Object.keys(camposPerfilGuardar).map(function(k) { return camposPerfilGuardar[k]; })
-        .concat(['perfRutaAdmin', 'perfDialplanAdmin', 'perfBtnLimpiar']);
-    var campoError;
+    const etiqueta = esConfirmacion ? 'Guardar igual' : 'Guardar servidor';
+    const mensaje = esConfirmacion ? 'Vas a guardar el perfil sin exigir que la conexión esté disponible.' :
+        (original ? 'Confirmá los cambios de ' : 'Confirmá el alta de ') + nombre + '.';
+    openPasswordModal(etiqueta, mensaje, (admin, claves) =>
+        ejecutarGuardarPerfil(datosPerfil, admin, claves.ssh),
+        etiqueta, {lockDuringAction:true, extras:[{
+            key:'ssh', label:'Contraseña SSH', autocomplete:'new-password',
+            hint:original ? 'Dejala en blanco para conservar la actual si el servidor y el usuario no cambiaron.' :
+                'Ingresá la contraseña de acceso al servidor si requiere conexión SSH.'
+        }]});
+}
+
+async function ejecutarGuardarPerfil(datosPerfil, adminPassword, sshPassword) {
+    const esConfirmacion = datosPerfil.confirmar_sin_conexion;
+    const payload = Object.assign({}, datosPerfil, {password:sshPassword || '', admin_password:adminPassword});
+    const controles = Object.values(camposPerfilGuardar).concat(['perfRutaAdmin','perfDialplanAdmin','perfBtnLimpiar']);
+    let foco = null;
     perfilGuardadoOcupado = true;
-    controles.forEach(function(id) { $(id).disabled = true; });
-    estadoGuardarPerfil('progreso', '25% · Validando administrador', 'Comprobando la contraseña de administrador.');
+    controles.forEach(id => { $(id).disabled = true; });
+    function progreso(texto, detalle) {
+        estadoGuardarPerfil('progreso', texto, detalle);
+        $('modalConfirmBtn').textContent = texto;
+    }
     try {
-        var headers = {'Content-Type': 'application/json'};
-        var verificacion = await fetch('/api/verificar_password', {
-            method: 'POST', headers: headers, body: JSON.stringify({password: adminPassword})
+        progreso('25% · Validando administrador', 'Comprobando la contraseña de administrador.');
+        const headers = {'Content-Type':'application/json'};
+        const verificacion = await fetch('/api/verificar_password', {
+            method:'POST', headers, body:JSON.stringify({password:adminPassword})
         });
-        var datos = await verificacion.json();
+        const datos = await verificacion.json();
         if (!verificacion.ok || !datos || datos.status !== 'ok') {
-            var error = new Error('Contraseña de administrador incorrecta.');
+            const error = new Error('Contraseña de administrador incorrecta.');
             error.campo = 'admin';
             throw error;
         }
-        estadoGuardarPerfil('progreso',
-            esConfirmacion ? '60% · Guardando perfil' : '60% · Comprobando servidor',
-            esConfirmacion ? 'Se guardará aunque la conexión siga sin estar disponible.' :
-                'Verificando la conexión antes de guardar.');
-        var guardado = await respuestaGuardarPerfil(await fetch('/api/perfiles/guardar-verificado', {
-            method: 'POST', headers: headers, body: JSON.stringify(payload)
+        progreso(esConfirmacion ? '60% · Guardando perfil' : '60% · Comprobando servidor',
+            esConfirmacion ? 'Se guardará aunque la conexión siga sin estar disponible.' : 'Verificando la conexión antes de guardar.');
+        const guardado = await respuestaGuardarPerfil(await fetch('/api/perfiles/guardar-verificado', {
+            method:'POST', headers, body:JSON.stringify(payload)
         }));
         clearPerfilAdmin(true);
-        var noVerificado = guardado.conexion_verificada === false;
-        var mensaje = guardado.message || (original ? 'Perfil actualizado correctamente' : 'Perfil agregado correctamente');
+        const noVerificado = guardado.conexion_verificada === false;
+        const mensaje = guardado.message || (datosPerfil.original_nombre ? 'Perfil actualizado correctamente' : 'Perfil agregado correctamente');
         estadoGuardarPerfil(noVerificado ? 'exito-sin-conexion' : 'exito', '100% · ' + mensaje,
             noVerificado ? 'La conexión quedó sin verificar. Podés comprobarla cuando el servidor esté disponible.' : mensaje + '.');
-    } catch (e) {
-        if (!esConfirmacion && e.puedeGuardarSinConexion) {
-            estadoGuardarPerfil('sin-conexion', '⚠ No se pudo verificar', e.message + ' ¿Querés guardar igual?', true);
-            campoError = 'perfBtnRevisarConexion';
-        } else {
-            campoError = camposPerfilGuardar[e.campo];
-            estadoGuardarPerfil('listo', '💾 Guardar Servidor',
-                (e && e.message && e.name !== 'TypeError') ? e.message :
-                'No se pudo confirmar el resultado. Revisá tu conexión y si el perfil figura en la lista.', true);
-        }
-    } finally {
-        perfilGuardadoOcupado = false;
-        controles.forEach(function(id) { $(id).disabled = false; });
-        if (campoError) $(campoError).focus();
-    }
-    if (['exito', 'exito-sin-conexion'].indexOf($('perfBtnGuardar').dataset.estado) !== -1) {
+        $('modalConfirmBtn').textContent = '100% · Guardado';
         loadPerfilesAdmin();
         if (typeof loadTermPerfiles === 'function') loadTermPerfiles();
         if (typeof loadBackupPerfiles === 'function') loadBackupPerfiles();
         if (typeof loadUbicPerfiles === 'function') loadUbicPerfiles();
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return true;
+    } catch (e) {
+        if (!esConfirmacion && e.puedeGuardarSinConexion) {
+            estadoGuardarPerfil('sin-conexion', '⚠ No se pudo verificar', e.message + ' ¿Querés guardar igual?', true);
+            foco = 'perfBtnRevisarConexion';
+            return true;
+        }
+        const mensaje = e && e.message && e.name !== 'TypeError' ? e.message :
+            'No se pudo confirmar el resultado. Revisá tu conexión y si el perfil figura en la lista.';
+        estadoGuardarPerfil('listo', '💾 Guardar Servidor', mensaje, true);
+        if (camposPerfilGuardar[e.campo]) {
+            foco = camposPerfilGuardar[e.campo];
+            return true;
+        }
+        return {status:'error', message:mensaje, focusKey:e.campo === 'ssh' ? 'ssh' : ''};
+    } finally {
+        perfilGuardadoOcupado = false;
+        controles.forEach(id => { $(id).disabled = false; });
+        if (foco) modalOrigen = $(foco);
     }
 }
 
@@ -1022,7 +1045,23 @@ async function saveTpl(){
     );
 }
 
-async function changePass(){const a=$('secActual').value,n=$('secNueva').value,c=$('secConf').value;if(!a||!n||!c)return showAlert('Completa todos los campos',false);if(n!==c)return showAlert('No coinciden',false);if(n.length<6)return showAlert('Mínimo 6 caracteres',false);const r=await(await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:a,seguridad:{admin_password:n}})})).json();showAlert(r.message,r.status==='ok');if(r.status==='ok'){$('secActual').value='';$('secNueva').value='';$('secConf').value=''}}
+function changePass() {
+    openPasswordModal('Cambiar contraseña', 'Ingresá la contraseña actual y elegí una nueva.', async (actual, claves) => {
+        if (!claves.nueva || !claves.confirmar) return {status:'error',message:'Completá los tres campos.',focusKey:'nueva'};
+        if (claves.nueva.length < 6) return {status:'error',message:'La contraseña nueva tiene que tener al menos 6 caracteres.',focusKey:'nueva'};
+        if (claves.nueva !== claves.confirmar) return {status:'error',message:'Las contraseñas nuevas no coinciden.',focusKey:'confirmar'};
+        const r = await fetch('/api/config', {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({password:actual,seguridad:{admin_password:claves.nueva}})});
+        const d = await r.json();
+        if (!r.ok || d.status !== 'ok') return {status:'error',message:d.message || 'No se pudo cambiar la contraseña.'};
+        showAlert(d.message || 'Contraseña actualizada.',true);
+        return true;
+    }, 'Cambiar contraseña', {lockDuringAction:true, passwordLabel:'Contraseña actual', extras:[
+        {key:'nueva', label:'Contraseña nueva', autocomplete:'new-password'},
+        {key:'confirmar', label:'Repetí la contraseña nueva', autocomplete:'new-password'}
+    ]});
+}
+
 let vpBackupCarga = 0;
 let vpBackupSeleccion = new Map();
 let vpBackupOpciones = [];
@@ -1592,205 +1631,126 @@ async function ejecutarAhora() {
     );
 }
 function actualizarOpcionesBackup(){const t=$('backupTipo'),ip=$('grupoPerfilBackup'),gd=$('grupoDestinoBackup');if(t.value==='issabel'){ip.style.display='block';gd.style.display='grid'}else{ip.style.display='none';gd.style.display='none';$('backupDestino').value='local'}actualizarUbicacionInfo()}function actualizarOpcionesSched(){const t=$('schedTipo'),ip=$('grupoPerfilSched'),gd=$('grupoDestinoSched');if(t.value==='issabel'){ip.style.display='block';gd.style.display='block'}else{ip.style.display='none';gd.style.display='none';$('schedDestino').value='local'}}function actualizarUbicacionInfo(){const t=$('backupTipo').value,p=$('backupPerfil').value,d=$('backupDestino').value;if(t==='provisioner')$('backupUbicacionInfo').value='/opt/voip-provisioner/backups/_provisioner/';else if(d==='local')$('backupUbicacionInfo').value=p?`/opt/voip-provisioner/backups/${p}/`:'/opt/voip-provisioner/backups/<perfil>/';else $('backupUbicacionInfo').value='/root/backups_issabel/ (en servidor remoto)'}
-let modalAction=null;
-let modalOrigen=null;
-function openPasswordModal(title,message,action,buttonText='Continuar'){
-    modalOrigen=document.activeElement;
-    modalAction=action;
-
-    const titleEl=$('modalTitle');
-    const messageEl=$('modalMessage');
-    const passwordEl=$('modalPassword');
-    const buttonEl=$('modalConfirmBtn');
-    const errorEl=$('modalError');
-
-    if(titleEl){
-        titleEl.textContent='🔐 '+title;
+let modalAction = null, modalOrigen = null, modalConfig = {}, modalEtiqueta = '';
+let modalCamposExtra = {};
+function openPasswordModal(title, message, action, buttonText = 'Continuar', options = {}) {
+    if (modalAction) return;
+    modalOrigen = document.activeElement;
+    modalAction = action;
+    modalConfig = options;
+    modalEtiqueta = buttonText;
+    $('modalTitle').textContent = '🔐 ' + title;
+    $('modalMessage').textContent = message;
+    $('modalPasswordLabel').textContent = options.passwordLabel || 'Contraseña de administración';
+    $('modalPassword').value = '';
+    $('modalPassword').disabled = false;
+    $('modalConfirmBtn').textContent = buttonText;
+    $('modalConfirmBtn').disabled = $('modalCancelBtn').disabled = false;
+    $('modalError').textContent = '';
+    $('modalError').style.display = 'none';
+    $('modalExtras').textContent = '';
+    modalCamposExtra = {};
+    for (const field of options.extras || []) {
+        const row = document.createElement('div');
+        row.className = 'form-group';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.id = 'modalPasswordExtra-' + field.key;
+        input.type = 'password';
+        input.autocomplete = field.autocomplete || 'off';
+        input.setAttribute('autocapitalize', 'off');
+        input.spellcheck = false;
+        label.htmlFor = input.id;
+        label.textContent = field.label;
+        row.appendChild(label);
+        row.appendChild(input);
+        if (field.hint) {
+            const hint = document.createElement('small');
+            hint.id = input.id + '-hint';
+            hint.textContent = field.hint;
+            input.setAttribute('aria-describedby', hint.id);
+            row.appendChild(hint);
+        }
+        $('modalExtras').appendChild(row);
+        modalCamposExtra[field.key] = input;
     }
-
-    if(messageEl){
-        messageEl.textContent=message;
-    }
-
-    if(passwordEl){
-        passwordEl.value='';
-    }
-
-    if(buttonEl){
-        buttonEl.textContent=buttonText;
-        buttonEl.disabled=false;
-    }
-
-    /*
-     * MUY IMPORTANTE:
-     * cada vez que se abre el modal se borra
-     * completamente cualquier error anterior.
-     */
-    if(errorEl){
-        errorEl.textContent='';
-        errorEl.style.display='none';
-    }
-
-    const backdrop=$('modalBackdrop');
-    if(backdrop.parentElement!==document.body) document.body.appendChild(backdrop);
+    const backdrop = $('modalBackdrop');
+    if (backdrop.parentElement !== document.body) document.body.appendChild(backdrop);
     backdrop.classList.add('show');
-
-    setTimeout(function(){
-        if(passwordEl && modalAction===action){
-            passwordEl.focus({preventScroll:true});
-        }
-    },100);
+    $('modalPassword').focus({preventScroll:true});
 }
-
-function closeModal(){
-
-    modalAction=null;
-
-    const passwordEl=$('modalPassword');
-    const errorEl=$('modalError');
-
-    if(passwordEl){
-        passwordEl.value='';
-    }
-
-    if(errorEl){
-        errorEl.textContent='';
-        errorEl.style.display='none';
-    }
-
+function closeModal() {
+    if ($('modalCancelBtn').disabled) return;
+    modalAction = null;
+    modalConfig = {};
+    $('modalPassword').value = '';
+    $('modalPassword').disabled = false;
+    for (const input of Object.values(modalCamposExtra)) input.value = '';
+    $('modalExtras').textContent = '';
+    modalCamposExtra = {};
+    $('modalError').textContent = '';
+    $('modalError').style.display = 'none';
     $('modalBackdrop').classList.remove('show');
-    if(modalOrigen) modalOrigen.focus({preventScroll:true});
-    modalOrigen=null;
+    if (modalOrigen) modalOrigen.focus({preventScroll:true});
+    modalOrigen = null;
 }
-
-async function confirmModalAction(){
-
-    const passwordEl = $('modalPassword');
-    const errorEl = $('modalError');
-    const buttonEl = $('modalConfirmBtn');
-
-    const password = passwordEl ? passwordEl.value : '';
-
-    // Limpiar error anterior antes de una nueva validación
-    if(errorEl){
-        errorEl.textContent = '';
-        errorEl.style.display = 'none';
-    }
-
-    // Sin contraseña
-    if(!password){
-
-        if(errorEl){
-            errorEl.textContent = '⚠️ Ingresa la contraseña de administrador.';
-            errorEl.style.display = 'block';
-        }
-
-        if(passwordEl){
-            passwordEl.focus();
-        }
-
+async function confirmModalAction() {
+    const action = modalAction;
+    const passwordEl = $('modalPassword'), errorEl = $('modalError'), buttonEl = $('modalConfirmBtn');
+    if (!action || buttonEl.disabled) return;
+    const password = passwordEl.value;
+    errorEl.textContent = '';
+    errorEl.style.display = 'none';
+    if (!password) {
+        errorEl.textContent = 'Ingresá la contraseña solicitada.';
+        errorEl.style.display = 'block';
+        passwordEl.focus();
         return;
     }
-
-    const action = modalAction;
-
-    if(!action || buttonEl.disabled) return;
-
-    if(buttonEl){
-        buttonEl.disabled = true;
-        buttonEl.textContent = 'Verificando...';
+    const extras = {};
+    for (const key of Object.keys(modalCamposExtra)) extras[key] = modalCamposExtra[key].value;
+    buttonEl.disabled = true;
+    $('modalCancelBtn').disabled = !!modalConfig.lockDuringAction;
+    const inputs = [passwordEl].concat(Object.values(modalCamposExtra));
+    for (const input of inputs) input.disabled = true;
+    buttonEl.textContent = 'Verificando…';
+    if (modalConfig.lockDuringAction) $('modalBackdrop').focus({preventScroll:true});
+    let resultado;
+    try {
+        resultado = await action(password, extras);
+    } catch (error) {
+        resultado = {status:'error', message:error.message || 'Error durante la operación.'};
     }
-
-    try{
-
-        const resultado = await action(password);
-        if(modalAction!==action) return;
-
-        /*
-         * La acción puede devolver:
-         *
-         *   false
-         *   {status:'error', message:'...'}
-         *   {ok:false, message:'...'}
-         *
-         * En cualquiera de esos casos dejamos
-         * el modal abierto y mostramos el error.
-         */
-
-        let fallo = false;
-        let mensaje = '❌ Contraseña incorrecta.';
-
-        if(resultado === false){
-            fallo = true;
-        }
-
-        if(resultado && typeof resultado === 'object'){
-
-            if(
-                resultado.status === 'error' ||
-                resultado.ok === false ||
-                resultado.success === false
-            ){
-                fallo = true;
-
-                if(resultado.message){
-                    mensaje = '❌ ' + resultado.message;
-                }else if(resultado.error){
-                    mensaje = '❌ ' + resultado.error;
-                }
-            }
-        }
-
-        if(fallo){
-
-            if(errorEl){
-                errorEl.textContent = mensaje;
-                errorEl.style.display = 'block';
-            }
-
-            if(buttonEl){
-                buttonEl.disabled = false;
-                buttonEl.textContent = 'Continuar';
-            }
-
-            if(passwordEl){
-                passwordEl.select();
-                passwordEl.focus();
-            }
-
-            return;
-        }
-
-        /*
-         * Si la operación terminó correctamente,
-         * cerrar el modal.
-         */
+    if (modalAction !== action) return;
+    $('modalCancelBtn').disabled = false;
+    if (resultado !== false && !(resultado && (
+        resultado.status === 'error' || resultado.ok === false || resultado.success === false))) {
         closeModal();
-
-    }catch(e){
-
-        if(modalAction!==action) return;
-        if(errorEl){
-            errorEl.textContent =
-                '❌ ' + (e.message || 'Error durante la operación.');
-            errorEl.style.display = 'block';
-        }
-
-        if(buttonEl){
-            buttonEl.disabled = false;
-            buttonEl.textContent = 'Continuar';
-        }
-
-        if(passwordEl){
-            passwordEl.focus();
-        }
+        return;
     }
+    for (const input of inputs) input.disabled = false;
+    buttonEl.textContent = modalEtiqueta;
+    buttonEl.disabled = false;
+    errorEl.textContent = (resultado && (resultado.message || resultado.error)) || 'Contraseña incorrecta.';
+    errorEl.style.display = 'block';
+    const foco = (resultado && modalCamposExtra[resultado.focusKey]) || passwordEl;
+    foco.focus();
+    foco.select();
 }
-
-
-
-$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal()});$('modalPassword').addEventListener('keydown',e=>{if(e.key==='Enter')confirmModalAction()});window.catalogoUbicaciones = {edificio: [], piso: [], dependencia: []};
-loadPerfilesAdmin();loadCfg();loadPlts();loadBackupPerfiles();actualizarOpcionesBackup();actualizarOpcionesSched();
+$('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
+$('modalBackdrop').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); confirmModalAction(); }
+    if (e.key === 'Tab') {
+        const tabulables = Array.from($('modalBackdrop').querySelectorAll('input:not(:disabled), button:not(:disabled)')).filter(x => x.offsetWidth);
+        const first = tabulables[0], last = tabulables[tabulables.length - 1];
+        if (!first) e.preventDefault();
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+});
+window.catalogoUbicaciones = {edificio: [], piso: [], dependencia: []};
+loadPerfilesAdmin();loadPlts();loadBackupPerfiles();actualizarOpcionesBackup();actualizarOpcionesSched();
 
 
 async function loadUbicPerfiles() {
@@ -1937,48 +1897,17 @@ function quitarCatalogo(campo, indice) {
     renderCatalogoUbicaciones();
 }
 
-async function guardarCatalogoUbicaciones() {
-    const perfil = document.getElementById('ubicPerfil').value;
-    const pass = document.getElementById('ubicPass').value;
-
-    if (!perfil) {
-        return showAlert('Selecciona un perfil', false);
-    }
-
-    if (!pass) {
-        return showAlert('Ingresa la contraseña admin', false);
-    }
-
-    try {
-        const r = await fetch('/api/opciones/admin', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                password: pass,
-                perfil_nombre: perfil,
-                opciones: window.catalogoUbicaciones
-            })
-        });
-
-        const data = await r.json();
-
-        showAlert(
-            data.message,
-            data.status === 'ok'
-        );
-
-        if (data.status === 'ok') {
-            document.getElementById('ubicPass').value = '';
-        }
-
-    } catch(e) {
-        showAlert(
-            'Error: ' + e.message,
-            false
-        );
-    }
+function guardarCatalogoUbicaciones() {
+    const perfil = $('ubicPerfil').value;
+    if (!perfil) return showAlert('Seleccioná un perfil.', false);
+    openPasswordModal('Guardar catálogo', 'Servidor: ' + perfil, async password => {
+        const r = await fetch('/api/opciones/admin', {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({password, perfil_nombre:perfil, opciones:window.catalogoUbicaciones})});
+        const d = await r.json();
+        if (!r.ok || d.status !== 'ok') return {status:'error',message:d.message || 'No se pudo guardar el catálogo.'};
+        showAlert(d.message || 'Catálogo guardado.',true);
+        return true;
+    }, 'Guardar catálogo', {lockDuringAction:true});
 }
 
 </script>

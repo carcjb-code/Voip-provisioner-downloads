@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "6582265c679c0ed5ab81d38088a227da709087ab",
-  "updated_at": "2026-12-11T22:43:27.036795+00:00",
+  "source_commit": "1b1dce7d3a10af2163961dcf63d0b7dd4fdc4ea6",
+  "updated_at": "2026-12-11T23:57:14.248127+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -19,8 +19,8 @@
     },
     {
       "path": "app/backup.py",
-      "sha256": "9f15b07d28f1741dc06f558cb22568b112e6348da14b1f4b4417b8e4607cfb14",
-      "size": 37495
+      "sha256": "a82276e4d6098b08b437dd651201fa0fa26034ec5a8041c280b8a4de1ff7f7ec",
+      "size": 39374
     },
     {
       "path": "app/config.py",
@@ -172,8 +172,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "24c3d6db8c15881dc255925c4576641606d00ba00b208432af66ee1d8f3c5915",
-      "size": 140078
+      "sha256": "0722c0fd594eb24ba4933d41b52fc6555e9e5473813601ab9850bf0ea7bb8329",
+      "size": 140761
     },
     {
       "path": "templates/dashboard.html",
@@ -4370,6 +4370,11 @@
     },
     {
       "source_commit": "6582265c679c0ed5ab81d38088a227da709087ab",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "1b1dce7d3a10af2163961dcf63d0b7dd4fdc4ea6",
       "requires_full_update": false,
       "full_update_paths": []
     }
