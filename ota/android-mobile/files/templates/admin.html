@@ -405,7 +405,7 @@ Seleccione un servidor y abra el explorador.
 <div id="mantenimiento" class="panel">
     <h2 style="margin-bottom:15px;">☁️ Mantenimiento</h2>
 
-<details id="backup" class="card-neutral" ontoggle="if(this.open){loadBackups();loadProgramacion()}">
+<details id="backup" class="card-neutral" ontoggle="if(this.open){loadBackups();loadProgramacion()}else{vpCerrarConsultaBackups()}">
     <summary style="cursor:pointer;font-size:1.17em;font-weight:700">💾 Backups del sistema</summary>
     <div style="margin-top:14px"><div class="backup-header"><button class="btn btn-success" onclick="crearBackup()" id="btnCrearBackup">➕ Crear Backup Ahora</button></div><div class="info-box"><b>🎯 Opciones de Backup</b><br>Los backups de Issabel incluyen: <b>DB asterisk</b>, <b>/etc/asterisk</b>, sonidos y grabaciones.</div><div class="sched-box"><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="backupTipo" onchange="actualizarOpcionesBackup()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilBackup"><label>🌐 Servidor Issabel</label><select id="backupPerfil" onchange="actualizarUbicacionInfo()"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2" id="grupoDestinoBackup"><div class="form-group"><label>📍 ¿Dónde guardar?</label><select id="backupDestino" onchange="actualizarUbicacionInfo()"><option value="local">💾 En este servidor (Provisioner)</option><option value="remoto">🌐 En el servidor remoto (Issabel)</option></select></div><div class="form-group"><label>ℹ️ Ubicación</label><input id="backupUbicacionInfo" readonly></div></div></div><h3 id="vpBackupsDisponibles" tabindex="-1" style="margin:20px 0 10px">Backups disponibles</h3>
 <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -414,8 +414,21 @@ Seleccione un servidor y abra el explorador.
         <option value="">Esta instalación</option>
     </select>
     <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRecargarPerfiles" onclick="loadBackupPerfiles()">Recargar servidores</button>
-    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()" style="display:none">Consultar</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpAbrirConsultaBackups()" aria-expanded="false" aria-controls="vpBackupConsultaAuth" style="display:none">Consultar</button>
 </div>
+<form id="vpBackupConsultaAuth" hidden class="card-neutral" style="margin:0 0 12px" onsubmit="event.preventDefault();vpConsultarBackupsRemotos()">
+    <h4 style="margin:0 0 8px">🔐 Consultar backups</h4>
+    <p id="vpBackupConsultaServidor" style="margin:0 0 8px"></p>
+    <div class="form-group">
+        <label for="vpBackupConsultaPassword">Contraseña de administración</label>
+        <input type="password" id="vpBackupConsultaPassword" autocomplete="off" aria-describedby="vpBackupConsultaError">
+    </div>
+    <p id="vpBackupConsultaError" role="alert" style="margin:0"></p>
+    <div class="backup-actions">
+        <button type="submit" class="btn btn-primary btn-sm" id="vpBackupConsultaEnviar">Consultar servidor</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="vpCerrarConsultaBackups(true)">Cancelar</button>
+    </div>
+</form>
 <small id="vpBackupEstadoPerfiles" role="status" style="display:block;margin:0 0 10px"></small>
 <div id="vpBackupAcciones" hidden>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -551,7 +564,7 @@ Seleccione un servidor y abra el explorador.
 <div id="modalBackdrop" class="modal-backdrop"><div class="modal"><h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p><div id="modalPasswordWrap"><label>Contraseña Admin</label><input type="password" id="modalPassword" autocomplete="off" placeholder="Contraseña de administración"></div><div id="modalError" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600;"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);function showAlert(m,ok){const a=$('alertBox');a.textContent=m;a.className='alert '+(ok?'alert-ok':'alert-err');a.style.display='block';setTimeout(()=>a.style.display='none',4000)}
-function showMain(id){document.querySelectorAll('.tabs>.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='servidores')loadPerfilesAdmin();}
+function showMain(id){document.querySelectorAll('.tabs>.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='servidores')loadPerfilesAdmin();if(id!=='mantenimiento')vpCerrarConsultaBackups();}
 function showSub(main,id){const box=$(main);box.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));box.querySelectorAll('.subpanel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='plantillas')loadPlts();if(id==='ubicaciones')loadUbicPerfiles();if(id==='terminal')loadTermPerfiles();}
 function updateColorPreview(){$('colorPreview').style.backgroundColor=$('cfgColor').value}if($('cfgColor'))$('cfgColor').addEventListener('input',updateColorPreview);function formatBytes(n){if(!n)return'0 B';const k=1024,s=['B','KB','MB','GB'],i=Math.floor(Math.log(n)/Math.log(k));return parseFloat((n/Math.pow(k,i)).toFixed(2))+' '+s[i]}function formatDate(v){return new Date(v).toLocaleString('es-AR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}function escapeHtmlAdmin(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function loadPerfilesAdmin(){try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json();$('listaPerfilesAdmin').innerHTML=Array.isArray(d)&&d.length?d.map(p=>`<div class="item"><div class="backup-item-info"><b>🖥️ ${escapeHtmlAdmin(p.nombre)}</b><small>🌐 ${escapeHtmlAdmin(p.host)}:${p.puerto||22} · 👤 ${escapeHtmlAdmin(p.usuario||'root')} · 📁 ${escapeHtmlAdmin(p.ruta_remota||'/tftpboot')} · 📞 ${Array.isArray(p.dialplan)&&p.dialplan.length?escapeHtmlAdmin(p.dialplan.join(', ')):'Sin dial plan'}</small></div><div class="backup-actions"><button class="btn btn-primary btn-sm" onclick="editPerfilAdmin('${escapeHtmlAdmin(p.nombre)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="delPerfilAdmin('${escapeHtmlAdmin(p.nombre)}')">🗑️ Eliminar</button></div></div>`).join(''):'<div class="empty-state"><span>🖥️</span>No hay servidores SSH configurados.</div>'}catch(e){$('listaPerfilesAdmin').innerHTML='<div class="empty-state"><span>❌</span>Error al cargar servidores</div>'}}
@@ -1215,6 +1228,7 @@ async function loadBackups() {
 }
 
 function vpCambiarFuenteBackups() {
+    vpCerrarConsultaBackups();
     ++vpBackupCarga;
     vpBackupHuella = '';
     const remoto = Boolean($('vpBackupFuente').value);
@@ -1223,36 +1237,80 @@ function vpCambiarFuenteBackups() {
     else loadBackups();
 }
 
-function vpConsultarBackupsRemotos() {
+function vpAbrirConsultaBackups() {
     const nombre = $('vpBackupFuente').value;
     if (!nombre || vpBackupOcupado) return;
-    openPasswordModal('Consultar backups', 'Servidor: ' + nombre, async function (password) {
-        if (nombre !== $('vpBackupFuente').value || vpBackupOcupado) return {status:'error',message:'Volvé a elegir el servidor.'};
-        vpBackupOcupado = true;
-        vpBackupHuella = '';
-        vpRenderBackups([], 'Consultando ' + nombre + '…');
-        try {
-            const r = await fetch('/api/backup/remotos/listar', {
-                method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({perfil_nombre:nombre, password:password})
-            });
-            const d = await r.json();
-            if (!r.ok || d.status !== 'ok' || !Array.isArray(d.backups)) {
-                const mensaje = d.message || 'No se pudo consultar el servidor.';
-                $('vpBackupResultado').textContent = mensaje;
-                return {status:'error', message:mensaje};
-            }
+    $('vpBackupConsultaServidor').textContent = 'Servidor: ' + nombre;
+    $('vpBackupConsultaAuth').hidden = false;
+    $('vpBackupRemotosConsultar').setAttribute('aria-expanded', 'true');
+    $('vpBackupConsultaPassword').focus();
+}
+
+function vpCerrarConsultaBackups(devolverFoco = false) {
+    const form = $('vpBackupConsultaAuth');
+    if (form.hidden) return;
+    form.hidden = true;
+    $('vpBackupConsultaPassword').value = '';
+    $('vpBackupConsultaError').textContent = '';
+    $('vpBackupRemotosConsultar').setAttribute('aria-expanded', 'false');
+    if (devolverFoco) $('vpBackupRemotosConsultar').focus();
+}
+
+async function vpConsultarBackupsRemotos() {
+    const nombre = $('vpBackupFuente').value;
+    const form = $('vpBackupConsultaAuth');
+    if (!nombre || vpBackupOcupado || form.hidden) return;
+    const campo = $('vpBackupConsultaPassword');
+    const error = $('vpBackupConsultaError');
+    const boton = $('vpBackupConsultaEnviar');
+    const password = campo.value;
+    error.textContent = '';
+    if (!password) {
+        error.textContent = 'Ingresá la contraseña de administración.';
+        campo.focus();
+        return;
+    }
+    const carga = ++vpBackupCarga;
+    vpBackupOcupado = true;
+    vpBackupHuella = '';
+    campo.value = '';
+    boton.disabled = true;
+    campo.disabled = true;
+    vpRenderBackups([], 'Consultando ' + nombre + '…');
+    let mensaje = '';
+    try {
+        const r = await fetch('/api/backup/remotos/listar', {
+            method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({perfil_nombre:nombre, password:password})
+        });
+        const d = await r.json();
+        if (carga !== vpBackupCarga || nombre !== $('vpBackupFuente').value) return;
+        if (!r.ok || d.status !== 'ok' || !Array.isArray(d.backups)) {
+            mensaje = d.message || 'No se pudo consultar el servidor.';
+        } else {
             vpBackupHuella = d.servidor_revision || '';
             vpRenderBackups(d.backups, (d.avisos || []).join(' '));
-            return true;
-        } catch (e) {
-            $('vpBackupResultado').textContent = 'No se pudo conectar con el servidor.';
-            return {status:'error',message:'No se pudo conectar con el servidor.'};
-        } finally {
-            vpBackupOcupado = false;
-            vpActualizarSeleccionBackups();
+            vpCerrarConsultaBackups();
         }
-    }, 'Consultar servidor');
+    } catch (e) {
+        mensaje = 'No se pudo conectar con el servidor.';
+    } finally {
+        vpBackupOcupado = false;
+        vpActualizarSeleccionBackups();
+        boton.disabled = false;
+        campo.disabled = false;
+        if (carga === vpBackupCarga && nombre === $('vpBackupFuente').value) {
+            if (mensaje) {
+                vpRenderBackups([], mensaje);
+                if (!form.hidden) {
+                    error.textContent = mensaje;
+                    campo.focus();
+                }
+            } else if (form.hidden && $('mantenimiento').classList.contains('active') && $('backup').open) {
+                $('vpBackupRemotosConsultar').focus({preventScroll:true});
+            }
+        }
+    }
 }
 
 function vpPedirEliminarBackups(una) {

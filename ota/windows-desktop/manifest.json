@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "373dde92167543f778dd3c5235149c312b4bcd00",
-  "updated_at": "2026-12-11T22:19:16.000365+00:00",
+  "source_commit": "c675a7da7ab829f446bf77829203c64d26e8cb60",
+  "updated_at": "2026-12-11T22:43:26.987950+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -201,8 +201,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "80399f2c80e31290248196f90c85910b51dde4f1fa15d6aabce28c08d946b8f9",
-      "size": 142347
+      "sha256": "7fdc19c59e4f5bc5499e9ae064e0f9124139904fd0f58adbfd071ffaa6405bb7",
+      "size": 144854
     },
     {
       "path": "templates/dashboard.html",
@@ -5598,6 +5598,11 @@
     },
     {
       "source_commit": "373dde92167543f778dd3c5235149c312b4bcd00",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "c675a7da7ab829f446bf77829203c64d26e8cb60",
       "requires_full_update": false,
       "full_update_paths": []
     }
