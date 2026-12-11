@@ -8041,11 +8041,136 @@ def api_listar_backups_remotos():
     return jsonify(dict(resultado, status='ok'))
 
 
+def _vp_backup_ticket_dir():
+    from app.config import DATA_FOLDER
+    root = os.path.join(DATA_FOLDER, '.backup-downloads')
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    if os.path.islink(root):
+        raise RuntimeError('Directorio de descargas no válido.')
+    return root
+
+
+@main_bp.route('/api/backup/preparar-descarga', methods=['POST'])
+def api_preparar_descarga_backup():
+    from hmac import compare_digest
+    import secrets
+    if (request.content_length or 0) > 8192:
+        return jsonify({'status': 'error', 'message': 'Solicitud demasiado grande.'}), 413
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        return jsonify({'status': 'error', 'message': 'Solicitud no válida.'}), 400
+    admin = (cargar_config().get('seguridad') or {}).get('admin_password')
+    pw = d.get('password')
+    try:
+        ok = (isinstance(admin, str) and bool(admin) and isinstance(pw, str)
+              and compare_digest(admin.encode('utf-8'), pw.encode('utf-8')))
+    except UnicodeError:
+        ok = False
+    if not ok:
+        return jsonify({'status': 'error', 'message': 'Contraseña de administrador incorrecta.'}), 401
+
+    from app.backup import _backup_nombre_valido, _backup_hex_seguro, _BACKUP_CARPETAS_REMOTAS
+    perfil, huella, item = d.get('perfil_servidor', ''), d.get('servidor_revision', ''), d.get('backup')
+    if (not isinstance(perfil, str) or len(perfil) > 255 or not isinstance(item, dict)
+            or not _backup_nombre_valido(item.get('nombre')) or not _backup_hex_seguro(item.get('revision'))
+            or (perfil and (not _backup_hex_seguro(huella) or not isinstance(item.get('carpeta'), str)
+                           or item['carpeta'] not in _BACKUP_CARPETAS_REMOTAS))
+            or (not perfil and item.get('perfil') not in ('Provisioner', 'Issabel'))):
+        return jsonify({'status': 'error', 'message': 'Volvé a seleccionar la copia.'}), 400
+    import json
+    import time
+    try:
+        root = _vp_backup_ticket_dir()
+        ahora = time.time()
+        # Retirar únicamente los tickets de corta vida que genera esta función.
+        for name in os.listdir(root):
+            stem, _, ext = name.partition('.')
+            if not _backup_hex_seguro(stem) or ext not in ('ticket', 'claim'):
+                continue
+            p = os.path.join(root, name)
+            try:
+                if ahora - os.lstat(p).st_mtime > 600:
+                    os.unlink(p)
+            except OSError:
+                pass
+        token = secrets.token_hex(32)
+        file = os.path.join(root, token + '.ticket')
+        fd = os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as out:
+            json.dump({
+                'hasta': ahora + 120, 'perfil': perfil, 'huella': huella,
+                'backup': {k: item[k] for k in ('nombre', 'perfil', 'carpeta', 'revision') if k in item}
+            }, out)
+    except OSError:
+        return jsonify({'status': 'error', 'message': 'No pude preparar la descarga.'}), 500
+    response = jsonify({'status': 'ok', 'url': '/api/backup/descarga-archivo/' + token})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/api/backup/descarga-archivo/<token>', methods=['GET'])
+def api_descargar_archivo_backup(token):
+    from urllib.parse import quote
+    from flask import Response
+    from app.backup import _backup_hex_seguro, abrir_backup_descarga
+    import json
+    import time
+
+    if request.method != 'GET' or not _backup_hex_seguro(token):
+        return 'Enlace no válido.', 404
+    root = _vp_backup_ticket_dir()
+    file, claim = (os.path.join(root, token + ext) for ext in ('.ticket', '.claim'))
+    try:
+        # Reclamo atómico: el mismo enlace no puede descargar dos veces.
+        os.rename(file, claim)
+    except OSError:
+        return 'El enlace ya fue usado o venció. Volvé a iniciar la descarga.', 404
+    try:
+        with open(claim, encoding='utf-8') as f:
+            ticket = json.load(f)
+    except (OSError, ValueError):
+        return 'El enlace no es válido.', 404
+    finally:
+        try:
+            os.unlink(claim)
+        except OSError:
+            pass
+    if ticket['hasta'] < time.time():
+        return 'El enlace venció. Volvé a iniciar la descarga.', 410
+    item = ticket['backup']
+    try:
+        archivo, size, cerrar = abrir_backup_descarga(ticket['perfil'], ticket['huella'], item)
+    except ConnectionError:
+        return 'No se pudo confirmar la conexión con el servidor de la copia.', 502
+    except (OSError, ValueError):
+        return 'No se pudo abrir la copia. Verificá los permisos o volvé a consultar la lista.', 409
+
+    def transferir():
+        try:
+            while True:
+                chunk = archivo.read(128 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            cerrar()
+
+    resp = Response(transferir(), mimetype='application/octet-stream')
+    resp.call_on_close(cerrar)
+    resp.headers['Content-Disposition'] = "attachment; filename=backup.tar.gz; filename*=UTF-8''" + quote(item['nombre'], safe='')
+    if isinstance(size, int) and size >= 0:
+        resp.headers['Content-Length'] = str(size)
+    resp.headers['Cache-Control'] = 'private, no-store'
+    resp.headers['Referrer-Policy'] = 'no-referrer'
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
 @main_bp.route('/api/backup/eliminar-seleccion', methods=['POST'])
 def api_eliminar_backups_seleccionados():
     """Borra solamente las copias locales enumeradas y confirmadas."""
     from hmac import compare_digest
-    from app.backup import eliminar_backups_seleccionados
+    from app.backup import eliminar_backups_seleccionados, eliminar_backups_remotos
 
     if (request.content_length or 0) > 256 * 1024:
         return jsonify({'status': 'error', 'message': 'La selección es demasiado grande.'}), 413
@@ -8064,12 +8189,20 @@ def api_eliminar_backups_seleccionados():
     if not autorizado:
         return jsonify({'status': 'error', 'message': 'Contraseña de administrador incorrecta.'}), 401
 
+    perfil = datos.get('perfil_servidor', '')
+    if not isinstance(perfil, str):
+        return jsonify({'status': 'error', 'message': 'El servidor seleccionado no es válido.'}), 400
     try:
-        eliminados, fallidos = eliminar_backups_seleccionados(datos.get('backups'))
+        if perfil:
+            eliminados, fallidos = eliminar_backups_remotos(perfil, datos.get('servidor_revision'), datos.get('backups'))
+        else:
+            eliminados, fallidos = eliminar_backups_seleccionados(datos.get('backups'))
     except ValueError as exc:
         return jsonify({'status': 'error', 'message': str(exc)}), 400
     except FileNotFoundError as exc:
         return jsonify({'status': 'stale', 'message': str(exc)}), 409
+    except ConnectionError:
+        return jsonify({'status': 'error', 'message': 'No pude confirmar la conexión con el servidor. Consultalo de nuevo.'}), 502
 
     mensaje = 'Backups eliminados: {}.'.format(len(eliminados))
     if fallidos:

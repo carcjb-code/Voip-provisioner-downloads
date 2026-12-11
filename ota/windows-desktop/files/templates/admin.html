@@ -404,36 +404,32 @@ Seleccione un servidor y abra el explorador.
 
 </div>
 <div id="backup" class="subpanel"><div class="backup-header"><h2>💾 Backups del Sistema</h2><button class="btn btn-success" onclick="crearBackup()" id="btnCrearBackup">➕ Crear Backup Ahora</button></div><div class="info-box"><b>🎯 Opciones de Backup</b><br>Los backups de Issabel incluyen: <b>DB asterisk</b>, <b>/etc/asterisk</b>, sonidos y grabaciones.</div><div class="sched-box"><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="backupTipo" onchange="actualizarOpcionesBackup()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilBackup"><label>🌐 Servidor Issabel</label><select id="backupPerfil" onchange="actualizarUbicacionInfo()"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2" id="grupoDestinoBackup"><div class="form-group"><label>📍 ¿Dónde guardar?</label><select id="backupDestino" onchange="actualizarUbicacionInfo()"><option value="local">💾 En este servidor (Provisioner)</option><option value="remoto">🌐 En el servidor remoto (Issabel)</option></select></div><div class="form-group"><label>ℹ️ Ubicación</label><input id="backupUbicacionInfo" readonly></div></div></div><h3 id="vpBackupsDisponibles" tabindex="-1" style="margin:20px 0 10px">Backups disponibles</h3>
-<div class="form-group">
-    <label for="vpBackupFuente">Ubicación de las copias</label>
-    <select id="vpBackupFuente" onchange="vpCambiarFuenteBackups()">
-        <option value="">Esta instalación (copias locales)</option>
+<div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <label style="margin:0" for="vpBackupFuente">Servidor</label>
+    <select id="vpBackupFuente" onchange="vpCambiarFuenteBackups()" style="width:auto;max-width:100%">
+        <option value="">Esta instalación</option>
     </select>
-    <small id="vpBackupFuenteAyuda">Cargando perfiles de servidor…</small>
+    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()" hidden>Consultar</button>
 </div>
-<div id="vpBackupVistaRemota" hidden>
-    <button type="button" class="btn btn-secondary" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()">Consultar servidor</button>
-    <p id="vpBackupRemotosEstado" role="status" style="margin:10px 0"></p>
-    <div id="vpBackupRemotosLista"></div>
-</div>
-<div id="vpBackupVistaLocal">
 <div id="vpBackupAcciones" hidden>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span id="vpBackupContador" aria-live="polite">0 seleccionados</span>
-        <button type="button" class="btn btn-danger btn-sm" id="vpBackupEliminar" onclick="vpPedirEliminarBackups()" disabled>🗑️ Eliminar seleccionados</button>
         <button type="button" class="btn btn-secondary btn-sm" id="vpBackupTodos" onclick="vpSeleccionarTodosBackups()" disabled>Seleccionar todos</button>
         <button type="button" class="btn btn-secondary btn-sm" id="vpBackupLimpiar" onclick="vpLimpiarSeleccionBackups()" disabled>Quitar selección</button>
+        <button type="button" class="btn btn-danger btn-sm" id="vpBackupEliminar" onclick="vpPedirEliminarBackups()" disabled>🗑️ Eliminar seleccionados</button>
     </div>
-    <small id="vpBackupLimite" role="status" hidden>Podés borrar hasta 200 backups por vez. Desmarcá los que quieras dejar para otra tanda.</small>
+    <small id="vpBackupLimite" role="status" hidden>Podés borrar hasta 200 backups por vez.</small>
 </div>
-<div id="vpBackupResultado" role="status" style="overflow-wrap:anywhere"></div><div id="listaBackups"><div class="empty-state"><span>📦</span>Cargando...</div></div></div><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">📥 Restaurar desde Backup</h3><div class="info-box" style="background:#fff3cd;border-left-color:#f39c12"><b>⚠️ Advertencia:</b> Restaurar reemplazará la configuración actual.</div><div class="form-group"><label>Subir archivo (.tar.gz)</label><input type="file" id="fileRestore" accept=".tar.gz,.tgz" style="padding:8px"></div><button class="btn btn-warning" onclick="restaurarBackup()">🔐 Restaurar</button><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">⏰ Backup Automático Programado</h3><div class="info-box" style="background:#e8f5e9;border-left-color:#27ae60"><b>Automatiza tus backups</b> con las mismas opciones que el manual.</div><div id="schedEstadoInfo" class="sched-info" style="display:none"></div><div class="sched-box"><h4 style="margin-bottom:10px">📋 Configuración del Backup Programado</h4><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="schedTipo" onchange="actualizarOpcionesSched()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilSched"><label>🌐 Servidor Issabel</label><select id="schedPerfil"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2"><div class="form-group" id="grupoDestinoSched"><label>📍 ¿Dónde guardar?</label><select id="schedDestino"><option value="local">💾 En este servidor</option><option value="remoto">🌐 En el servidor remoto</option></select></div><div class="form-group"><label>🔁 Frecuencia</label><select id="schedFrecuencia"><option value="diario">📅 Diario</option><option value="semanal">📆 Semanal (Lunes)</option><option value="mensual">🗓️ Mensual (Día 1)</option></select></div></div><div class="grid-2"><div class="form-group"><label>🕐 Hora de ejecución</label><input type="time" id="schedHora" value="02:00"></div><div class="form-group"><label>🗑️ Retención (días)</label><input type="number" id="schedRetencion" value="30" min="1" max="365"></div></div><div class="form-group"><label>⚡ Estado</label><select id="schedActivo"><option value="false">❌ Desactivado</option><option value="true">✅ Activado</option></select></div></div><button class="btn btn-success" onclick="guardarProgramacion()">🔐 Guardar Programación</button><button class="btn btn-secondary" onclick="ejecutarAhora()">🔐 Ejecutar Ahora (prueba)</button></div></div>
+<div id="vpBackupResultado" role="status" style="overflow-wrap:anywhere"></div>
+<div id="listaBackups"><div class="empty-state"><span>📦</span>Cargando...</div></div>
+<hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">📥 Restaurar desde Backup</h3><div class="info-box" style="background:#fff3cd;border-left-color:#f39c12"><b>⚠️ Advertencia:</b> Restaurar reemplazará la configuración actual.</div><div class="form-group"><label>Subir archivo (.tar.gz)</label><input type="file" id="fileRestore" accept=".tar.gz,.tgz" style="padding:8px"></div><button class="btn btn-warning" onclick="restaurarBackup()">🔐 Restaurar</button><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">⏰ Backup Automático Programado</h3><div class="info-box" style="background:#e8f5e9;border-left-color:#27ae60"><b>Automatiza tus backups</b> con las mismas opciones que el manual.</div><div id="schedEstadoInfo" class="sched-info" style="display:none"></div><div class="sched-box"><h4 style="margin-bottom:10px">📋 Configuración del Backup Programado</h4><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="schedTipo" onchange="actualizarOpcionesSched()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilSched"><label>🌐 Servidor Issabel</label><select id="schedPerfil"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2"><div class="form-group" id="grupoDestinoSched"><label>📍 ¿Dónde guardar?</label><select id="schedDestino"><option value="local">💾 En este servidor</option><option value="remoto">🌐 En el servidor remoto</option></select></div><div class="form-group"><label>🔁 Frecuencia</label><select id="schedFrecuencia"><option value="diario">📅 Diario</option><option value="semanal">📆 Semanal (Lunes)</option><option value="mensual">🗓️ Mensual (Día 1)</option></select></div></div><div class="grid-2"><div class="form-group"><label>🕐 Hora de ejecución</label><input type="time" id="schedHora" value="02:00"></div><div class="form-group"><label>🗑️ Retención (días)</label><input type="number" id="schedRetencion" value="30" min="1" max="365"></div></div><div class="form-group"><label>⚡ Estado</label><select id="schedActivo"><option value="false">❌ Desactivado</option><option value="true">✅ Activado</option></select></div></div><button class="btn btn-success" onclick="guardarProgramacion()">🔐 Guardar Programación</button><button class="btn btn-secondary" onclick="ejecutarAhora()">🔐 Ejecutar Ahora (prueba)</button></div></div>
 
 <div id="mantenimiento" class="panel">
     <h2 style="margin-bottom:15px;">☁️ Mantenimiento</h2>
 
     <div class="card-neutral">
         <h3>💾 Backups guardados</h3>
-        <p style="margin:10px 0 12px;">Seleccioná una o varias copias locales para eliminarlas. No cambia la programación ni borra archivos de GitHub.</p>
+        <p style="margin:10px 0 12px;">Consultá, descargá o eliminá copias de esta instalación o de un servidor guardado. No cambia la programación ni borra archivos de GitHub.</p>
         <button type="button" class="btn btn-secondary" onclick="vpAbrirBackupsMantenimiento()">Gestionar backups</button>
     </div>
 
@@ -1024,287 +1020,291 @@ async function changePass(){const a=$('secActual').value,n=$('secNueva').value,c
 let vpBackupCarga = 0;
 let vpBackupSeleccion = new Map();
 let vpBackupOpciones = [];
-let vpBackupEliminando = false;
+let vpBackupFilas = [];
+let vpBackupHuella = '';
+let vpBackupOcupado = false;
+let vpBackupPerfilesCargando = false;
 const VP_BACKUP_MAX = 200;
 
 function vpAbrirBackupsMantenimiento() {
     document.querySelector("[onclick=\"showMain('sistemas')\"]").click();
     document.querySelector("#sistemas [onclick=\"showSub('sistemas','backup')\"]").click();
-    const heading = $('vpBackupsDisponibles');
-    if (heading) {
-        heading.focus();
-        heading.scrollIntoView({block: 'start'});
+    $('vpBackupsDisponibles').focus();
+    $('vpBackupsDisponibles').scrollIntoView({block:'start'});
+}
+
+async function vpCargarPerfilesBackups() {
+    if (vpBackupPerfilesCargando || vpBackupOcupado) return;
+    vpBackupPerfilesCargando = true;
+    try {
+        const r = await fetch('/api/perfiles', {cache:'no-store'});
+        const perfiles = await r.json();
+        if (!r.ok || !Array.isArray(perfiles)) return;
+        if (vpBackupOcupado) return;
+        const s = $('vpBackupFuente');
+        const anterior = s.value;
+        const vistos = new Set();
+        while (s.options.length > 1) s.remove(1);
+        for (const p of perfiles) {
+            if (typeof p.nombre !== 'string' || !p.nombre || vistos.has(p.nombre)) continue;
+            vistos.add(p.nombre);
+            const o = document.createElement('option');
+            o.value = p.nombre; o.textContent = p.nombre;
+            s.appendChild(o);
+        }
+        s.value = vistos.has(anterior) ? anterior : '';
+        if (anterior && !s.value) vpCambiarFuenteBackups();
+    } catch (e) {
+        // Un error de perfiles no impide consultar las copias de esta instalación.
+    } finally {
+        vpBackupPerfilesCargando = false;
     }
 }
 
+function vpBackupClave(b) {
+    return JSON.stringify([b.carpeta || b.perfil, b.nombre]);
+}
+
 function vpActualizarSeleccionBackups() {
-    const total = vpBackupSeleccion.size;
-    $('vpBackupContador').textContent = total + (total === 1 ? ' seleccionado' : ' seleccionados');
-    $('vpBackupEliminar').disabled = vpBackupEliminando || !total || total > VP_BACKUP_MAX;
-    $('vpBackupLimpiar').disabled = vpBackupEliminando || !total;
-    $('vpBackupTodos').disabled = vpBackupEliminando || !vpBackupOpciones.length || total === vpBackupOpciones.length;
-    $('vpBackupLimite').hidden = total <= VP_BACKUP_MAX;
-    $('listaBackups').querySelectorAll('input[type="checkbox"]').forEach(function (input) {
-        input.disabled = vpBackupEliminando;
-    });
+    const n = vpBackupSeleccion.size;
+    $('vpBackupContador').textContent = n + (n === 1 ? ' seleccionado' : ' seleccionados');
+    $('vpBackupLimpiar').disabled = vpBackupOcupado || !n;
+    $('vpBackupTodos').disabled = vpBackupOcupado || !vpBackupOpciones.length || n === vpBackupOpciones.length;
+    $('vpBackupEliminar').disabled = vpBackupOcupado || !n || n > VP_BACKUP_MAX;
+    $('vpBackupLimite').hidden = n <= VP_BACKUP_MAX;
+    $('vpBackupFuente').disabled = vpBackupOcupado;
+    $('vpBackupRemotosConsultar').disabled = vpBackupOcupado;
+    for (const o of vpBackupOpciones) {
+        o.check.disabled = o.download.disabled = o.del.disabled = vpBackupOcupado;
+    }
 }
 
 function vpSeleccionarTodosBackups() {
-    if (vpBackupEliminando) return;
-    vpBackupOpciones.forEach(function (opcion) {
-        opcion.check.checked = true;
-        vpBackupSeleccion.set(opcion.key, opcion.entry);
-    });
+    if (vpBackupOcupado) return;
+    for (const o of vpBackupOpciones) {
+        o.check.checked = true;
+        vpBackupSeleccion.set(vpBackupClave(o.b), o.b);
+    }
     vpActualizarSeleccionBackups();
 }
 
 function vpLimpiarSeleccionBackups() {
     vpBackupSeleccion.clear();
-    $('listaBackups').querySelectorAll('input[type="checkbox"]').forEach(function (input) {
-        input.checked = false;
-    });
+    for (const o of vpBackupOpciones) o.check.checked = false;
     vpActualizarSeleccionBackups();
 }
 
-let vpBackupsPerfilesCargando = false;
-
-async function vpCargarPerfilesBackups() {
-    if (vpBackupsPerfilesCargando || $('vpBackupFuente').disabled) return;
-    vpBackupsPerfilesCargando = true;
-    const select = $('vpBackupFuente');
-    try {
-        const respuesta = await fetch('/api/perfiles', {cache: 'no-store'});
-        const perfiles = await respuesta.json();
-        if (!respuesta.ok || !Array.isArray(perfiles)) throw new Error();
-        const anterior = select.value;
-        while (select.options.length > 1) select.remove(1);
-        const usados = new Set();
-        for (const perfil of perfiles) {
-            if (typeof perfil.nombre !== 'string' || !perfil.nombre || usados.has(perfil.nombre)) continue;
-            usados.add(perfil.nombre);
-            const option = document.createElement('option');
-            option.value = perfil.nombre;
-            option.textContent = 'Servidor: ' + perfil.nombre;
-            select.appendChild(option);
+function vpRenderBackups(filas, mensaje) {
+    vpBackupFilas = filas;
+    vpBackupOpciones = [];
+    vpBackupSeleccion.clear();
+    const lista = $('listaBackups');
+    lista.textContent = '';
+    const estado = $('vpBackupResultado');
+    estado.textContent = mensaje || '';
+    const fuente = $('vpBackupFuente').value;
+    const huella = vpBackupHuella;
+    if (!filas.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = fuente ? (mensaje ? ' ' : 'No hay backups disponibles en este servidor.') : '📭 No hay backups disponibles.';
+        lista.appendChild(empty);
+    }
+    const fragment = document.createDocumentFragment();
+    for (const backup of filas) {
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.style.flexWrap = 'wrap';
+        const info = document.createElement('div');
+        info.className = 'backup-item-info';
+        info.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:0';
+        const title = document.createElement('span');
+        title.style.cssText = 'min-width:0;overflow-wrap:anywhere';
+        const name = document.createElement('b');
+        name.textContent = '📦 ' + backup.nombre;
+        const detail = document.createElement('small');
+        detail.style.display = 'block';
+        detail.textContent = '🖥️ ' + backup.perfil + ' · 📅 ' + formatDate(backup.fecha) + ' · 💾 ' + formatBytes(backup.tamano);
+        if (backup.ubicacion) detail.title = backup.ubicacion;
+        title.appendChild(name); title.appendChild(detail);
+        const actions = document.createElement('div');
+        actions.className = 'backup-actions';
+        if (backup.revision) {
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.style.cssText = 'width:20px;height:20px;flex:0 0 20px';
+            check.setAttribute('aria-label', 'Seleccionar ' + backup.nombre + ' (' + backup.perfil + ')');
+            check.addEventListener('change', function () {
+                const key = vpBackupClave(backup);
+                if (check.checked) vpBackupSeleccion.set(key, backup);
+                else vpBackupSeleccion.delete(key);
+                vpActualizarSeleccionBackups();
+            });
+            info.appendChild(check);
+            const download = document.createElement('button');
+            download.type = 'button'; download.className = 'btn btn-primary btn-sm'; download.textContent = '⬇️ Descargar';
+            download.addEventListener('click', function () { vpDescargarBackupElegido(backup, fuente, huella); });
+            const del = document.createElement('button');
+            del.type = 'button'; del.className = 'btn btn-danger btn-sm'; del.textContent = '🗑️ Eliminar';
+            del.addEventListener('click', function () { vpPedirEliminarBackups([backup]); });
+            actions.appendChild(download); actions.appendChild(del);
+            vpBackupOpciones.push({b:backup, check:check, download:download, del:del});
         }
-        select.value = usados.has(anterior) ? anterior : '';
-        if (anterior && !select.value) vpCambiarFuenteBackups();
-        $('vpBackupFuenteAyuda').textContent = usados.size
-            ? 'Elegí un perfil guardado para consultar sus backups por SSH. En el servidor la vista es de solo lectura.'
-            : 'Para consultar otro servidor, primero guardá su perfil en Servidores.';
+        info.appendChild(title);
+        row.appendChild(info); row.appendChild(actions);
+        fragment.appendChild(row);
+    }
+    lista.appendChild(fragment);
+    $('vpBackupAcciones').hidden = !vpBackupOpciones.length;
+    vpActualizarSeleccionBackups();
+}
+
+async function loadBackups() {
+    vpCargarPerfilesBackups();
+    if ($('vpBackupFuente').value) return;
+    const id = ++vpBackupCarga;
+    vpRenderBackups([], 'Cargando backups…');
+    try {
+        const r = await fetch('/api/backups', {cache:'no-store'});
+        const d = await r.json();
+        if (id !== vpBackupCarga) return;
+        if (!r.ok || d.status !== 'ok' || !Array.isArray(d.backups)) throw new Error();
+        vpRenderBackups(d.backups, '');
     } catch (e) {
-        $('vpBackupFuenteAyuda').textContent = 'No pude cargar los perfiles. Volvé a abrir Backups para reintentar.';
-    } finally {
-        vpBackupsPerfilesCargando = false;
+        if (id === vpBackupCarga) vpRenderBackups([], 'No se pudieron cargar los backups.');
     }
 }
 
 function vpCambiarFuenteBackups() {
+    ++vpBackupCarga;
+    vpBackupHuella = '';
     const remoto = Boolean($('vpBackupFuente').value);
-    $('vpBackupVistaLocal').hidden = remoto;
-    $('vpBackupVistaRemota').hidden = !remoto;
-    $('vpBackupRemotosLista').textContent = '';
-    $('vpBackupRemotosEstado').textContent = '';
-    vpLimpiarSeleccionBackups();
+    $('vpBackupRemotosConsultar').hidden = !remoto;
+    if (remoto) vpRenderBackups([], 'Tocá Consultar para ver las copias de este servidor.');
+    else loadBackups();
 }
 
 function vpConsultarBackupsRemotos() {
     const nombre = $('vpBackupFuente').value;
-    if (!nombre) return;
-    openPasswordModal('Consultar backups del servidor', 'Servidor: ' + nombre + '. Ingresá la contraseña de administrador para consultar sus copias.', async function (password) {
-        const select = $('vpBackupFuente');
-        const boton = $('vpBackupRemotosConsultar');
-        if (select.value !== nombre || boton.disabled) {
-            return {status: 'error', message: 'Volvé a seleccionar el servidor para hacer la consulta.'};
-        }
-        select.disabled = boton.disabled = true;
-        const estado = $('vpBackupRemotosEstado');
-        const lista = $('vpBackupRemotosLista');
-        estado.textContent = 'Consultando el servidor…';
-        lista.textContent = '';
+    if (!nombre || vpBackupOcupado) return;
+    openPasswordModal('Consultar backups', 'Servidor: ' + nombre, async function (password) {
+        if (nombre !== $('vpBackupFuente').value || vpBackupOcupado) return {status:'error',message:'Volvé a elegir el servidor.'};
+        vpBackupOcupado = true;
+        vpBackupHuella = '';
+        vpRenderBackups([], 'Consultando ' + nombre + '…');
         try {
             const r = await fetch('/api/backup/remotos/listar', {
-                method: 'POST', cache: 'no-store',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({perfil_nombre: nombre, password: password})
+                method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({perfil_nombre:nombre, password:password})
             });
-            const datos = await r.json();
-            if (!r.ok || datos.status !== 'ok' || !Array.isArray(datos.backups)) {
-                const mensaje = datos.message || 'No se pudo consultar el servidor.';
-                if (r.status === 401) $('modalPassword').value = '';
-                estado.textContent = mensaje;
-                return {status: 'error', message: mensaje};
+            const d = await r.json();
+            if (!r.ok || d.status !== 'ok' || !Array.isArray(d.backups)) {
+                const mensaje = d.message || 'No se pudo consultar el servidor.';
+                $('vpBackupResultado').textContent = mensaje;
+                return {status:'error', message:mensaje};
             }
-            estado.textContent = datos.estado === 'sin_acceso'
-                ? 'No se pudieron leer las carpetas de backups de ' + nombre + '.'
-                : (datos.backups.length ? datos.backups.length + ' copias en ' + nombre + '.' : 'No se encontraron backups en ' + nombre + '.');
-            for (const aviso of datos.avisos || []) {
-                const p = document.createElement('p');
-                p.textContent = aviso;
-                lista.appendChild(p);
-            }
-            const filas = document.createDocumentFragment();
-            for (const backup of datos.backups) {
-                const row = document.createElement('div');
-                row.className = 'item';
-                row.style.overflowWrap = 'anywhere';
-                const info = document.createElement('div');
-                info.className = 'backup-item-info';
-                const titulo = document.createElement('b');
-                titulo.textContent = backup.nombre;
-                const detalle = document.createElement('small');
-                detalle.textContent = backup.perfil + ' · ' + formatDate(backup.fecha) + ' · ' + formatBytes(backup.tamano) + ' · ' + backup.ubicacion;
-                info.appendChild(titulo);
-                info.appendChild(detalle);
-                row.appendChild(info);
-                filas.appendChild(row);
-            }
-            lista.appendChild(filas);
+            vpBackupHuella = d.servidor_revision || '';
+            vpRenderBackups(d.backups, (d.avisos || []).join(' '));
             return true;
         } catch (e) {
-            estado.textContent = 'No se pudo completar la consulta.';
-            return {status: 'error', message: estado.textContent};
+            $('vpBackupResultado').textContent = 'No se pudo conectar con el servidor.';
+            return {status:'error',message:'No se pudo conectar con el servidor.'};
         } finally {
-            select.disabled = boton.disabled = false;
+            vpBackupOcupado = false;
+            vpActualizarSeleccionBackups();
         }
     }, 'Consultar servidor');
 }
 
-async function loadBackups(perfil='') {
-    vpCargarPerfilesBackups();
-    const query = perfil ? '?perfil_nombre=' + encodeURIComponent(perfil) : '';
-    const requestId = ++vpBackupCarga;
-    const lista = $('listaBackups');
-    vpBackupSeleccion.clear();
-    vpBackupOpciones = [];
-    $('vpBackupAcciones').hidden = true;
-    lista.textContent = 'Cargando backups…';
-    vpActualizarSeleccionBackups();
-    try {
-        const response = await fetch('/api/backups' + query, {cache: 'no-store'});
-        const data = await response.json();
-        if (requestId !== vpBackupCarga) return;
-        if (!response.ok || data.status !== 'ok' || !Array.isArray(data.backups)) {
-            throw new Error('No se pudieron cargar los backups.');
-        }
-        lista.textContent = '';
-        if (!data.backups.length) {
-            lista.textContent = 'No hay backups disponibles.';
-            return;
-        }
-
-        let seleccionable = false;
-        data.backups.forEach(function (backup) {
-            const row = document.createElement('div');
-            row.className = 'item';
-            row.style.flexWrap = 'wrap';
-            const info = document.createElement('label');
-            info.className = 'backup-item-info';
-            info.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:0;margin:0';
-            const title = document.createElement('span');
-            title.style.cssText = 'min-width:0;overflow-wrap:anywhere';
-            const name = document.createElement('b');
-            name.textContent = backup.nombre;
-            const detail = document.createElement('small');
-            detail.style.display = 'block';
-            detail.textContent = backup.perfil + ' · ' + formatDate(backup.fecha) + ' · ' + formatBytes(backup.tamano);
-
-            if (typeof backup.revision === 'string' && backup.revision) {
-                seleccionable = true;
-                const entry = {nombre: backup.nombre, perfil: backup.perfil, revision: backup.revision};
-                const key = JSON.stringify([entry.perfil, entry.nombre]);
-                const check = document.createElement('input');
-                check.type = 'checkbox';
-                check.style.cssText = 'width:20px;height:20px;flex:0 0 20px;accent-color:#2563eb';
-                check.setAttribute('aria-label', 'Seleccionar ' + entry.nombre + ' (' + entry.perfil + ')');
-                vpBackupOpciones.push({check: check, key: key, entry: entry});
-                check.addEventListener('change', function () {
-                    if (check.checked) {
-                        vpBackupSeleccion.set(key, entry);
-                    } else {
-                        vpBackupSeleccion.delete(key);
-                    }
-                    vpActualizarSeleccionBackups();
-                });
-                info.appendChild(check);
-            }
-
-            title.appendChild(name);
-            title.appendChild(detail);
-            info.appendChild(title);
-            row.appendChild(info);
-
-            const acciones = document.createElement('div');
-            acciones.className = 'backup-actions';
-            const download = document.createElement('button');
-            download.type = 'button';
-            download.className = 'btn btn-primary btn-sm';
-            download.textContent = '⬇️ Descargar';
-            download.addEventListener('click', function () { descargarBackup(backup.nombre, backup.perfil); });
-            acciones.appendChild(download);
-            row.appendChild(acciones);
-            lista.appendChild(row);
-        });
-        $('vpBackupAcciones').hidden = !seleccionable;
-        vpActualizarSeleccionBackups();
-    } catch (e) {
-        if (requestId === vpBackupCarga) lista.textContent = 'No se pudieron cargar los backups.';
-    }
-}
-
-function vpPedirEliminarBackups() {
-    if (vpBackupEliminando || !vpBackupSeleccion.size || vpBackupSeleccion.size > VP_BACKUP_MAX) return;
-    const elegidos = Array.from(vpBackupSeleccion.values());
+function vpPedirEliminarBackups(una) {
+    const elegidos = una || Array.from(vpBackupSeleccion.values());
+    if (vpBackupOcupado || !elegidos.length || elegidos.length > VP_BACKUP_MAX) return;
+    const fuente = $('vpBackupFuente').value;
+    const huella = vpBackupHuella;
     openPasswordModal(
         'Eliminar ' + elegidos.length + (elegidos.length === 1 ? ' backup' : ' backups'),
-        'Revisá la selección. El borrado es definitivo y solo afecta a estas copias locales.',
-        async function (pw) {
-            if (vpBackupEliminando) return {status: 'error', message: 'Ya se está procesando esta selección.'};
-            vpBackupEliminando = true;
+        'Origen: ' + (fuente || 'Esta instalación') + '. El borrado es definitivo.',
+        async function (password) {
+            if (vpBackupOcupado || fuente !== $('vpBackupFuente').value || huella !== vpBackupHuella) {
+                return {status:'error',message:'La ubicación cambió. Volvé a seleccionar las copias.'};
+            }
+            vpBackupOcupado = true;
             vpActualizarSeleccionBackups();
             try {
                 const resp = await fetch('/api/backup/eliminar-seleccion', {
-                    method: 'POST', cache: 'no-store',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({password: pw, backups: elegidos})
+                    method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({password:password, backups:elegidos, perfil_servidor:fuente, servidor_revision:huella})
                 });
-                const data = await resp.json();
-                if (resp.status === 409 && data.status === 'stale') {
-                    await loadBackups();
-                    showAlert(data.message, false);
+                const d = await resp.json();
+                if (resp.status === 409 && d.status === 'stale') {
+                    vpBackupHuella = '';
+                    vpRenderBackups([], d.message);
+                    if (!fuente) await loadBackups();
+                    showAlert(d.message, false);
                     return true;
                 }
-                if (!resp.ok || (data.status !== 'ok' && data.status !== 'partial')) {
-                    if (resp.status === 401) $('modalPassword').value = '';
-                    return {status: 'error', message: data.message || 'No se pudo eliminar la selección.'};
+                if (!resp.ok || (d.status !== 'ok' && d.status !== 'partial')) {
+                    return {status:'error',message:d.message || 'No se pudo eliminar la selección.'};
                 }
-                await loadBackups();
-                const resultado = $('vpBackupResultado');
-                resultado.textContent = data.message;
-                if (data.status === 'partial' && Array.isArray(data.fallidos)) {
-                    resultado.textContent += ' ' + data.fallidos.map(function (b) {
-                        return b.nombre + ' (' + b.perfil + ')';
-                    }).join(', ');
-                }
-                showAlert(data.message, data.status === 'ok');
+                const borrados = new Set(d.eliminados.map(vpBackupClave));
+                const fallidos = (d.fallidos || []).map(function (b) { return b.nombre; });
+                vpRenderBackups(vpBackupFilas.filter(b=>!borrados.has(vpBackupClave(b))),
+                    d.message + (fallidos.length ? ' ' + fallidos.join(', ') : ''));
                 return true;
             } catch (e) {
-                await loadBackups();
-                showAlert('No se pudo confirmar el resultado. Se volvió a cargar la lista; revisala antes de intentar de nuevo.', false);
+                vpBackupHuella = '';
+                vpRenderBackups([], 'No pude confirmar el resultado. Volvé a consultar antes de intentar de nuevo.');
+                if (!fuente) await loadBackups();
                 return true;
             } finally {
-                vpBackupEliminando = false;
+                vpBackupOcupado = false;
                 vpActualizarSeleccionBackups();
             }
-        },
-        '🗑️ Confirmar borrado'
+        }, '🗑️ Confirmar borrado'
     );
     const lista = document.createElement('span');
     lista.style.cssText = 'display:block;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;max-height:32vh;margin-top:8px';
     lista.tabIndex = 0;
-    lista.setAttribute('aria-label', 'Backups que se van a eliminar');
-    lista.textContent = elegidos.map(function (b) { return '• ' + b.nombre + ' (' + b.perfil + ')'; }).join('\n');
+    lista.textContent = elegidos.map(function (b) {
+        return '• ' + b.nombre + ' (' + (b.ubicacion || b.perfil) + ')';
+    }).join('\n');
     $('modalMessage').appendChild(lista);
+}
+
+function vpDescargarBackupElegido(backup, fuente, huella) {
+    openPasswordModal(
+        'Descargar backup',
+        backup.nombre + ' · ' + (fuente || 'Esta instalación'),
+        async function (password) {
+            try {
+                const resp = await fetch('/api/backup/preparar-descarga', {
+                    method: 'POST', cache: 'no-store',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({password: password, perfil_servidor: fuente, servidor_revision: huella, backup: backup})
+                });
+                const d = await resp.json();
+                if (!resp.ok || d.status !== 'ok' || !/^\/api\/backup\/descarga-archivo\/[a-f0-9]{64}$/.test(d.url || '')) {
+                    return {status: 'error', message: d.message || 'No se pudo preparar la descarga.'};
+                }
+                const url = new URL(d.url, window.location.origin);
+                // El WebView actual deriva las URLs HTTP ajenas a su host exacto al navegador.
+                // En Android localhost sigue siendo el mismo dispositivo y el mismo puerto Flask.
+                if (window.VoipProvisionerAndroid && url.hostname === '127.0.0.1' && url.protocol === 'http:') {
+                    url.hostname = 'localhost';
+                }
+                const link = document.createElement('a');
+                link.href = url.href;
+                link.rel = 'noreferrer';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                return true;
+            } catch (e) {
+                return {status: 'error', message: 'No se pudo iniciar la descarga.'};
+            }
+        },
+        'Descargar'
+    );
 }
 
 async function crearBackup(){const b=$('btnCrearBackup'),o=b.innerHTML;b.disabled=true;b.innerHTML='<span class="spinner"></span>Creando...';const tipo=$('backupTipo').value,perfil=$('backupPerfil').value,destino=$('backupDestino').value;if(tipo==='issabel'&&!perfil){showAlert('Selecciona un servidor Issabel',false);b.disabled=false;b.innerHTML=o;return}try{const r=await fetch('/api/backup/crear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo,perfil_nombre:tipo==='issabel'?perfil:'',destino:tipo==='issabel'?destino:'local'})}),t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error('El servidor no devolvió JSON (HTTP '+r.status+').')}showAlert(d.message||(d.status==='ok'?'Guardado':'Error'),d.status==='ok');if(d.status==='ok')loadBackups()}catch(e){showAlert('Error: '+e.message,false)}finally{b.disabled=false;b.innerHTML=o}}function descargarBackup(n,p=''){window.location.href='/api/backup/descargar/'+encodeURIComponent(n)+(p&&p!=='Provisioner'?'?perfil='+encodeURIComponent(p):'')}

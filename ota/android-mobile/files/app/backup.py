@@ -243,83 +243,205 @@ def listar_backups(perfil_nombre=''):
     return sorted(backups, key=lambda item: (item['fecha'], item['perfil'], item['nombre']), reverse=True)
 
 
-def listar_backups_remotos(perfil_nombre):
-    """Consulta por SFTP las carpetas de backup del servidor elegido."""
-    if not isinstance(perfil_nombre, str) or not perfil_nombre.strip() or len(perfil_nombre) > 255:
+_BACKUP_CARPETAS_REMOTAS = {
+    'provisioner': ('VoIP Provisioner', '/opt/backup/voip-provisioner'),
+    'provisioner_anterior': ('VoIP Provisioner', '/opt/voip-provisioner/backups/_provisioner'),
+    'issabel': ('Issabel', '/opt/backup/Issabel'),
+    'issabel_remoto': ('Issabel', '/root/backups_issabel'),
+}
+
+
+def _backup_hex_seguro(valor):
+    return (isinstance(valor, str) and len(valor) == 64
+            and all(c in '0123456789abcdef' for c in valor))
+
+
+def _backup_conectar_remoto(nombre, huella_esperada=''):
+    """Respeta known_hosts en la primera consulta; fija la clave para las acciones."""
+    import paramiko
+    from hmac import compare_digest
+    if not isinstance(nombre, str) or not nombre.strip() or len(nombre) > 255:
         raise ValueError('Elegí un perfil de servidor guardado.')
-    perfil = buscar_perfil(perfil_nombre)
+    perfil = buscar_perfil(nombre)
     if not perfil:
         raise ValueError('El perfil seleccionado ya no existe.')
+    if huella_esperada and not _backup_hex_seguro(huella_esperada):
+        raise ValueError('Volvé a consultar el servidor.')
 
-    # Son rutas del servidor Linux, no las carpetas locales de Windows/Android.
-    carpetas = (
-        ('VoIP Provisioner', '/opt/backup/voip-provisioner'),
-        ('VoIP Provisioner (ruta anterior)', '/opt/voip-provisioner/backups/_provisioner'),
-        ('Issabel', '/opt/backup/Issabel'),
-        ('Issabel (guardado en servidor)', '/root/backups_issabel'),
-    )
-    sftp = transport = None
+    class MismoServidor(paramiko.MissingHostKeyPolicy):
+        def missing_host_key(self, client, hostname, key):
+            if not compare_digest(hashlib.sha256(key.asbytes()).hexdigest(), huella_esperada):
+                raise paramiko.SSHException('Cambió la clave SSH del servidor.')
+
+    client = paramiko.SSHClient()
     try:
-        sftp, transport = conectar_sftp(
-            perfil['host'], int(perfil.get('puerto', 22)), perfil['usuario'],
-            perfil['password'], '/opt/backup', perfil.get('ssh_compat', False)
+        if huella_esperada:
+            client.set_missing_host_key_policy(MismoServidor())
+        else:
+            client.load_system_host_keys()
+            # Misma confianza inicial que los perfiles actuales de Provisioner.
+            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client.connect(
+            hostname=perfil['host'], port=int(perfil.get('puerto', 22)), username=perfil['usuario'],
+            password=perfil['password'], timeout=10, banner_timeout=10, auth_timeout=10,
+            allow_agent=False, look_for_keys=False
         )
-        if sftp is None:
-            raise ConnectionError()
-        sftp.get_channel().settimeout(12)
+        huella = hashlib.sha256(client.get_transport().get_remote_server_key().asbytes()).hexdigest()
+        sftp = client.open_sftp()
+        sftp.get_channel().settimeout(15)
+        return sftp, client, huella
+    except Exception:
+        client.close()
+        raise ConnectionError('No pude confirmar la conexión SSH con el servidor seleccionado. Volvé a consultar el perfil.')
+
+
+def _backup_revision_remota(info, ruta, huella):
+    campos = (huella, ruta, info.st_size, info.st_mtime, info.st_mode)
+    return hashlib.sha256(repr(campos).encode('utf-8')).hexdigest()
+
+
+def _backup_entrada_remota(sftp, item, huella):
+    import posixpath
+    if not isinstance(item, dict):
+        raise ValueError('La copia seleccionada no es válida.')
+    carpeta, nombre, revision = (item.get('carpeta'), item.get('nombre'), item.get('revision'))
+    if (not isinstance(carpeta, str) or carpeta not in _BACKUP_CARPETAS_REMOTAS
+            or not _backup_nombre_valido(nombre) or not _backup_hex_seguro(revision)):
+        raise ValueError('La copia seleccionada no es válida.')
+    ruta = posixpath.join(sftp.normalize(_BACKUP_CARPETAS_REMOTAS[carpeta][1]), nombre)
+    info = sftp.lstat(ruta)
+    if not stat.S_ISREG(info.st_mode or 0) or _backup_revision_remota(info, ruta, huella) != revision:
+        raise FileNotFoundError('Una copia cambió o ya no está. Volvé a consultar el servidor.')
+    return ruta, info
+
+
+def listar_backups_remotos(perfil_nombre):
+    import posixpath
+    from errno import ENOENT, EACCES, EPERM
+    sftp, client, huella = _backup_conectar_remoto(perfil_nombre)
+    try:
         backups, avisos = [], []
-        carpetas_leidas, faltantes = 0, 0
+        carpetas_leidas = 0
         destinos = set()
-        from errno import ENOENT, EACCES, EPERM
-        for tipo, ruta in carpetas:
+        for clave, (tipo, ruta) in _BACKUP_CARPETAS_REMOTAS.items():
             try:
                 destino = sftp.normalize(ruta)
                 if destino in destinos:
                     continue
-                datos = []
-                listado = sftp.listdir_iter(ruta, read_aheads=1)
-                for idx, info in enumerate(listado):
-                    if idx >= 5000:
-                        avisos.append(tipo + ': solo se leyeron las primeras 5.000 entradas.')
-                        listado.close()
-                        break
-                    if not _backup_nombre_valido(info.filename) or not stat.S_ISREG(info.st_mode or 0):
+                nuevos = []
+                for info in sftp.listdir_attr(destino):
+                    if (not _backup_nombre_valido(info.filename) or not stat.S_ISREG(info.st_mode or 0)
+                            or info.st_size is None or info.st_mtime is None):
                         continue
-                    if info.st_mtime is None or info.st_size is None:
-                        continue
-                    datos.append({
-                        'nombre': info.filename, 'perfil': tipo, 'ubicacion': ruta,
-                        'fecha': datetime.fromtimestamp(info.st_mtime).isoformat(),
-                        'tamano': info.st_size
+                    nuevos.append({
+                        'nombre': info.filename, 'perfil': tipo, 'carpeta': clave,
+                        'ubicacion': ruta, 'fecha': datetime.fromtimestamp(info.st_mtime).isoformat(),
+                        'tamano': info.st_size,
+                        'revision': _backup_revision_remota(info, posixpath.join(destino, info.filename), huella)
                     })
                 carpetas_leidas += 1
                 destinos.add(destino)
-                backups.extend(datos)
+                backups.extend(nuevos)
             except OSError as exc:
-                if exc.errno == ENOENT:
-                    faltantes += 1
-                elif exc.errno in (EACCES, EPERM):
-                    avisos.append(tipo + ': el usuario SSH no tiene permiso para leer esta carpeta.')
-                else:
+                if exc.errno in (EACCES, EPERM):
+                    avisos.append(tipo + ': el usuario SSH no puede leer ' + ruta + '.')
+                elif exc.errno != ENOENT:
                     avisos.append(tipo + ': no se pudo leer esta carpeta por SFTP.')
-        if not carpetas_leidas and avisos:
-            return {'estado': 'sin_acceso', 'backups': [], 'avisos': avisos}
-        if not carpetas_leidas and faltantes:
+        if not carpetas_leidas and not avisos:
             avisos.append('No se encontraron las carpetas habituales de backups en este servidor.')
         backups.sort(key=lambda item: (item['fecha'], item['nombre']), reverse=True)
-        return {'estado': 'ok', 'backups': backups, 'avisos': avisos}
-    except ConnectionError:
-        raise
-    except Exception:
-        # No devolver credenciales, host ni detalles de Paramiko al navegador.
-        raise ConnectionError('No se pudo consultar el servidor por SFTP.')
+        return {
+            'estado': 'sin_acceso' if not carpetas_leidas and avisos else 'ok',
+            'backups': backups, 'avisos': avisos, 'servidor_revision': huella
+        }
     finally:
-        for recurso in (sftp, transport):
-            if recurso is not None:
+        try:
+            sftp.close()
+        finally:
+            client.close()
+
+
+def eliminar_backups_remotos(perfil, huella, seleccion):
+    if not _backup_hex_seguro(huella) or not isinstance(seleccion, list) or not 1 <= len(seleccion) <= MAX_BACKUPS_PER_DELETE:
+        raise ValueError('Volvé a consultar el servidor y seleccioná entre 1 y {} copias.'.format(MAX_BACKUPS_PER_DELETE))
+    sftp, client, clave = _backup_conectar_remoto(perfil, huella)
+    eliminados, fallidos = [], []
+    try:
+        with _BACKUP_DELETE_LOCK:
+            lote = []
+            vistos = set()
+            for item in seleccion:
                 try:
-                    recurso.close()
-                except Exception:
-                    pass
+                    ruta, _ = _backup_entrada_remota(sftp, item, clave)
+                except OSError:
+                    raise FileNotFoundError('Una copia cambió o no se puede acceder. Volvé a consultar el servidor.')
+                if ruta in vistos:
+                    raise ValueError('La selección contiene un backup duplicado.')
+                vistos.add(ruta)
+                lote.append((ruta, item))
+            for ruta, item in lote:
+                fila = {'nombre': item['nombre'], 'perfil': _BACKUP_CARPETAS_REMOTAS[item['carpeta']][0], 'carpeta': item['carpeta']}
+                try:
+                    ruta_actual, _ = _backup_entrada_remota(sftp, item, clave)
+                    if ruta_actual != ruta:
+                        raise ValueError('Cambió la carpeta de la copia.')
+                    sftp.remove(ruta)
+                    eliminados.append(fila)
+                except (OSError, ValueError):
+                    fallidos.append(fila)
+        return eliminados, fallidos
+    finally:
+        try:
+            sftp.close()
+        finally:
+            client.close()
+
+
+def abrir_backup_descarga(perfil, huella, item):
+    """Entrega un flujo y una función para cerrar todos los recursos."""
+    if perfil:
+        if not _backup_hex_seguro(huella):
+            raise ValueError('Volvé a consultar el servidor.')
+        sftp, client, clave = _backup_conectar_remoto(perfil, huella)
+        archivo = None
+
+        def cerrar():
+            for recurso in (archivo, sftp, client):
+                if recurso is not None:
+                    try:
+                        recurso.close()
+                    except Exception:
+                        pass
+
+        try:
+            ruta, _ = _backup_entrada_remota(sftp, item, clave)
+            archivo = sftp.open(ruta, 'rb', bufsize=128 * 1024)
+            info = archivo.stat()
+            if _backup_revision_remota(info, ruta, clave) != item['revision']:
+                raise FileNotFoundError('La copia cambió.')
+            return archivo, info.st_size, cerrar
+        except Exception:
+            cerrar()
+            raise
+
+    if (not isinstance(item, dict) or not _backup_nombre_valido(item.get('nombre'))
+            or not _backup_hex_seguro(item.get('revision'))):
+        raise ValueError('La copia seleccionada no es válida.')
+    grupo = item.get('perfil')
+    if grupo not in ('Provisioner', 'Issabel'):
+        raise ValueError('La carpeta local no es válida.')
+    ruta = os.path.join(_backup_directorios()[grupo], item['nombre'])
+    if _backup_revision(_backup_regular(ruta)) != item['revision']:
+        raise FileNotFoundError('La copia cambió.')
+    archivo = open(ruta, 'rb')
+    try:
+        info = os.fstat(archivo.fileno())
+        if not stat.S_ISREG(info.st_mode) or _backup_revision(info) != item['revision']:
+            raise FileNotFoundError('La copia cambió.')
+    except Exception:
+        archivo.close()
+        raise
+    return archivo, info.st_size, archivo.close
 
 
 def eliminar_backups_seleccionados(seleccion):
