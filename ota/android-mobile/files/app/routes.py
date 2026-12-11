@@ -8013,6 +8013,47 @@ def api_eliminar_backup(nombre):
         logger.error("Error eliminando backup: {}".format(e))
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
+@main_bp.route('/api/backup/eliminar-seleccion', methods=['POST'])
+def api_eliminar_backups_seleccionados():
+    """Borra solamente las copias locales enumeradas y confirmadas."""
+    from hmac import compare_digest
+    from app.backup import eliminar_backups_seleccionados
+
+    if (request.content_length or 0) > 256 * 1024:
+        return jsonify({'status': 'error', 'message': 'La selección es demasiado grande.'}), 413
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify({'status': 'error', 'message': 'La selección no es válida.'}), 400
+
+    cfg = cargar_config()
+    admin = (cfg.get('seguridad') or {}).get('admin_password')
+    password = datos.get('password')
+    try:
+        autorizado = (isinstance(admin, str) and bool(admin) and isinstance(password, str)
+                      and compare_digest(admin.encode('utf-8'), password.encode('utf-8')))
+    except UnicodeError:
+        autorizado = False
+    if not autorizado:
+        return jsonify({'status': 'error', 'message': 'Contraseña de administrador incorrecta.'}), 401
+
+    try:
+        eliminados, fallidos = eliminar_backups_seleccionados(datos.get('backups'))
+    except ValueError as exc:
+        return jsonify({'status': 'error', 'message': str(exc)}), 400
+    except FileNotFoundError as exc:
+        return jsonify({'status': 'stale', 'message': str(exc)}), 409
+
+    mensaje = 'Backups eliminados: {}.'.format(len(eliminados))
+    if fallidos:
+        mensaje += ' No se pudieron eliminar: {}.'.format(len(fallidos))
+    return jsonify({
+        'status': 'partial' if fallidos else 'ok',
+        'message': mensaje,
+        'eliminados': eliminados,
+        'fallidos': fallidos
+    })
+
+
 @main_bp.route('/api/backup/restaurar', methods=['POST'])
 def api_restaurar_backup():
     try:

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "2b019aa76f46513943da67a369ce1e65ad7e435c",
-  "updated_at": "2026-12-10T00:17:09.595427+00:00",
+  "source_commit": "cd8ede029c460901e498aa36fc7bd335aa6875d4",
+  "updated_at": "2026-12-11T21:07:33.791087+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -19,7 +19,8 @@
     },
     {
       "path": "app/backup.py",
-      "sha256": "ccc65c37a734af32d8067aa0913b638c13e043dc17ad0273eeb65c2f30ed5c50"
+      "sha256": "b73c289d7958ec13ceb594357ee2c0fa457896d0dd9ec832a63515516090fd12",
+      "size": 28437
     },
     {
       "path": "app/config.py",
@@ -63,8 +64,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "3fde7b61d93e02e7d5d1b35910208956f821a6ccd550e9cc5fed49979fa7a6f4",
-      "size": 688750
+      "sha256": "6d11ef912c4bcdb066ba378de304e6460cda4ea69049e72ba3e44653bcd7e35b",
+      "size": 690469
     },
     {
       "path": "app/ssh_client.py",
@@ -171,8 +172,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "0680277f9097996fe508df67d0d507aaf6d2c42e2daeafa8d9c9dc5bd9ee8f9c",
-      "size": 125486
+      "sha256": "5c131e5f723806fc834f2c5b79309dfaef4fe53b6fc30b08cc3c42b3cf483ee9",
+      "size": 130464
     },
     {
       "path": "templates/dashboard.html",
@@ -4334,6 +4335,11 @@
     },
     {
       "source_commit": "2b019aa76f46513943da67a369ce1e65ad7e435c",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "cd8ede029c460901e498aa36fc7bd335aa6875d4",
       "requires_full_update": false,
       "full_update_paths": []
     }

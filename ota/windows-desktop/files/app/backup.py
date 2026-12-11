@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import logging
 import threading
+import hashlib
+import stat
 from datetime import datetime, timedelta
 from app.config import DATA_FOLDER, cargar_config, cargar_perfiles, buscar_perfil, get_excel_file
 from app.ssh_client import ejecutar_comando_ssh, conectar_sftp
@@ -181,50 +183,135 @@ echo "{temp_dir}/{nombre}"
             ejecutar_comando_ssh(pf, f"rm -rf {temp_dir}")
             return False, f"Error descargando backup: {str(e)[:200]}", 0
 
+_BACKUP_DELETE_LOCK = threading.Lock()
+MAX_BACKUPS_PER_DELETE = 200
+
+
+def _backup_directorios():
+    return {'Provisioner': PROVISIONER_BACKUP_DIR, 'Issabel': ISSABEL_BACKUP_DIR}
+
+
+def _backup_nombre_valido(nombre):
+    return (
+        isinstance(nombre, str) and 0 < len(nombre) <= 255
+        and nombre.endswith(('.tar.gz', '.tgz'))
+        and not any(c in nombre for c in '/\\:')
+        and not any(ord(c) < 32 or ord(c) == 127 for c in nombre)
+    )
+
+
+def _backup_revision(info):
+    # Opaque snapshot for stale selections; not a substitute for authentication.
+    fields = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return hashlib.sha256(repr(fields).encode('ascii')).hexdigest()
+
+
+def _backup_regular(ruta):
+    info = os.lstat(ruta)
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError('La ruta no corresponde a un archivo de backup regular.')
+    return info
+
+
 def listar_backups(perfil_nombre=''):
-    """Lista los backups de ambas carpetas"""
+    """Lista las copias locales de ambas carpetas, de más nuevas a más antiguas."""
     backups = []
-    try:
-        dirs_a_revisar = [
-            ('Provisioner', PROVISIONER_BACKUP_DIR),
-            ('Issabel', ISSABEL_BACKUP_DIR)
-        ]
-        
-        for perfil_tag, dir_path in dirs_a_revisar:
-            if not os.path.exists(dir_path):
+    for perfil, carpeta in _backup_directorios().items():
+        try:
+            nombres = os.listdir(carpeta)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            logger.warning("No se pudo listar el directorio de backups (%s)", perfil)
+            continue
+        for nombre in nombres:
+            if not _backup_nombre_valido(nombre):
                 continue
-            for f in os.listdir(dir_path):
-                if f.endswith('.tar.gz') or f.endswith('.tgz'):
-                    filepath = os.path.join(dir_path, f)
-                    try:
-                        stat = os.stat(filepath)
-                        backups.append({
-                            'nombre': f,
-                            'perfil': perfil_tag,
-                            'fecha': datetime.fromtimestamp(stat.st_mtime).isoformat(),
-                            'tamano': stat.st_size,
-                            'ruta': filepath
-                        })
-                    except Exception as e:
-                        logger.warning(f"No se pudo leer {filepath}: {e}")
-        
-        backups.sort(key=lambda x: x['fecha'], reverse=True)
-        return backups
-    except Exception as e:
-        logger.error(f"Error listando backups: {e}", exc_info=True)
-        return []
+            ruta = os.path.join(carpeta, nombre)
+            try:
+                info = _backup_regular(ruta)
+                backups.append({
+                    'nombre': nombre,
+                    'perfil': perfil,
+                    'fecha': datetime.fromtimestamp(info.st_mtime).isoformat(),
+                    'tamano': info.st_size,
+                    'ruta': ruta,
+                    'revision': _backup_revision(info)
+                })
+            except (ValueError, OSError):
+                continue
+    return sorted(backups, key=lambda item: (item['fecha'], item['perfil'], item['nombre']), reverse=True)
+
+
+def eliminar_backups_seleccionados(seleccion):
+    """Valida todo el lote antes de borrar; reporta fallos de E/S por archivo."""
+    if not isinstance(seleccion, list) or not 1 <= len(seleccion) <= MAX_BACKUPS_PER_DELETE:
+        raise ValueError('Seleccioná entre 1 y {} backups.'.format(MAX_BACKUPS_PER_DELETE))
+
+    carpetas = _backup_directorios()
+    vistos = set()
+    lote = []
+    for item in seleccion:
+        if not isinstance(item, dict):
+            raise ValueError('La selección no es válida.')
+        perfil, nombre, revision = (item.get('perfil'), item.get('nombre'), item.get('revision'))
+        if (
+            not isinstance(perfil, str) or perfil not in carpetas
+            or not _backup_nombre_valido(nombre)
+            or not isinstance(revision, str) or len(revision) != 64
+            or any(c not in '0123456789abcdef' for c in revision)
+        ):
+            raise ValueError('La selección no es válida.')
+        clave = (perfil, os.path.normcase(nombre))
+        if clave in vistos:
+            raise ValueError('La selección contiene un backup duplicado.')
+        vistos.add(clave)
+        lote.append((perfil, nombre, revision, os.path.join(carpetas[perfil], nombre)))
+
+    def validar(ruta, revision):
+        return _backup_revision(_backup_regular(ruta)) == revision
+
+    eliminados, fallidos = [], []
+    with _BACKUP_DELETE_LOCK:
+        # No se toca ningún archivo si cambió uno de los confirmados.
+        for perfil, nombre, revision, ruta in lote:
+            try:
+                vigente = validar(ruta, revision)
+            except (OSError, ValueError):
+                vigente = False
+            if not vigente:
+                raise FileNotFoundError('Una de las copias cambió o ya no está. Volvé a seleccionarlas.')
+
+        for perfil, nombre, revision, ruta in lote:
+            item = {'perfil': perfil, 'nombre': nombre}
+            try:
+                if not validar(ruta, revision):
+                    raise ValueError('El archivo cambió.')
+                os.unlink(ruta)
+                eliminados.append(item)
+            except (OSError, ValueError):
+                logger.warning("No se pudo eliminar el backup seleccionado (%s)", perfil)
+                fallidos.append(item)
+    return eliminados, fallidos
+
 
 def eliminar_backup(nombre, perfil_nombre=''):
-    """Elimina un backup buscando en ambas carpetas"""
+    """Compatibilidad con la ruta individual; no adivina entre duplicados."""
+    if not _backup_nombre_valido(nombre):
+        return False, 'Nombre de backup no válido.'
+    alias = {'_provisioner': 'Provisioner', 'Provisioner': 'Provisioner', 'Issabel': 'Issabel'}
+    if not isinstance(perfil_nombre, str) or (perfil_nombre and perfil_nombre not in alias):
+        return False, 'Carpeta de backup no válida.'
+    candidatos = [b for b in listar_backups()
+                  if b['nombre'] == nombre and (not perfil_nombre or b['perfil'] == alias[perfil_nombre])]
+    if len(candidatos) != 1:
+        return False, 'Backup no encontrado o ambiguo.'
     try:
-        for carpeta in [PROVISIONER_BACKUP_DIR, ISSABEL_BACKUP_DIR]:
-            filepath = os.path.join(carpeta, nombre)
-            if os.path.exists(filepath):
-                os.remove(filepath)
-                return True, "Backup eliminado"
-        return False, "Backup no encontrado"
-    except Exception as e:
-        return False, str(e)
+        eliminados, _ = eliminar_backups_seleccionados(candidatos)
+    except (OSError, ValueError):
+        return False, 'No se pudo eliminar el backup.'
+    return (True, 'Backup eliminado') if eliminados else (False, 'No se pudo eliminar el backup.')
+
 
 def restaurar_backup(ruta_archivo, reiniciar_servicio=False):
     """Restaura un backup del provisioner"""

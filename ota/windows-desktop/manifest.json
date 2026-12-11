@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "c1cbf5bb65a66d59212624245cc69b94cec1c34d",
-  "updated_at": "2026-12-09T23:23:26.940568+00:00",
+  "source_commit": "e6acc1c4ebe8b2c58fc76b7ce9ab5df347eea5c5",
+  "updated_at": "2026-12-11T21:07:33.649413+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -21,8 +21,8 @@
     },
     {
       "path": "app/backup.py",
-      "sha256": "e1c9af7318b91a20abed32716f5e41089c3907770f0cdc168660352cee76e141",
-      "size": 25558
+      "sha256": "f0abfe48e0bf99ffcb443e3613098d93e504ad88de1d4ed51c42cb25b0935417",
+      "size": 29285
     },
     {
       "path": "app/config.py",
@@ -76,8 +76,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "608f87596801f5e8b45431b02346ef2d352eaf02024b6750d5cb1cb8178b472e",
-      "size": 706552
+      "sha256": "c2f52caef7f0d0313be6db75f644ce58165a8f16332de15ac00e9bf64a88c813",
+      "size": 708312
     },
     {
       "path": "app/ssh_client.py",
@@ -201,8 +201,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "9e29ed5b17c5be96c4eecee7aa7123ae16f74bc0aaf89dfdc7aae5280f0b2702",
-      "size": 129972
+      "sha256": "f31addfd82896c22b46fd9c448c72f5c266a81839f254e0cbdaf3e4f1ce2f829",
+      "size": 135021
     },
     {
       "path": "templates/dashboard.html",
@@ -5566,6 +5566,11 @@
     },
     {
       "source_commit": "c1cbf5bb65a66d59212624245cc69b94cec1c34d",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "e6acc1c4ebe8b2c58fc76b7ce9ab5df347eea5c5",
       "requires_full_update": false,
       "full_update_paths": []
     }
