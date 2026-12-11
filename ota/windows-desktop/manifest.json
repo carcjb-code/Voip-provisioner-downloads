@@ -5552,15 +5552,17 @@
     },
     {
       "source_commit": "dba2c4c5e07fdee0fec328e3d30c352464ffa119",
-      "requires_full_update": true,
-      "full_update_paths": [
+      "requires_full_update": false,
+      "full_update_paths": [],
+      "optional_installer_update_paths": [
         "icono.ico"
       ]
     },
     {
       "source_commit": "f3c0914ec366383d390f221b68ded4602f016a8c",
-      "requires_full_update": true,
-      "full_update_paths": [
+      "requires_full_update": false,
+      "full_update_paths": [],
+      "optional_installer_update_paths": [
         "instalador.iss"
       ]
     },
