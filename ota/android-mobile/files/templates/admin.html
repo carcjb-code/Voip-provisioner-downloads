@@ -401,6 +401,19 @@ Seleccione un servidor y abra el explorador.
 
 </div>
 <div id="backup" class="subpanel"><div class="backup-header"><h2>💾 Backups del Sistema</h2><button class="btn btn-success" onclick="crearBackup()" id="btnCrearBackup">➕ Crear Backup Ahora</button></div><div class="info-box"><b>🎯 Opciones de Backup</b><br>Los backups de Issabel incluyen: <b>DB asterisk</b>, <b>/etc/asterisk</b>, sonidos y grabaciones.</div><div class="sched-box"><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="backupTipo" onchange="actualizarOpcionesBackup()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilBackup"><label>🌐 Servidor Issabel</label><select id="backupPerfil" onchange="actualizarUbicacionInfo()"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2" id="grupoDestinoBackup"><div class="form-group"><label>📍 ¿Dónde guardar?</label><select id="backupDestino" onchange="actualizarUbicacionInfo()"><option value="local">💾 En este servidor (Provisioner)</option><option value="remoto">🌐 En el servidor remoto (Issabel)</option></select></div><div class="form-group"><label>ℹ️ Ubicación</label><input id="backupUbicacionInfo" readonly></div></div></div><h3 id="vpBackupsDisponibles" tabindex="-1" style="margin:20px 0 10px">Backups disponibles</h3>
+<div class="form-group">
+    <label for="vpBackupFuente">Ubicación de las copias</label>
+    <select id="vpBackupFuente" onchange="vpCambiarFuenteBackups()">
+        <option value="">Esta instalación (copias locales)</option>
+    </select>
+    <small id="vpBackupFuenteAyuda">Cargando perfiles de servidor…</small>
+</div>
+<div id="vpBackupVistaRemota" hidden>
+    <button type="button" class="btn btn-secondary" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()">Consultar servidor</button>
+    <p id="vpBackupRemotosEstado" role="status" style="margin:10px 0"></p>
+    <div id="vpBackupRemotosLista"></div>
+</div>
+<div id="vpBackupVistaLocal">
 <div id="vpBackupAcciones" hidden>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span id="vpBackupContador" aria-live="polite">0 seleccionados</span>
@@ -410,7 +423,7 @@ Seleccione un servidor y abra el explorador.
     </div>
     <small id="vpBackupLimite" role="status" hidden>Podés borrar hasta 200 backups por vez. Desmarcá los que quieras dejar para otra tanda.</small>
 </div>
-<div id="vpBackupResultado" role="status" style="overflow-wrap:anywhere"></div><div id="listaBackups"><div class="empty-state"><span>📦</span>Cargando...</div></div><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">📥 Restaurar desde Backup</h3><div class="info-box" style="background:#fff3cd;border-left-color:#f39c12"><b>⚠️ Advertencia:</b> Restaurar reemplazará la configuración actual.</div><div class="form-group"><label>Subir archivo (.tar.gz)</label><input type="file" id="fileRestore" accept=".tar.gz,.tgz" style="padding:8px"></div><button class="btn btn-warning" onclick="restaurarBackup()">🔐 Restaurar</button><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">⏰ Backup Automático Programado</h3><div class="info-box" style="background:#e8f5e9;border-left-color:#27ae60"><b>Automatiza tus backups</b> con las mismas opciones que el manual.</div><div id="schedEstadoInfo" class="sched-info" style="display:none"></div><div class="sched-box"><h4 style="margin-bottom:10px">📋 Configuración del Backup Programado</h4><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="schedTipo" onchange="actualizarOpcionesSched()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilSched"><label>🌐 Servidor Issabel</label><select id="schedPerfil"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2"><div class="form-group" id="grupoDestinoSched"><label>📍 ¿Dónde guardar?</label><select id="schedDestino"><option value="local">💾 En este servidor</option><option value="remoto">🌐 En el servidor remoto</option></select></div><div class="form-group"><label>🔁 Frecuencia</label><select id="schedFrecuencia"><option value="diario">📅 Diario</option><option value="semanal">📆 Semanal (Lunes)</option><option value="mensual">🗓️ Mensual (Día 1)</option></select></div></div><div class="grid-2"><div class="form-group"><label>🕐 Hora de ejecución</label><input type="time" id="schedHora" value="02:00"></div><div class="form-group"><label>🗑️ Retención (días)</label><input type="number" id="schedRetencion" value="30" min="1" max="365"></div></div><div class="form-group"><label>⚡ Estado</label><select id="schedActivo"><option value="false">❌ Desactivado</option><option value="true">✅ Activado</option></select></div></div><button class="btn btn-success" onclick="guardarProgramacion()">🔐 Guardar Programación</button><button class="btn btn-secondary" onclick="ejecutarAhora()">🔐 Ejecutar Ahora (prueba)</button></div></div>
+<div id="vpBackupResultado" role="status" style="overflow-wrap:anywhere"></div><div id="listaBackups"><div class="empty-state"><span>📦</span>Cargando...</div></div></div><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">📥 Restaurar desde Backup</h3><div class="info-box" style="background:#fff3cd;border-left-color:#f39c12"><b>⚠️ Advertencia:</b> Restaurar reemplazará la configuración actual.</div><div class="form-group"><label>Subir archivo (.tar.gz)</label><input type="file" id="fileRestore" accept=".tar.gz,.tgz" style="padding:8px"></div><button class="btn btn-warning" onclick="restaurarBackup()">🔐 Restaurar</button><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">⏰ Backup Automático Programado</h3><div class="info-box" style="background:#e8f5e9;border-left-color:#27ae60"><b>Automatiza tus backups</b> con las mismas opciones que el manual.</div><div id="schedEstadoInfo" class="sched-info" style="display:none"></div><div class="sched-box"><h4 style="margin-bottom:10px">📋 Configuración del Backup Programado</h4><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="schedTipo" onchange="actualizarOpcionesSched()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilSched"><label>🌐 Servidor Issabel</label><select id="schedPerfil"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2"><div class="form-group" id="grupoDestinoSched"><label>📍 ¿Dónde guardar?</label><select id="schedDestino"><option value="local">💾 En este servidor</option><option value="remoto">🌐 En el servidor remoto</option></select></div><div class="form-group"><label>🔁 Frecuencia</label><select id="schedFrecuencia"><option value="diario">📅 Diario</option><option value="semanal">📆 Semanal (Lunes)</option><option value="mensual">🗓️ Mensual (Día 1)</option></select></div></div><div class="grid-2"><div class="form-group"><label>🕐 Hora de ejecución</label><input type="time" id="schedHora" value="02:00"></div><div class="form-group"><label>🗑️ Retención (días)</label><input type="number" id="schedRetencion" value="30" min="1" max="365"></div></div><div class="form-group"><label>⚡ Estado</label><select id="schedActivo"><option value="false">❌ Desactivado</option><option value="true">✅ Activado</option></select></div></div><button class="btn btn-success" onclick="guardarProgramacion()">🔐 Guardar Programación</button><button class="btn btn-secondary" onclick="ejecutarAhora()">🔐 Ejecutar Ahora (prueba)</button></div></div>
 
 <div id="mantenimiento" class="panel">
     <h2 style="margin-bottom:15px;">☁️ Mantenimiento</h2>
@@ -1062,7 +1075,112 @@ function vpLimpiarSeleccionBackups() {
     vpActualizarSeleccionBackups();
 }
 
+let vpBackupsPerfilesCargando = false;
+
+async function vpCargarPerfilesBackups() {
+    if (vpBackupsPerfilesCargando || $('vpBackupFuente').disabled) return;
+    vpBackupsPerfilesCargando = true;
+    const select = $('vpBackupFuente');
+    try {
+        const respuesta = await fetch('/api/perfiles', {cache: 'no-store'});
+        const perfiles = await respuesta.json();
+        if (!respuesta.ok || !Array.isArray(perfiles)) throw new Error();
+        const anterior = select.value;
+        while (select.options.length > 1) select.remove(1);
+        const usados = new Set();
+        for (const perfil of perfiles) {
+            if (typeof perfil.nombre !== 'string' || !perfil.nombre || usados.has(perfil.nombre)) continue;
+            usados.add(perfil.nombre);
+            const option = document.createElement('option');
+            option.value = perfil.nombre;
+            option.textContent = 'Servidor: ' + perfil.nombre;
+            select.appendChild(option);
+        }
+        select.value = usados.has(anterior) ? anterior : '';
+        if (anterior && !select.value) vpCambiarFuenteBackups();
+        $('vpBackupFuenteAyuda').textContent = usados.size
+            ? 'Elegí un perfil guardado para consultar sus backups por SSH. En el servidor la vista es de solo lectura.'
+            : 'Para consultar otro servidor, primero guardá su perfil en Servidores.';
+    } catch (e) {
+        $('vpBackupFuenteAyuda').textContent = 'No pude cargar los perfiles. Volvé a abrir Backups para reintentar.';
+    } finally {
+        vpBackupsPerfilesCargando = false;
+    }
+}
+
+function vpCambiarFuenteBackups() {
+    const remoto = Boolean($('vpBackupFuente').value);
+    $('vpBackupVistaLocal').hidden = remoto;
+    $('vpBackupVistaRemota').hidden = !remoto;
+    $('vpBackupRemotosLista').textContent = '';
+    $('vpBackupRemotosEstado').textContent = '';
+    vpLimpiarSeleccionBackups();
+}
+
+function vpConsultarBackupsRemotos() {
+    const nombre = $('vpBackupFuente').value;
+    if (!nombre) return;
+    openPasswordModal('Consultar backups del servidor', 'Servidor: ' + nombre + '. Ingresá la contraseña de administrador para consultar sus copias.', async function (password) {
+        const select = $('vpBackupFuente');
+        const boton = $('vpBackupRemotosConsultar');
+        if (select.value !== nombre || boton.disabled) {
+            return {status: 'error', message: 'Volvé a seleccionar el servidor para hacer la consulta.'};
+        }
+        select.disabled = boton.disabled = true;
+        const estado = $('vpBackupRemotosEstado');
+        const lista = $('vpBackupRemotosLista');
+        estado.textContent = 'Consultando el servidor…';
+        lista.textContent = '';
+        try {
+            const r = await fetch('/api/backup/remotos/listar', {
+                method: 'POST', cache: 'no-store',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({perfil_nombre: nombre, password: password})
+            });
+            const datos = await r.json();
+            if (!r.ok || datos.status !== 'ok' || !Array.isArray(datos.backups)) {
+                const mensaje = datos.message || 'No se pudo consultar el servidor.';
+                if (r.status === 401) $('modalPassword').value = '';
+                estado.textContent = mensaje;
+                return {status: 'error', message: mensaje};
+            }
+            estado.textContent = datos.estado === 'sin_acceso'
+                ? 'No se pudieron leer las carpetas de backups de ' + nombre + '.'
+                : (datos.backups.length ? datos.backups.length + ' copias en ' + nombre + '.' : 'No se encontraron backups en ' + nombre + '.');
+            for (const aviso of datos.avisos || []) {
+                const p = document.createElement('p');
+                p.textContent = aviso;
+                lista.appendChild(p);
+            }
+            const filas = document.createDocumentFragment();
+            for (const backup of datos.backups) {
+                const row = document.createElement('div');
+                row.className = 'item';
+                row.style.overflowWrap = 'anywhere';
+                const info = document.createElement('div');
+                info.className = 'backup-item-info';
+                const titulo = document.createElement('b');
+                titulo.textContent = backup.nombre;
+                const detalle = document.createElement('small');
+                detalle.textContent = backup.perfil + ' · ' + formatDate(backup.fecha) + ' · ' + formatBytes(backup.tamano) + ' · ' + backup.ubicacion;
+                info.appendChild(titulo);
+                info.appendChild(detalle);
+                row.appendChild(info);
+                filas.appendChild(row);
+            }
+            lista.appendChild(filas);
+            return true;
+        } catch (e) {
+            estado.textContent = 'No se pudo completar la consulta.';
+            return {status: 'error', message: estado.textContent};
+        } finally {
+            select.disabled = boton.disabled = false;
+        }
+    }, 'Consultar servidor');
+}
+
 async function loadBackups(perfil='') {
+    vpCargarPerfilesBackups();
     const query = perfil ? '?perfil_nombre=' + encodeURIComponent(perfil) : '';
     const requestId = ++vpBackupCarga;
     const lista = $('listaBackups');

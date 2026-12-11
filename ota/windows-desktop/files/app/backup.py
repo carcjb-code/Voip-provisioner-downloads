@@ -243,6 +243,85 @@ def listar_backups(perfil_nombre=''):
     return sorted(backups, key=lambda item: (item['fecha'], item['perfil'], item['nombre']), reverse=True)
 
 
+def listar_backups_remotos(perfil_nombre):
+    """Consulta por SFTP las carpetas de backup del servidor elegido."""
+    if not isinstance(perfil_nombre, str) or not perfil_nombre.strip() or len(perfil_nombre) > 255:
+        raise ValueError('Elegí un perfil de servidor guardado.')
+    perfil = buscar_perfil(perfil_nombre)
+    if not perfil:
+        raise ValueError('El perfil seleccionado ya no existe.')
+
+    # Son rutas del servidor Linux, no las carpetas locales de Windows/Android.
+    carpetas = (
+        ('VoIP Provisioner', '/opt/backup/voip-provisioner'),
+        ('VoIP Provisioner (ruta anterior)', '/opt/voip-provisioner/backups/_provisioner'),
+        ('Issabel', '/opt/backup/Issabel'),
+        ('Issabel (guardado en servidor)', '/root/backups_issabel'),
+    )
+    sftp = transport = None
+    try:
+        sftp, transport = conectar_sftp(
+            perfil['host'], int(perfil.get('puerto', 22)), perfil['usuario'],
+            perfil['password'], '/opt/backup', perfil.get('ssh_compat', False)
+        )
+        if sftp is None:
+            raise ConnectionError()
+        sftp.get_channel().settimeout(12)
+        backups, avisos = [], []
+        carpetas_leidas, faltantes = 0, 0
+        destinos = set()
+        from errno import ENOENT, EACCES, EPERM
+        for tipo, ruta in carpetas:
+            try:
+                destino = sftp.normalize(ruta)
+                if destino in destinos:
+                    continue
+                datos = []
+                listado = sftp.listdir_iter(ruta, read_aheads=1)
+                for idx, info in enumerate(listado):
+                    if idx >= 5000:
+                        avisos.append(tipo + ': solo se leyeron las primeras 5.000 entradas.')
+                        listado.close()
+                        break
+                    if not _backup_nombre_valido(info.filename) or not stat.S_ISREG(info.st_mode or 0):
+                        continue
+                    if info.st_mtime is None or info.st_size is None:
+                        continue
+                    datos.append({
+                        'nombre': info.filename, 'perfil': tipo, 'ubicacion': ruta,
+                        'fecha': datetime.fromtimestamp(info.st_mtime).isoformat(),
+                        'tamano': info.st_size
+                    })
+                carpetas_leidas += 1
+                destinos.add(destino)
+                backups.extend(datos)
+            except OSError as exc:
+                if exc.errno == ENOENT:
+                    faltantes += 1
+                elif exc.errno in (EACCES, EPERM):
+                    avisos.append(tipo + ': el usuario SSH no tiene permiso para leer esta carpeta.')
+                else:
+                    avisos.append(tipo + ': no se pudo leer esta carpeta por SFTP.')
+        if not carpetas_leidas and avisos:
+            return {'estado': 'sin_acceso', 'backups': [], 'avisos': avisos}
+        if not carpetas_leidas and faltantes:
+            avisos.append('No se encontraron las carpetas habituales de backups en este servidor.')
+        backups.sort(key=lambda item: (item['fecha'], item['nombre']), reverse=True)
+        return {'estado': 'ok', 'backups': backups, 'avisos': avisos}
+    except ConnectionError:
+        raise
+    except Exception:
+        # No devolver credenciales, host ni detalles de Paramiko al navegador.
+        raise ConnectionError('No se pudo consultar el servidor por SFTP.')
+    finally:
+        for recurso in (sftp, transport):
+            if recurso is not None:
+                try:
+                    recurso.close()
+                except Exception:
+                    pass
+
+
 def eliminar_backups_seleccionados(seleccion):
     """Valida todo el lote antes de borrar; reporta fallos de E/S por archivo."""
     if not isinstance(seleccion, list) or not 1 <= len(seleccion) <= MAX_BACKUPS_PER_DELETE:

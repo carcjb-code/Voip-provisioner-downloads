@@ -8013,6 +8013,34 @@ def api_eliminar_backup(nombre):
         logger.error("Error eliminando backup: {}".format(e))
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
+@main_bp.route('/api/backup/remotos/listar', methods=['POST'])
+def api_listar_backups_remotos():
+    """Requiere reautenticación antes de leer el perfil remoto."""
+    from app.backup import listar_backups_remotos
+    from hmac import compare_digest
+    if (request.content_length or 0) > 8192:
+        return jsonify({'status': 'error', 'message': 'La solicitud es demasiado grande.'}), 413
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify({'status': 'error', 'message': 'La solicitud no es válida.'}), 400
+    admin = (cargar_config().get('seguridad') or {}).get('admin_password')
+    password = datos.get('password')
+    try:
+        autorizado = (isinstance(admin, str) and bool(admin) and isinstance(password, str)
+                      and compare_digest(admin.encode('utf-8'), password.encode('utf-8')))
+    except UnicodeError:
+        autorizado = False
+    if not autorizado:
+        return jsonify({'status': 'error', 'message': 'Contraseña de administrador incorrecta.'}), 401
+    try:
+        resultado = listar_backups_remotos(datos.get('perfil_nombre'))
+    except ValueError as exc:
+        return jsonify({'status': 'error', 'message': str(exc)}), 400
+    except ConnectionError:
+        return jsonify({'status': 'error', 'message': 'No pude conectar por SFTP. Verificá el perfil y que el servidor esté accesible.'}), 502
+    return jsonify(dict(resultado, status='ok'))
+
+
 @main_bp.route('/api/backup/eliminar-seleccion', methods=['POST'])
 def api_eliminar_backups_seleccionados():
     """Borra solamente las copias locales enumeradas y confirmadas."""
