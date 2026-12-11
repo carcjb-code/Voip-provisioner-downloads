@@ -406,8 +406,10 @@ Seleccione un servidor y abra el explorador.
     <select id="vpBackupFuente" onchange="vpCambiarFuenteBackups()" style="width:auto;max-width:100%">
         <option value="">Esta instalación</option>
     </select>
-    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()" hidden>Consultar</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRecargarPerfiles" onclick="loadBackupPerfiles()">Recargar servidores</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpConsultarBackupsRemotos()" style="display:none">Consultar</button>
 </div>
+<small id="vpBackupEstadoPerfiles" role="status" style="display:block;margin:0 0 10px"></small>
 <div id="vpBackupAcciones" hidden>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span id="vpBackupContador" aria-live="polite">0 seleccionados</span>
@@ -1038,34 +1040,71 @@ const VP_BACKUP_MAX = 200;
 function vpAbrirBackupsMantenimiento() {
     document.querySelector("[onclick=\"showMain('sistemas')\"]").click();
     document.querySelector("#sistemas [onclick=\"showSub('sistemas','backup')\"]").click();
+    loadBackupPerfiles();
     $('vpBackupsDisponibles').focus();
     $('vpBackupsDisponibles').scrollIntoView({block:'start'});
 }
 
+function loadBackupPerfiles() {
+    return vpCargarPerfilesBackups();
+}
+
 async function vpCargarPerfilesBackups() {
-    if (vpBackupPerfilesCargando || vpBackupOcupado) return;
+    const fuente = $('vpBackupFuente');
+    if (!fuente || vpBackupPerfilesCargando || vpBackupOcupado) return;
     vpBackupPerfilesCargando = true;
-    try {
-        const r = await fetch('/api/perfiles', {cache:'no-store'});
-        const perfiles = await r.json();
-        if (!r.ok || !Array.isArray(perfiles)) return;
-        if (vpBackupOcupado) return;
-        const s = $('vpBackupFuente');
-        const anterior = s.value;
+    const estado = $('vpBackupEstadoPerfiles');
+    const recargar = $('vpBackupRecargarPerfiles');
+    recargar.disabled = true;
+    estado.textContent = 'Cargando servidores…';
+
+    async function nombresDesde(url) {
+        const r = await fetch(url, {cache:'no-store', headers:{'Accept':'application/json'}});
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        const lista = Array.isArray(d) ? d : (d && Array.isArray(d.perfiles) ? d.perfiles : null);
+        if (!lista) throw new Error();
+        const nombres = [];
         const vistos = new Set();
-        while (s.options.length > 1) s.remove(1);
-        for (const p of perfiles) {
-            if (typeof p.nombre !== 'string' || !p.nombre || vistos.has(p.nombre)) continue;
-            vistos.add(p.nombre);
-            const o = document.createElement('option');
-            o.value = p.nombre; o.textContent = p.nombre;
-            s.appendChild(o);
+        for (const p of lista) {
+            const n = typeof p === 'string' ? p : (p && p.nombre);
+            if (typeof n !== 'string' || !n.trim() || vistos.has(n)) continue;
+            nombres.push(n);
+            vistos.add(n);
         }
-        s.value = vistos.has(anterior) ? anterior : '';
-        if (anterior && !s.value) vpCambiarFuenteBackups();
+        return nombres;
+    }
+
+    try {
+        let nombres;
+        try {
+            nombres = await nombresDesde('/api/backup/perfiles');
+        } catch (e) {
+            // Si la app aún está reiniciando el parche, admite la API anterior.
+            nombres = await nombresDesde('/api/perfiles');
+        }
+        if (!vpBackupOcupado) {
+            for (const id of ['vpBackupFuente', 'backupPerfil', 'schedPerfil']) {
+                const s = $(id);
+                if (!s) continue;
+                const anterior = s.value;
+                while (s.options.length > 1) s.remove(1);
+                for (const nombre of nombres) {
+                    const o = document.createElement('option');
+                    o.value = nombre; o.textContent = nombre;
+                    s.appendChild(o);
+                }
+                s.value = nombres.includes(anterior) ? anterior : '';
+                if (id === 'vpBackupFuente' && anterior && !s.value) vpCambiarFuenteBackups();
+            }
+        }
+        estado.textContent = nombres.length
+            ? 'Elegí un servidor guardado o dejá Esta instalación.'
+            : 'No hay perfiles guardados en esta instalación. Revisá Configuración → Servidores.';
     } catch (e) {
-        // Un error de perfiles no impide consultar las copias de esta instalación.
+        estado.textContent = 'No pude cargar los servidores. Tocá Recargar servidores para volver a intentar.';
     } finally {
+        recargar.disabled = false;
         vpBackupPerfilesCargando = false;
     }
 }
@@ -1188,7 +1227,7 @@ function vpCambiarFuenteBackups() {
     ++vpBackupCarga;
     vpBackupHuella = '';
     const remoto = Boolean($('vpBackupFuente').value);
-    $('vpBackupRemotosConsultar').hidden = !remoto;
+    $('vpBackupRemotosConsultar').style.display = remoto ? '' : 'none';
     if (remoto) vpRenderBackups([], 'Tocá Consultar para ver las copias de este servidor.');
     else loadBackups();
 }

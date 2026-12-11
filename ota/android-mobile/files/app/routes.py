@@ -8013,6 +8013,23 @@ def api_eliminar_backup(nombre):
         logger.error("Error eliminando backup: {}".format(e))
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
+@main_bp.route('/api/backup/perfiles', methods=['GET'])
+def api_perfiles_de_backup():
+    """Nombres de perfiles para los selectores de backup, sin datos de acceso."""
+    perfiles = []
+    vistos = set()
+    for perfil in cargar_perfiles():
+        if not isinstance(perfil, dict):
+            continue
+        nombre = perfil.get('nombre')
+        if isinstance(nombre, str) and nombre.strip() and nombre not in vistos:
+            vistos.add(nombre)
+            perfiles.append(nombre)
+    respuesta = jsonify({'status': 'ok', 'perfiles': perfiles})
+    respuesta.headers['Cache-Control'] = 'no-store'
+    return respuesta
+
+
 @main_bp.route('/api/backup/remotos/listar', methods=['POST'])
 def api_listar_backups_remotos():
     """Requiere reautenticación antes de leer el perfil remoto."""
