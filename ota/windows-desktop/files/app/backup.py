@@ -7,6 +7,9 @@ import logging
 import threading
 import hashlib
 import stat
+import tarfile
+import tempfile
+import uuid
 from datetime import datetime, timedelta
 from app.config import DATA_FOLDER, cargar_config, cargar_perfiles, buscar_perfil, get_excel_file
 from app.ssh_client import ejecutar_comando_ssh, conectar_sftp
@@ -17,12 +20,14 @@ logger = logging.getLogger(__name__)
 # Rutas base de respaldos.
 # En Android/Windows, los respaldos del cliente deben quedar en datos privados,
 # nunca intentar crear /opt (que no existe y es de solo lectura en Android).
+_CLIENTE_LOCAL = (os.name == 'nt' or os.environ.get('VOIP_PROVISIONER_DESKTOP') == '1'
+                  or os.environ.get('VOIP_PROVISIONER_ANDROID') == '1')
 _BACKUP_OVERRIDE = os.environ.get('VOIP_PROVISIONER_BACKUP_DIR', '').strip()
 if _BACKUP_OVERRIDE:
     BACKUP_DIR = _BACKUP_OVERRIDE
     PROVISIONER_BACKUP_DIR = BACKUP_DIR
     ISSABEL_BACKUP_DIR = os.path.join(BACKUP_DIR, 'Issabel')
-elif os.name == 'nt' or os.environ.get('VOIP_PROVISIONER_DESKTOP') == '1':
+elif _CLIENTE_LOCAL:
     BACKUP_DIR = os.path.join(DATA_FOLDER, 'backups')
     PROVISIONER_BACKUP_DIR = os.path.join(BACKUP_DIR, 'voip-provisioner')
     ISSABEL_BACKUP_DIR = os.path.join(BACKUP_DIR, 'Issabel')
@@ -60,8 +65,49 @@ def crear_backup(perfil_nombre='', destino='local'):
         logger.error(f"Error en crear_backup: {e}", exc_info=True)
         return False, str(e), 0
 
+def _crear_backup_cliente():
+    """Respalda los datos privados del cliente sin depender de tar externo ni de /opt."""
+    base = os.path.abspath(DATA_FOLDER)
+    destino = asegurar_directorio('')
+    fecha = datetime.now().strftime("%Y%m%d_%H%M%S")
+    nombre = 'provisioner_{}_{}.tar.gz'.format(fecha, uuid.uuid4().hex[:12])
+    final = os.path.join(destino, nombre)
+    salida_real = os.path.normcase(os.path.realpath(destino))
+    omitir = {'backups', 'updates', '.backup-downloads', '__pycache__'}
+
+    def incluir(entrada):
+        relativo = entrada.name.split('/')[2:]
+        if any(p.lower() in omitir for p in relativo):
+            return None
+        if entrada.name.lower().endswith(('.log', '.tmp', '.partial')):
+            return None
+        if not (entrada.isdir() or entrada.isfile()):
+            return None
+        actual = os.path.join(base, *relativo)
+        info = os.lstat(actual)
+        if getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400):
+            return None
+        if relativo and os.path.normcase(os.path.realpath(actual)) == salida_real:
+            return None
+        return entrada
+
+    fd, pendiente = tempfile.mkstemp(prefix='.vp-backup-', suffix='.partial', dir=destino)
+    try:
+        with os.fdopen(fd, 'wb') as archivo:
+            with tarfile.open(fileobj=archivo, mode='w:gz', dereference=False) as paquete:
+                paquete.add(base, arcname='voip-provisioner/data', filter=incluir)
+        size = os.path.getsize(pendiente)
+        os.replace(pendiente, final)
+    finally:
+        if os.path.exists(pendiente):
+            os.unlink(pendiente)
+    return True, nombre, size
+
+
 def _crear_backup_provisioner():
-    """Backup del propio servidor provisioner en /opt/backup/voip-provisioner"""
+    """Backup del cliente local o del propio servidor Issabel."""
+    if _CLIENTE_LOCAL:
+        return _crear_backup_cliente()
     fecha = datetime.now().strftime("%Y%m%d_%H%M%S")
     nombre = f"provisioner_{fecha}.tar.gz"
     dir_path = asegurar_directorio('')
