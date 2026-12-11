@@ -408,8 +408,10 @@ Seleccione un servidor y abra el explorador.
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span id="vpBackupContador" aria-live="polite">0 seleccionados</span>
         <button type="button" class="btn btn-danger btn-sm" id="vpBackupEliminar" onclick="vpPedirEliminarBackups()" disabled>🗑️ Eliminar seleccionados</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="vpBackupTodos" onclick="vpSeleccionarTodosBackups()" disabled>Seleccionar todos</button>
         <button type="button" class="btn btn-secondary btn-sm" id="vpBackupLimpiar" onclick="vpLimpiarSeleccionBackups()" disabled>Quitar selección</button>
     </div>
+    <small id="vpBackupLimite" role="status" hidden>Podés borrar hasta 200 backups por vez. Desmarcá los que quieras dejar para otra tanda.</small>
 </div>
 <div id="vpBackupResultado" role="status" style="overflow-wrap:anywhere"></div><div id="listaBackups"><div class="empty-state"><span>📦</span>Cargando...</div></div><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">📥 Restaurar desde Backup</h3><div class="info-box" style="background:#fff3cd;border-left-color:#f39c12"><b>⚠️ Advertencia:</b> Restaurar reemplazará la configuración actual.</div><div class="form-group"><label>Subir archivo (.tar.gz)</label><input type="file" id="fileRestore" accept=".tar.gz,.tgz" style="padding:8px"></div><button class="btn btn-warning" onclick="restaurarBackup()">🔐 Restaurar</button><hr style="margin:30px 0;border-color:#eee"><h3 style="margin-bottom:10px">⏰ Backup Automático Programado</h3><div class="info-box" style="background:#e8f5e9;border-left-color:#27ae60"><b>Automatiza tus backups</b> con las mismas opciones que el manual.</div><div id="schedEstadoInfo" class="sched-info" style="display:none"></div><div class="sched-box"><h4 style="margin-bottom:10px">📋 Configuración del Backup Programado</h4><div class="grid-2"><div class="form-group"><label>📦 ¿Qué respaldar?</label><select id="schedTipo" onchange="actualizarOpcionesSched()"><option value="provisioner">🖥️ VoIP Provisioner</option><option value="issabel">☎️ Issabel / Asterisk</option></select></div><div class="form-group" id="grupoPerfilSched"><label>🌐 Servidor Issabel</label><select id="schedPerfil"><option value="">-- Selecciona --</option></select></div></div><div class="grid-2"><div class="form-group" id="grupoDestinoSched"><label>📍 ¿Dónde guardar?</label><select id="schedDestino"><option value="local">💾 En este servidor</option><option value="remoto">🌐 En el servidor remoto</option></select></div><div class="form-group"><label>🔁 Frecuencia</label><select id="schedFrecuencia"><option value="diario">📅 Diario</option><option value="semanal">📆 Semanal (Lunes)</option><option value="mensual">🗓️ Mensual (Día 1)</option></select></div></div><div class="grid-2"><div class="form-group"><label>🕐 Hora de ejecución</label><input type="time" id="schedHora" value="02:00"></div><div class="form-group"><label>🗑️ Retención (días)</label><input type="number" id="schedRetencion" value="30" min="1" max="365"></div></div><div class="form-group"><label>⚡ Estado</label><select id="schedActivo"><option value="false">❌ Desactivado</option><option value="true">✅ Activado</option></select></div></div><button class="btn btn-success" onclick="guardarProgramacion()">🔐 Guardar Programación</button><button class="btn btn-secondary" onclick="ejecutarAhora()">🔐 Ejecutar Ahora (prueba)</button></div></div>
 
@@ -1008,6 +1010,7 @@ async function saveTpl(){
 async function changePass(){const a=$('secActual').value,n=$('secNueva').value,c=$('secConf').value;if(!a||!n||!c)return showAlert('Completa todos los campos',false);if(n!==c)return showAlert('No coinciden',false);if(n.length<6)return showAlert('Mínimo 6 caracteres',false);const r=await(await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:a,seguridad:{admin_password:n}})})).json();showAlert(r.message,r.status==='ok');if(r.status==='ok'){$('secActual').value='';$('secNueva').value='';$('secConf').value=''}}
 let vpBackupCarga = 0;
 let vpBackupSeleccion = new Map();
+let vpBackupOpciones = [];
 let vpBackupEliminando = false;
 const VP_BACKUP_MAX = 200;
 
@@ -1026,9 +1029,20 @@ function vpActualizarSeleccionBackups() {
     $('vpBackupContador').textContent = total + (total === 1 ? ' seleccionado' : ' seleccionados');
     $('vpBackupEliminar').disabled = vpBackupEliminando || !total || total > VP_BACKUP_MAX;
     $('vpBackupLimpiar').disabled = vpBackupEliminando || !total;
+    $('vpBackupTodos').disabled = vpBackupEliminando || !vpBackupOpciones.length || total === vpBackupOpciones.length;
+    $('vpBackupLimite').hidden = total <= VP_BACKUP_MAX;
     $('listaBackups').querySelectorAll('input[type="checkbox"]').forEach(function (input) {
         input.disabled = vpBackupEliminando;
     });
+}
+
+function vpSeleccionarTodosBackups() {
+    if (vpBackupEliminando) return;
+    vpBackupOpciones.forEach(function (opcion) {
+        opcion.check.checked = true;
+        vpBackupSeleccion.set(opcion.key, opcion.entry);
+    });
+    vpActualizarSeleccionBackups();
 }
 
 function vpLimpiarSeleccionBackups() {
@@ -1044,6 +1058,7 @@ async function loadBackups(perfil='') {
     const requestId = ++vpBackupCarga;
     const lista = $('listaBackups');
     vpBackupSeleccion.clear();
+    vpBackupOpciones = [];
     $('vpBackupAcciones').hidden = true;
     lista.textContent = 'Cargando backups…';
     vpActualizarSeleccionBackups();
@@ -1084,11 +1099,9 @@ async function loadBackups(perfil='') {
                 check.type = 'checkbox';
                 check.style.cssText = 'width:20px;height:20px;flex:0 0 20px;accent-color:#2563eb';
                 check.setAttribute('aria-label', 'Seleccionar ' + entry.nombre + ' (' + entry.perfil + ')');
+                vpBackupOpciones.push({check: check, key: key, entry: entry});
                 check.addEventListener('change', function () {
-                    if (check.checked && vpBackupSeleccion.size >= VP_BACKUP_MAX) {
-                        check.checked = false;
-                        showAlert('Seleccioná como máximo ' + VP_BACKUP_MAX + ' backups por vez.', false);
-                    } else if (check.checked) {
+                    if (check.checked) {
                         vpBackupSeleccion.set(key, entry);
                     } else {
                         vpBackupSeleccion.delete(key);
