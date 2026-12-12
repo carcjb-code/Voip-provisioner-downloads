@@ -224,8 +224,38 @@ h1.vp-page-title,
 #perfBtnGuardar[data-estado="progreso"]{opacity:1;cursor:wait;background:#155685;color:#fff}
 #perfBtnGuardar[data-estado="exito"]{opacity:1;cursor:default;background:#176443;color:#fff}
 </style>
+<style id="vpAuthDialogStyle">
+/* Independent of tab panels and the embedded browser's native dialog layer. */
+#modalBackdrop[hidden] { display:none !important; }
+#modalBackdrop:not([hidden]) {
+    display:flex !important; position:fixed; inset:0; z-index:2147483647;
+    align-items:center; justify-content:center; background:rgba(0,0,0,.58);
+    padding:16px; box-sizing:border-box; overflow:auto;
+}
+#vpAuthCard {
+    display:block; visibility:visible; opacity:1; position:relative; flex:0 1 440px;
+    width:100%; max-width:440px; min-width:0; max-height:calc(100vh - 32px);
+    max-height:calc(100dvh - 32px); box-sizing:border-box; overflow:auto;
+    overscroll-behavior:contain; background:#fff; color:#222; padding:22px;
+    border-radius:10px; box-shadow:0 10px 35px rgba(0,0,0,.35);
+}
+#vpAuthCard h3 { margin-bottom:10px; }
+#vpAuthCard p { color:#555; margin-bottom:15px; line-height:1.45; }
+#vpAuthCard .modal-actions button { max-width:100%; white-space:normal; }
+html[data-theme="oscuro"] #vpAuthCard { background:#1b2535; color:#e8eef8; }
+html[data-theme="oscuro"] #vpAuthCard p { color:#c3cedd; }
+</style>
 </head>
 <body>
+<div id="modalBackdrop" hidden>
+    <div id="vpAuthCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" tabindex="-1">
+        <h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p>
+        <div id="modalPasswordWrap" class="form-group"><label id="modalPasswordLabel" for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div id="modalExtras"></div>
+        <div id="modalError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600"></div>
+        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-secondary" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
+    </div>
+</div>
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
@@ -543,15 +573,6 @@ Seleccione un servidor y abra el explorador.
 </div>
 
 <div id="seguridad" class="panel"><h2>🔐 Cambiar contraseña</h2><button type="button" class="btn btn-danger" onclick="changePass()">🔐 Cambiar contraseña</button></div>
-<dialog id="modalBackdrop" class="modal-backdrop" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" style="width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box">
-    <div class="modal" tabindex="-1" style="max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain">
-        <h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p>
-        <div id="modalPasswordWrap" class="form-group"><label id="modalPasswordLabel" for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div id="modalExtras"></div>
-        <div id="modalError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600"></div>
-        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-secondary" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
-    </div>
-</dialog>
 <script>
 const $=id=>document.getElementById(id);function showAlert(m,ok){const a=$('alertBox');a.textContent=m;a.className='alert '+(ok?'alert-ok':'alert-err');a.style.display='block';setTimeout(()=>a.style.display='none',4000)}
 function vpSeleccionarPrincipal(id) {
@@ -1639,6 +1660,7 @@ async function ejecutarAhora() {
 }
 function actualizarOpcionesBackup(){const t=$('backupTipo'),ip=$('grupoPerfilBackup'),gd=$('grupoDestinoBackup');if(t.value==='issabel'){ip.style.display='block';gd.style.display='grid'}else{ip.style.display='none';gd.style.display='none';$('backupDestino').value='local'}actualizarUbicacionInfo()}function actualizarOpcionesSched(){const t=$('schedTipo'),ip=$('grupoPerfilSched'),gd=$('grupoDestinoSched');if(t.value==='issabel'){ip.style.display='block';gd.style.display='block'}else{ip.style.display='none';gd.style.display='none';$('schedDestino').value='local'}}function actualizarUbicacionInfo(){const t=$('backupTipo').value,p=$('backupPerfil').value,d=$('backupDestino').value;if(t==='provisioner')$('backupUbicacionInfo').value='/opt/voip-provisioner/backups/_provisioner/';else if(d==='local')$('backupUbicacionInfo').value=p?`/opt/voip-provisioner/backups/${p}/`:'/opt/voip-provisioner/backups/<perfil>/';else $('backupUbicacionInfo').value='/root/backups_issabel/ (en servidor remoto)'}
 let modalAction = null, modalOrigen = null, modalPanel = null, modalConfig = {}, modalEtiqueta = '';
+let modalFondo = null, modalFondoInerte = false;
 let modalCamposExtra = {};
 function openPasswordModal(title, message, action, buttonText = 'Continuar', options = {}) {
     if (modalAction) return;
@@ -1685,11 +1707,11 @@ function openPasswordModal(title, message, action, buttonText = 'Continuar', opt
         modalCamposExtra[field.key] = input;
     }
     const backdrop = $('modalBackdrop');
-    if (backdrop.parentElement !== document.body) document.body.appendChild(backdrop);
-    // Native top layer keeps the auth dialog over its caller in WebView2 and browsers.
-    if (typeof backdrop.showModal === 'function') backdrop.showModal();
-    backdrop.classList.add('show');
+    modalFondo = document.querySelector('body > .container');
+    modalFondoInerte = modalFondo && modalFondo.hasAttribute('inert');
+    backdrop.hidden = false;
     $('modalPassword').focus({preventScroll:true});
+    if (modalFondo) modalFondo.setAttribute('inert', '');
 }
 function closeModal() {
     if ($('modalCancelBtn').disabled) return;
@@ -1703,8 +1725,9 @@ function closeModal() {
     $('modalError').textContent = '';
     $('modalError').style.display = 'none';
     const backdrop = $('modalBackdrop');
-    backdrop.classList.remove('show');
-    if (backdrop.open && typeof backdrop.close === 'function') backdrop.close();
+    backdrop.hidden = true;
+    if (modalFondo && !modalFondoInerte) modalFondo.removeAttribute('inert');
+    modalFondo = null;
     if (modalPanel) vpSeleccionarPrincipal(modalPanel);
     if (modalOrigen) modalOrigen.focus({preventScroll:true});
     modalOrigen = null;
@@ -1730,7 +1753,7 @@ async function confirmModalAction() {
     const inputs = [passwordEl].concat(Object.values(modalCamposExtra));
     for (const input of inputs) input.disabled = true;
     buttonEl.textContent = 'Verificando…';
-    if (modalConfig.lockDuringAction) $('modalBackdrop').querySelector('.modal').focus({preventScroll:true});
+    if (modalConfig.lockDuringAction) $('vpAuthCard').focus({preventScroll:true});
     let resultado;
     try {
         resultado = await action(password, extras);
@@ -1754,18 +1777,24 @@ async function confirmModalAction() {
     foco.select();
 }
 $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
-$('modalBackdrop').addEventListener('cancel', e => { e.preventDefault(); closeModal(); });
-$('modalBackdrop').addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
-    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); confirmModalAction(); }
+document.addEventListener('keydown', e => {
+    if (!modalAction) return;
+    const backdrop = $('modalBackdrop');
+    if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation(); closeModal(); return;
+    }
+    if (e.key === 'Enter' && backdrop.contains(e.target) && e.target.tagName === 'INPUT') {
+        e.preventDefault(); e.stopPropagation(); confirmModalAction(); return;
+    }
     if (e.key === 'Tab') {
         const tabulables = Array.from($('modalBackdrop').querySelectorAll('input:not(:disabled), button:not(:disabled)')).filter(x => x.offsetWidth);
         const first = tabulables[0], last = tabulables[tabulables.length - 1];
         if (!first) e.preventDefault();
+        else if (!backdrop.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
         else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
-});
+}, true);
 window.catalogoUbicaciones = {edificio: [], piso: [], dependencia: []};
 loadPerfilesAdmin();loadPlts();loadBackupPerfiles();actualizarOpcionesBackup();actualizarOpcionesSched();
 
