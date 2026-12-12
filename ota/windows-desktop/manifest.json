@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "bb8b51fee9c0402a209cdc6393b2b7a798d32f92",
-  "updated_at": "2026-12-12T00:39:48.636737+00:00",
+  "source_commit": "f3b7ec13d49d705777353f29827a6acaf763b248",
+  "updated_at": "2026-12-12T00:49:42.583930+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -201,43 +201,48 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "75b1c5e027c274ead2078d627fc7dc7077ee329547b073adc22731be9d9fc9f9",
-      "size": 145887
+      "sha256": "74d419f2da71eeb407f2d45e7f13391080acb4bdd6ec620abd400bde01fdb1ad",
+      "size": 150484
     },
     {
       "path": "templates/dashboard.html",
-      "sha256": "2d1c1ecdab4c5067051bc036bd87bc32539edfdff881b81c4357dc2fa4d713d7",
-      "size": 9341
+      "sha256": "2f4e4035bb724c38e41bfcdf9d3e61058f1250e6eb1cb308ca30970dadd79f24",
+      "size": 9910
     },
     {
       "path": "templates/desktop_dashboard.html",
-      "sha256": "b19b3c5e9fcd45913721d8bba1e6d0996c86ec6131af1f879b937a3f5cb36d1c",
-      "size": 12841
+      "sha256": "2b5eb46f7641f56b427f33bd6fe08ef18f17bca2e5f570b3bbb93c81c0bde99a",
+      "size": 13070
     },
     {
       "path": "templates/explorer.html",
-      "sha256": "7ad4f3f231649164da53ac07d52dde0531f534bc0847fb99439c5a20be41969d",
-      "size": 21422
+      "sha256": "fb33d610b4fed1d6f4a716817fb687b3dd3b49dc5f824c147d0b2a12b3258259",
+      "size": 22770
     },
     {
       "path": "templates/index.html",
-      "sha256": "04acb075bf53156fe0853912dc9ab0d4853bb8b091e11af20d92fda57c01ce83",
-      "size": 172331
+      "sha256": "14240f5b53def466fde2bcd7c9856bd68a247cbdfe45d44e8d37ee269bc5920e",
+      "size": 176022
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "db76a9032da05cc82505a94d7d5f2f41e1e7e93bccc1b24b98e067cf14a6f5aa",
-      "size": 416233
+      "sha256": "a3512672481280758b4650bafb32c525bec8b475eeecbfe401562487a39a0886",
+      "size": 427368
     },
     {
       "path": "templates/softphone.html",
-      "sha256": "852cf492cfbb6f8ea53e4777cad75ba66ff62c28004e5872eb1ce26ef6801d17",
-      "size": 27024
+      "sha256": "4ced1ee94ad2733d31a21029869214d22fad86adfa916abf3ade6c650c4ef443",
+      "size": 27761
     },
     {
       "path": "templates/terminal.html",
-      "sha256": "bea3b586f8a0f02f9aa6c5dafedab4246368eaf98895b48009106d0eb64e182f",
-      "size": 18284
+      "sha256": "c85b0486eb75c8b1bed5a78ec56e0558eb33906daf6408306d87fa1e782500f7",
+      "size": 19213
+    },
+    {
+      "path": "static/vp-text-size.js",
+      "sha256": "ece4501f5e3014e9c3c1035f28888da2d281e1c646b8884b4436717cb2d1e0ba",
+      "size": 5748
     }
   ],
   "removed_paths": [],
@@ -5643,6 +5648,13 @@
       "source_commit": "bb8b51fee9c0402a209cdc6393b2b7a798d32f92",
       "requires_full_update": false,
       "full_update_paths": []
+    },
+    {
+      "source_commit": "f3b7ec13d49d705777353f29827a6acaf763b248",
+      "requires_full_update": false,
+      "full_update_paths": []
     }
-  ]
+  ],
+  "requires_full_update": false,
+  "full_update_paths": []
 }

@@ -198,6 +198,7 @@ body { display: flex; flex-direction: column; }
     .special-keys button { padding: 6px 4px; min-width: 36px; }
 }
 </style>
+<script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
 </head>
 <body>
 <div id="loginOverlay" class="login-overlay">
@@ -272,10 +273,20 @@ function fitTerminal() {
     });
 }
 
+function vpTerminalFontSize() {
+    const pct = window.vpTextSize ? window.vpTextSize.percent() : 100;
+    return Math.round((isMobile ? 13 : 14) * pct / 100);
+}
+window.addEventListener('vp-text-size-changed', () => {
+    if (!term) return;
+    term.options.fontSize = vpTerminalFontSize();
+    fitTerminal();
+});
+
 function initTerminal() {
     term = new Terminal({
         cursorBlink: true,
-        fontSize: isMobile ? 13 : 14,
+        fontSize: vpTerminalFontSize(),
         fontFamily: "'Menlo', 'Consolas', 'Monaco', 'Courier New', monospace",
         theme: {
             background: '#0a0e27',

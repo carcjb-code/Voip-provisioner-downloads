@@ -261,6 +261,7 @@ html[data-theme="oscuro"] button.btn:disabled:not([aria-busy="true"]):not([data-
 }
 #modalConfirmBtn[aria-busy="true"], #btnCrearBackup[aria-busy="true"] { opacity:1; cursor:wait; }
 </style>
+<script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
 </head>
 <body>
 <div id="modalBackdrop" hidden>
@@ -273,7 +274,7 @@ html[data-theme="oscuro"] button.btn:disabled:not([aria-busy="true"]):not([data-
     </div>
 </div>
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
-<div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
+<div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="personalizacion" onclick="showMain('personalizacion')">🔤 Personalización</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
 <div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label for="perfPasswordAdmin">Contraseña SSH del servidor</label><input type="password" id="perfPasswordAdmin" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Dejá en blanco para conservar la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-danger" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-success" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
 <div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-danger" onclick="clearTpl()">🗑️ Limpiar</button></div>
@@ -450,6 +451,22 @@ Seleccione un servidor y abra el explorador.
 </div>
 </div>
 
+<div id="personalizacion" class="panel">
+    <h2>🔤 Personalización</h2>
+    <div id="vpTextSizeDesktop" hidden>
+        <div class="form-group">
+            <label for="vpTextSizeValue">Tamaño del texto</label>
+            <select id="vpTextSizeValue" aria-describedby="vpTextSizeHint" style="width:auto;max-width:100%">
+                <option value="100">100% (normal)</option>
+                <option value="110">110%</option>
+                <option value="125">125%</option>
+                <option value="150">150%</option>
+            </select>
+        </div>
+        <p id="vpTextSizeHint">Cambia el tamaño del texto en esta instalación o navegador, sin modificar los datos del servidor.</p>
+    </div>
+    <p id="vpTextSizeSystem" hidden>La app usa el tamaño de letra del celular. Podés cambiarlo en Ajustes de Android, buscando «Tamaño de fuente».</p>
+</div>
 <div id="mantenimiento" class="panel">
     <h2 style="margin-bottom:15px;">☁️ Mantenimiento</h2>
 
