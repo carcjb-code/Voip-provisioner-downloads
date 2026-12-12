@@ -2,7 +2,7 @@
   "schema_version": 1,
   "platform": "windows-desktop",
   "source_commit": "2ba61b68aa56085997afc2fbf19ce0390882c34e",
-  "updated_at": "2026-12-12T00:56:05.545661+00:00",
+  "updated_at": "2026-12-12T01:02:27.325376+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -195,54 +195,54 @@
       "size": 165
     },
     {
+      "path": "static/vp-text-size.js",
+      "sha256": "a6eea2f6cd24f3db11e53ee72f4b11665362f7beffb414453dd02c9edd6f832c",
+      "size": 6248
+    },
+    {
       "path": "static/wallpaper.png",
       "sha256": "e5f99c596a57ac7c1e7368fed7ceee39c6df7883cc5e6fc660f845bac3a4e1a9",
       "size": 194597
     },
     {
       "path": "templates/admin.html",
-      "sha256": "74d419f2da71eeb407f2d45e7f13391080acb4bdd6ec620abd400bde01fdb1ad",
-      "size": 150484
+      "sha256": "5ec024d410a0bb3316cf47fcd18f9a7243537a9aab2d236ba4e22587ce0eebda",
+      "size": 146969
     },
     {
       "path": "templates/dashboard.html",
-      "sha256": "2f4e4035bb724c38e41bfcdf9d3e61058f1250e6eb1cb308ca30970dadd79f24",
-      "size": 9910
+      "sha256": "9889686ee87494b2d943c80343dec0cd75cd352a56cd3adda76305c27c124f35",
+      "size": 9423
     },
     {
       "path": "templates/desktop_dashboard.html",
-      "sha256": "2b5eb46f7641f56b427f33bd6fe08ef18f17bca2e5f570b3bbb93c81c0bde99a",
-      "size": 13070
+      "sha256": "5c272d32b999fd8bc9be7642159c3782e22dcf6210b0a1041b7fad65d00b41fe",
+      "size": 12923
     },
     {
       "path": "templates/explorer.html",
-      "sha256": "fb33d610b4fed1d6f4a716817fb687b3dd3b49dc5f824c147d0b2a12b3258259",
-      "size": 22770
+      "sha256": "5da789b52a19612f0a3d91eb0c4f0d7503ae889b852a13feb60472f244da41d5",
+      "size": 21504
     },
     {
       "path": "templates/index.html",
-      "sha256": "14240f5b53def466fde2bcd7c9856bd68a247cbdfe45d44e8d37ee269bc5920e",
-      "size": 176022
+      "sha256": "78478f0185c5df58bd46d84e9166374121147413776511e1af7f8bfa50e3de6e",
+      "size": 172413
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "a3512672481280758b4650bafb32c525bec8b475eeecbfe401562487a39a0886",
-      "size": 427368
+      "sha256": "59566b515123089ef69acceed277b90dbc19e5b74bf76e7fb9bb4648ab7dbd38",
+      "size": 416315
     },
     {
       "path": "templates/softphone.html",
-      "sha256": "4ced1ee94ad2733d31a21029869214d22fad86adfa916abf3ade6c650c4ef443",
-      "size": 27761
+      "sha256": "34aba55551dcd126e5b0d6f817c62b2ba9a46f852b59e190518e799b10a45aa5",
+      "size": 27106
     },
     {
       "path": "templates/terminal.html",
-      "sha256": "c85b0486eb75c8b1bed5a78ec56e0558eb33906daf6408306d87fa1e782500f7",
-      "size": 19213
-    },
-    {
-      "path": "static/vp-text-size.js",
-      "sha256": "ee58fc87a07f1109a84bb459220157f33436421eb9e404f40e4f64acc582deb4",
-      "size": 6382
+      "sha256": "c1d3d0d5a40d66e48384e63582e4100420ebb1658b078e327a3fbe48e21eacee",
+      "size": 18683
     }
   ],
   "removed_paths": [],
@@ -5659,7 +5659,5 @@
       "requires_full_update": false,
       "full_update_paths": []
     }
-  ],
-  "requires_full_update": false,
-  "full_update_paths": []
+  ]
 }
