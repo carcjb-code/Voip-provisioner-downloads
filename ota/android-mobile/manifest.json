@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "29307ae1119fe96ea0bfab6ab131b116ba1662f5",
-  "updated_at": "2026-12-12T00:03:56.944145+00:00",
+  "source_commit": "f125610ed46976008d6d1dfef4fa58aea0ba602a",
+  "updated_at": "2026-12-12T00:11:28.347271+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -172,8 +172,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "88dcb62cb3b8df15185b925fb64a212a4289e6304566fe0f6fad8a2134c23b3e",
-      "size": 140809
+      "sha256": "f9d90fdcb3a0429577708385f778a662c02b9c61bbd6b2f597cdfe2c42fdd911",
+      "size": 141930
     },
     {
       "path": "templates/dashboard.html",
@@ -4380,6 +4380,11 @@
     },
     {
       "source_commit": "29307ae1119fe96ea0bfab6ab131b116ba1662f5",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "f125610ed46976008d6d1dfef4fa58aea0ba602a",
       "requires_full_update": false,
       "full_update_paths": []
     }

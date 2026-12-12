@@ -227,7 +227,7 @@ h1.vp-page-title,
 </head>
 <body>
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
-<div class="tabs"><button class="tab active" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
+<div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
 <div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label for="perfPasswordAdmin">Contraseña SSH del servidor</label><input type="password" id="perfPasswordAdmin" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Dejá en blanco para conservar la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-secondary" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
 <div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-primary" onclick="clearTpl()">🗑️ Limpiar</button></div>
@@ -543,18 +543,28 @@ Seleccione un servidor y abra el explorador.
 </div>
 
 <div id="seguridad" class="panel"><h2>🔐 Cambiar contraseña</h2><button type="button" class="btn btn-danger" onclick="changePass()">🔐 Cambiar contraseña</button></div>
-<div id="modalBackdrop" class="modal-backdrop" tabindex="-1">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" style="max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain">
+<dialog id="modalBackdrop" class="modal-backdrop" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" style="width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box">
+    <div class="modal" tabindex="-1" style="max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain">
         <h3 id="modalTitle">🔐 Confirmación</h3><p id="modalMessage"></p>
         <div id="modalPasswordWrap" class="form-group"><label id="modalPasswordLabel" for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
         <div id="modalExtras"></div>
         <div id="modalError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600"></div>
         <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-secondary" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
     </div>
-</div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id);function showAlert(m,ok){const a=$('alertBox');a.textContent=m;a.className='alert '+(ok?'alert-ok':'alert-err');a.style.display='block';setTimeout(()=>a.style.display='none',4000)}
-function showMain(id){document.querySelectorAll('.tabs>.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='servidores')loadPerfilesAdmin();}
+function vpSeleccionarPrincipal(id) {
+    const boton = document.querySelector('.tabs > .tab[data-vp-main="' + id + '"]');
+    if (!boton || !$(id)) return;
+    document.querySelectorAll('.tabs > .tab').forEach(b => b.classList.toggle('active', b === boton));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+}
+function showMain(id) {
+    if (modalAction) return;
+    vpSeleccionarPrincipal(id);
+    if (id === 'servidores') loadPerfilesAdmin();
+}
 function showSub(main,id){const box=$(main);box.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));box.querySelectorAll('.subpanel').forEach(p=>p.classList.remove('active'));event.currentTarget.classList.add('active');$(id).classList.add('active');if(id==='plantillas')loadPlts();if(id==='ubicaciones')loadUbicPerfiles();if(id==='terminal')loadTermPerfiles();}
 function updateColorPreview(){$('colorPreview').style.backgroundColor=$('cfgColor').value}if($('cfgColor'))$('cfgColor').addEventListener('input',updateColorPreview);function formatBytes(n){if(!n)return'0 B';const k=1024,s=['B','KB','MB','GB'],i=Math.floor(Math.log(n)/Math.log(k));return parseFloat((n/Math.pow(k,i)).toFixed(2))+' '+s[i]}function formatDate(v){return new Date(v).toLocaleString('es-AR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}function escapeHtmlAdmin(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function loadPerfilesAdmin(){try{const d=await(await fetch('/api/perfiles',{cache:'no-store'})).json();$('listaPerfilesAdmin').innerHTML=Array.isArray(d)&&d.length?d.map(p=>`<div class="item"><div class="backup-item-info"><b>🖥️ ${escapeHtmlAdmin(p.nombre)}</b><small>🌐 ${escapeHtmlAdmin(p.host)}:${p.puerto||22} · 👤 ${escapeHtmlAdmin(p.usuario||'root')} · 📁 ${escapeHtmlAdmin(p.ruta_remota||'/tftpboot')} · 📞 ${Array.isArray(p.dialplan)&&p.dialplan.length?escapeHtmlAdmin(p.dialplan.join(', ')):'Sin dial plan'}</small></div><div class="backup-actions"><button class="btn btn-primary btn-sm" onclick="editPerfilAdmin('${escapeHtmlAdmin(p.nombre)}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="delPerfilAdmin('${escapeHtmlAdmin(p.nombre)}')">🗑️ Eliminar</button></div></div>`).join(''):'<div class="empty-state"><span>🖥️</span>No hay servidores SSH configurados.</div>'}catch(e){$('listaPerfilesAdmin').innerHTML='<div class="empty-state"><span>❌</span>Error al cargar servidores</div>'}}
@@ -716,7 +726,7 @@ function savePerfilAdmin(confirmarSinConexion) {
     const claveSSH = $('perfPasswordAdmin').value;
     openPasswordModal(etiqueta, mensaje, admin =>
         ejecutarGuardarPerfil(datosPerfil, admin, claveSSH),
-        etiqueta, {lockDuringAction:true});
+        etiqueta, {lockDuringAction:true, panelId:'servidores'});
 }
 
 async function ejecutarGuardarPerfil(datosPerfil, adminPassword, sshPassword) {
@@ -1289,7 +1299,7 @@ function vpAbrirConsultaBackups() {
             vpBackupOcupado = false;
             vpActualizarSeleccionBackups();
         }
-    }, 'Consultar servidor');
+    }, 'Consultar servidor', {panelId:'mantenimiento'});
 }
 
 function vpPedirEliminarBackups(una) {
@@ -1628,11 +1638,14 @@ async function ejecutarAhora() {
     );
 }
 function actualizarOpcionesBackup(){const t=$('backupTipo'),ip=$('grupoPerfilBackup'),gd=$('grupoDestinoBackup');if(t.value==='issabel'){ip.style.display='block';gd.style.display='grid'}else{ip.style.display='none';gd.style.display='none';$('backupDestino').value='local'}actualizarUbicacionInfo()}function actualizarOpcionesSched(){const t=$('schedTipo'),ip=$('grupoPerfilSched'),gd=$('grupoDestinoSched');if(t.value==='issabel'){ip.style.display='block';gd.style.display='block'}else{ip.style.display='none';gd.style.display='none';$('schedDestino').value='local'}}function actualizarUbicacionInfo(){const t=$('backupTipo').value,p=$('backupPerfil').value,d=$('backupDestino').value;if(t==='provisioner')$('backupUbicacionInfo').value='/opt/voip-provisioner/backups/_provisioner/';else if(d==='local')$('backupUbicacionInfo').value=p?`/opt/voip-provisioner/backups/${p}/`:'/opt/voip-provisioner/backups/<perfil>/';else $('backupUbicacionInfo').value='/root/backups_issabel/ (en servidor remoto)'}
-let modalAction = null, modalOrigen = null, modalConfig = {}, modalEtiqueta = '';
+let modalAction = null, modalOrigen = null, modalPanel = null, modalConfig = {}, modalEtiqueta = '';
 let modalCamposExtra = {};
 function openPasswordModal(title, message, action, buttonText = 'Continuar', options = {}) {
     if (modalAction) return;
     modalOrigen = document.activeElement;
+    const panelActual = document.querySelector('.panel.active');
+    modalPanel = options.panelId || (panelActual && panelActual.id);
+    if (modalPanel) vpSeleccionarPrincipal(modalPanel);
     modalAction = action;
     modalConfig = options;
     modalEtiqueta = buttonText;
@@ -1673,6 +1686,8 @@ function openPasswordModal(title, message, action, buttonText = 'Continuar', opt
     }
     const backdrop = $('modalBackdrop');
     if (backdrop.parentElement !== document.body) document.body.appendChild(backdrop);
+    // Native top layer keeps the auth dialog over its caller in WebView2 and browsers.
+    if (typeof backdrop.showModal === 'function') backdrop.showModal();
     backdrop.classList.add('show');
     $('modalPassword').focus({preventScroll:true});
 }
@@ -1687,9 +1702,13 @@ function closeModal() {
     modalCamposExtra = {};
     $('modalError').textContent = '';
     $('modalError').style.display = 'none';
-    $('modalBackdrop').classList.remove('show');
+    const backdrop = $('modalBackdrop');
+    backdrop.classList.remove('show');
+    if (backdrop.open && typeof backdrop.close === 'function') backdrop.close();
+    if (modalPanel) vpSeleccionarPrincipal(modalPanel);
     if (modalOrigen) modalOrigen.focus({preventScroll:true});
     modalOrigen = null;
+    modalPanel = null;
 }
 async function confirmModalAction() {
     const action = modalAction;
@@ -1711,7 +1730,7 @@ async function confirmModalAction() {
     const inputs = [passwordEl].concat(Object.values(modalCamposExtra));
     for (const input of inputs) input.disabled = true;
     buttonEl.textContent = 'Verificando…';
-    if (modalConfig.lockDuringAction) $('modalBackdrop').focus({preventScroll:true});
+    if (modalConfig.lockDuringAction) $('modalBackdrop').querySelector('.modal').focus({preventScroll:true});
     let resultado;
     try {
         resultado = await action(password, extras);
@@ -1735,6 +1754,7 @@ async function confirmModalAction() {
     foco.select();
 }
 $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop')) closeModal(); });
+$('modalBackdrop').addEventListener('cancel', e => { e.preventDefault(); closeModal(); });
 $('modalBackdrop').addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); confirmModalAction(); }
