@@ -245,6 +245,22 @@ h1.vp-page-title,
 html[data-theme="oscuro"] #vpAuthCard { background:#1b2535; color:#e8eef8; }
 html[data-theme="oscuro"] #vpAuthCard p { color:#c3cedd; }
 </style>
+<style id="vpAdminActionColors">
+/* Enabled actions stay recognizable; only unavailable controls use gray. */
+.btn.btn-success { background:#176443; color:#fff; }
+.btn.btn-primary { background:#155685; color:#fff; }
+.btn.btn-danger { background:#a82832; color:#fff; }
+.btn.btn-secondary { background:#e7f2ff; color:#164a80; box-shadow:inset 0 0 0 1px #adc8e5; }
+html[data-theme="oscuro"] .btn.btn-secondary { background:#213d5a; color:#e6f2ff; box-shadow:inset 0 0 0 1px #4b6c8e; }
+.btn:focus-visible { outline:2px solid #237bd0; outline-offset:3px; }
+button.btn:disabled:not([aria-busy="true"]):not([data-estado^="exito"]):not([data-estado="sin-conexion"]) {
+    background:#e5e7eb; color:#4b5563; box-shadow:none; opacity:1; cursor:not-allowed;
+}
+html[data-theme="oscuro"] button.btn:disabled:not([aria-busy="true"]):not([data-estado^="exito"]):not([data-estado="sin-conexion"]) {
+    background:#344254; color:#c0cede;
+}
+#modalConfirmBtn[aria-busy="true"], #btnCrearBackup[aria-busy="true"] { opacity:1; cursor:wait; }
+</style>
 </head>
 <body>
 <div id="modalBackdrop" hidden>
@@ -253,15 +269,15 @@ html[data-theme="oscuro"] #vpAuthCard p { color:#c3cedd; }
         <div id="modalPasswordWrap" class="form-group"><label id="modalPasswordLabel" for="modalPassword">Contraseña de administración</label><input type="password" id="modalPassword" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
         <div id="modalExtras"></div>
         <div id="modalError" role="alert" style="display:none;margin-top:10px;padding:10px 12px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-weight:600"></div>
-        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-secondary" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-danger" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
+        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-danger" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-primary" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
     </div>
 </div>
 <div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
-<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label for="perfPasswordAdmin">Contraseña SSH del servidor</label><input type="password" id="perfPasswordAdmin" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Dejá en blanco para conservar la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-secondary" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-secondary" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
-<div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-primary" onclick="clearTpl()">🗑️ Limpiar</button></div>
-<div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><button class="btn btn-primary" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
+<div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label for="perfPasswordAdmin">Contraseña SSH del servidor</label><input type="password" id="perfPasswordAdmin" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Dejá en blanco para conservar la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-danger" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-success" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
+<div id="plantillas" class="subpanel"><h2>📱 Gestión de Plantillas de Teléfonos</h2><div class="info-box">Variables: <code>{interno}</code>, <code>{servidor_sip}</code>, <code>{password}</code>, <code>{base_url}</code></div><div id="listaPlantillas"></div><hr style="margin:20px 0;border-color:#eee"><h3 style="margin-bottom:10px">Agregar / Editar Plantilla</h3><div class="form-group"><label>Nombre del Modelo</label><input id="tplNombre"></div><div class="form-group"><label>Tipo de Plantilla</label><select id="tplTipo"><option value="CFG">CFG</option><option value="XML">XML</option></select></div><div class="form-group"><label>Contenido de la Plantilla</label><textarea id="tplContenido"></textarea></div><button class="btn btn-success" onclick="saveTpl()">💾 Guardar</button><button class="btn btn-danger" onclick="clearTpl()">🗑️ Limpiar</button></div>
+<div id="ubicaciones" class="subpanel"><h2>📍 Edificios, Pisos y Dependencias</h2><div class="info-box">Los catálogos se guardan <b>por perfil de servidor</b>. Al seleccionar ese servidor en el Provisionador, solamente aparecerán sus opciones.</div><div class="form-group"><label>🌐 Perfil del servidor</label><select id="ubicPerfil" onchange="cargarCatalogoUbicaciones()"><option value="">-- Selecciona un perfil --</option></select></div><div id="ubicEditor" style="display:none"><div class="grid-3"><div class="form-group"><label>🏢 Edificios</label><div style="display:flex;gap:6px"><input id="nuevoEdificio" placeholder="Agregar edificio"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('edificio')">➕</button></div><div id="listaEdificiosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>🏢 Pisos</label><div style="display:flex;gap:6px"><input id="nuevoPiso" placeholder="Agregar piso"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('piso')">➕</button></div><div id="listaPisosAdmin" style="margin-top:10px"></div></div><div class="form-group"><label>⚖️ Dependencias</label><div style="display:flex;gap:6px"><input id="nuevoDependencia" placeholder="Agregar dependencia"><button class="btn btn-success btn-sm" onclick="agregarCatalogo('dependencia')">➕</button></div><div id="listaDependenciasAdmin" style="margin-top:10px"></div></div></div><button class="btn btn-success" onclick="guardarCatalogoUbicaciones()">💾 Guardar catálogo</button><button class="btn btn-secondary" onclick="cargarCatalogoUbicaciones()">🔄 Recargar</button></div></div></div>
 <div id="sistemas" class="panel"><div class="subtabs"><button class="subtab" onclick="showSub('sistemas','terminal')">💻 Terminal</button></div>
 
 <div id="terminal" class="subpanel">
@@ -308,7 +324,7 @@ html[data-theme="oscuro"] #vpAuthCard p { color:#c3cedd; }
 <input type="password" id="explorerAuthPassword" autocomplete="new-password" autocapitalize="off" placeholder="Contraseña SSH">
 <div id="explorerAuthError" style="min-height:18px;color:#c0392b;font-size:12px;margin:4px 0 10px"></div>
 <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-<button type="button" class="btn btn-secondary" onclick="explorerCerrarAuth()">Cancelar</button>
+<button type="button" class="btn btn-danger" onclick="explorerCerrarAuth()">Cancelar</button>
 <button type="button" class="btn btn-primary" onclick="explorerAutorizar()">🔓 Autenticar</button>
 </div>
 </div>
@@ -451,14 +467,14 @@ Seleccione un servidor y abra el explorador.
         <option value="">Esta instalación</option>
     </select>
     <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRecargarPerfiles" onclick="loadBackupPerfiles()">Recargar servidores</button>
-    <button type="button" class="btn btn-secondary btn-sm" id="vpBackupRemotosConsultar" onclick="vpAbrirConsultaBackups()" aria-haspopup="dialog" aria-controls="modalBackdrop" style="display:none">Consultar</button>
+    <button type="button" class="btn btn-primary btn-sm" id="vpBackupRemotosConsultar" onclick="vpAbrirConsultaBackups()" aria-haspopup="dialog" aria-controls="modalBackdrop" style="display:none">Consultar</button>
 </div>
 <small id="vpBackupEstadoPerfiles" role="status" style="display:block;margin:0 0 10px"></small>
 <div id="vpBackupAcciones" hidden>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <span id="vpBackupContador" aria-live="polite">0 seleccionados</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="vpBackupTodos" onclick="vpSeleccionarTodosBackups()" disabled>Seleccionar todos</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="vpBackupLimpiar" onclick="vpLimpiarSeleccionBackups()" disabled>Quitar selección</button>
+        <button type="button" class="btn btn-primary btn-sm" id="vpBackupTodos" onclick="vpSeleccionarTodosBackups()" disabled>Seleccionar todos</button>
+        <button type="button" class="btn btn-danger btn-sm" id="vpBackupLimpiar" onclick="vpLimpiarSeleccionBackups()" disabled>Quitar selección</button>
         <button type="button" class="btn btn-danger btn-sm" id="vpBackupEliminar" onclick="vpPedirEliminarBackups()" disabled>🗑️ Eliminar seleccionados</button>
     </div>
     <small id="vpBackupLimite" role="status" hidden>Podés borrar hasta 200 backups por vez.</small>
@@ -1428,6 +1444,7 @@ async function crearBackup() {
     }
     const texto = boton.textContent;
     boton.disabled = true;
+    boton.setAttribute('aria-busy', 'true');
     boton.textContent = 'Guardando…';
     estado.textContent = 'Creando el backup. No cierres la aplicación.';
     try {
@@ -1449,6 +1466,7 @@ async function crearBackup() {
         estado.textContent = 'No se pudo guardar el backup: ' + e.message;
     } finally {
         boton.disabled = false;
+        boton.setAttribute('aria-busy', 'false');
         boton.textContent = texto;
     }
 }
@@ -1676,7 +1694,13 @@ function openPasswordModal(title, message, action, buttonText = 'Continuar', opt
     $('modalPasswordLabel').textContent = options.passwordLabel || 'Contraseña de administración';
     $('modalPassword').value = '';
     $('modalPassword').disabled = false;
-    $('modalConfirmBtn').textContent = buttonText;
+    const confirmar = $('modalConfirmBtn');
+    const tono = /^(?:eliminar|borrar|limpiar|restaurar|reiniciar)/i.test(title) ? 'danger' :
+        /^(?:guardar|cambiar contraseña|programar)/i.test(title) ? 'success' : 'primary';
+    confirmar.classList.remove('btn-primary', 'btn-success', 'btn-danger');
+    confirmar.classList.add('btn-' + tono);
+    confirmar.setAttribute('aria-busy', 'false');
+    confirmar.textContent = buttonText;
     $('modalConfirmBtn').disabled = $('modalCancelBtn').disabled = false;
     $('modalError').textContent = '';
     $('modalError').style.display = 'none';
@@ -1749,6 +1773,7 @@ async function confirmModalAction() {
     const extras = {};
     for (const key of Object.keys(modalCamposExtra)) extras[key] = modalCamposExtra[key].value;
     buttonEl.disabled = true;
+    buttonEl.setAttribute('aria-busy', 'true');
     $('modalCancelBtn').disabled = !!modalConfig.lockDuringAction;
     const inputs = [passwordEl].concat(Object.values(modalCamposExtra));
     for (const input of inputs) input.disabled = true;
@@ -1761,6 +1786,7 @@ async function confirmModalAction() {
         resultado = {status:'error', message:error.message || 'Error durante la operación.'};
     }
     if (modalAction !== action) return;
+    buttonEl.setAttribute('aria-busy', 'false');
     $('modalCancelBtn').disabled = false;
     if (resultado !== false && !(resultado && (
         resultado.status === 'error' || resultado.ok === false || resultado.success === false))) {
