@@ -7,6 +7,7 @@
     var root = document.documentElement;
     var current = 100;
     var ready = false;
+    var controlDefaults = null;
 
     function normalized(value) {
         value = Number(value);
@@ -65,10 +66,14 @@
         if (ready || androidApp) return;
         ready = true;
         var defaults = document.createElement('style');
-        defaults.textContent = ':where(html){font-size:calc(100% * var(--vp-text-scale,1))}' +
-            ':where(html[data-vp-text-enlarged] input,html[data-vp-text-enlarged] button,' +
-            'html[data-vp-text-enlarged] select,html[data-vp-text-enlarged] textarea){font-size:inherit}';
+        // Qt WebEngine in Windows can ignore :where(), leaving the default text
+        // (such as labels and tab buttons) unchanged even when pixels were scaled.
+        defaults.textContent = 'html{font-size:calc(100% * var(--vp-text-scale,1))}';
         document.head.insertBefore(defaults, document.head.firstChild);
+        // Controls with no author-defined font use a browser default instead of
+        // inheriting. Give those controls a scalable baseline below authored rules.
+        controlDefaults = document.createElement('style');
+        document.head.insertBefore(controlDefaults, defaults.nextSibling);
         Array.prototype.forEach.call(document.styleSheets, adjustSheet);
         inspectTree(root);
         var observer = new MutationObserver(function (records) {
@@ -92,6 +97,11 @@
         if (!androidApp) {
             if (current !== 100) startScaling();
             root.style.setProperty('--vp-text-scale', String(current / 100));
+            if (controlDefaults) {
+                var controlRule = current === 100 ? '' :
+                    'button,input,select,textarea,option,optgroup{font-size:calc(13.333333px * var(--vp-text-scale,1))}';
+                if (controlDefaults.textContent !== controlRule) controlDefaults.textContent = controlRule;
+            }
             if (current !== 100) root.setAttribute('data-vp-text-enlarged', '');
             else root.removeAttribute('data-vp-text-enlarged');
             if (persist) try { window.localStorage.setItem(key, String(current)); } catch (_) {}
