@@ -4,17 +4,19 @@ Este repositorio contiene los instaladores públicos y los archivos permitidos p
 
 ## Descargas
 
-Las versiones se publican como **versiones de prueba (pre-release)**. Los enlaces permanecen estables y apuntan siempre a la publicación pública más reciente.
+La edición normal de **Windows de 64 bits** usa WebView2 en la misma ventana de VoIP Provisioner. Las descargas de Android y Windows de 32 bits no cambian.
 
 | Plataforma | Descarga |
 |---|---|
 | Android 32 bits (ARM) | [Descargar APK](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Android-32bit.apk) |
 | Android 64 bits (ARM) | [Descargar APK](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Android-64bit.apk) |
 | Windows 32 bits — Instalador | [Descargar Setup EXE](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Setup-Windows-32-bit.exe) |
-| Windows 64 bits — Instalador | [Descargar Setup EXE](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Setup-Windows-64-bit.exe) |
+| Windows 64 bits — Instalador | [Descargar Setup EXE](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/windows-x64-webview2-b28526d/VoIPProvisioner-Setup-Windows-64-bit.exe) |
 | Windows 32 bits — Portable | [Descargar ZIP](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Windows-32-bit.zip) |
-| Windows 64 bits — Portable | [Descargar ZIP](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Windows-64-bit.zip) |
-| Verificación de integridad | [SHA256SUMS.txt](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/SHA256SUMS.txt) |
+| Windows 64 bits — Portable | [Descargar ZIP](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/windows-x64-webview2-b28526d/VoIPProvisioner-Windows-64-bit.zip) |
+| Windows 64 bits — Actualizar instalación existente | [Descargar ZIP pequeño](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/windows-x64-webview2-b28526d/Actualizar-VoIPProvisioner-Windows-64-bit.zip) |
+| Verificación de Windows 64 bits | [SHA256SUMS.txt](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/windows-x64-webview2-b28526d/SHA256SUMS.txt) |
+| Verificación de Android y Windows 32 bits | [SHA256SUMS.txt](https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/SHA256SUMS.txt) |
 
 ## Instalación Windows
 
