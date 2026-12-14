@@ -43,6 +43,44 @@ jobs:
           Copy-Item 'verified-native/VoIPProvisioner.exe' 'dist/VoIPProvisioner/' -Force
           Copy-Item 'verified-native/_internal/webview2' 'dist/VoIPProvisioner/_internal/' -Recurse -Force
           Copy-Item 'verified-native/app_build.json' 'dist/VoIPProvisioner/_internal/data/app_build.json' -Force
+          @'
+          import hashlib, json, subprocess
+          from pathlib import Path, PurePosixPath
+
+          def raw(path):
+              return subprocess.check_output(['git', 'show', 'HEAD:' + path])
+
+          base = 'ota/windows-desktop/'
+          manifest = json.loads(raw(base + 'manifest.json'))
+          assert manifest['platform'] == 'windows-desktop'
+          root = Path('dist/VoIPProvisioner/_internal')
+          patch = Path('update64/_internal')
+          available = {}
+          for item in manifest['files']:
+              rel = item['path']
+              if not rel.startswith(('templates/', 'static/', 'data/plantillas/')):
+                  continue
+              p = PurePosixPath(rel)
+              assert '..' not in p.parts and '\\' not in rel and ':' not in rel
+              data = raw(base + 'files/' + rel)
+              assert len(data) == item['size'] and hashlib.sha256(data).hexdigest() == item['sha256'], rel
+              target = root.joinpath(*p.parts)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+              available[rel] = item['sha256']
+              if rel == 'templates/monitoreo.html':
+                  staged = patch.joinpath(*p.parts)
+                  staged.parent.mkdir(parents=True, exist_ok=True)
+                  staged.write_bytes(data)
+          info = root / 'data/app_build.json'
+          build = json.loads(info.read_text(encoding='utf-8-sig'))
+          build['commit'] = manifest['source_commit']
+          build['file_hashes'] = available
+          info.write_text(json.dumps(build), encoding='utf-8')
+          assert b'vp-fijar-interno-webview2' in (root/'templates/monitoreo.html').read_bytes()
+          print('Verified and bundled', len(available), 'matching public UI resources.')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item 'dist/VoIPProvisioner/_internal/static/icono.ico' 'static/icono.ico' -Force
           Copy-Item 'verified-native/VoIPProvisioner.exe' 'update64/'
           Copy-Item 'verified-native/_internal/webview2' 'update64/_internal/' -Recurse
@@ -135,6 +173,7 @@ jobs:
           )
           if (Test-Path 'out/VoIPProvisioner-Setup-Windows-64-bit.exe') { $notes += 'Setup es el instalador para x64.' }
           $notes | Set-Content 'notas.md' -Encoding utf8
-          gh release create $spec.tag --repo $env:GITHUB_REPOSITORY --latest=false --target $env:GITHUB_SHA --title 'VoIP Provisioner Windows 64 bits con WebView2' --notes-file 'notas.md' (Get-ChildItem out -File | ForEach-Object {$_.FullName})
+          $releaseFiles=@(Get-ChildItem out -File | ForEach-Object {$_.FullName})
+          gh release create $spec.tag --repo $env:GITHUB_REPOSITORY --latest=false --target $env:GITHUB_SHA --title 'VoIP Provisioner Windows 64 bits con WebView2' --notes-file 'notas.md' @releaseFiles
           if ($LASTEXITCODE -ne 0) { throw 'Public release creation failed' }
           gh release view $spec.tag --repo $env:GITHUB_REPOSITORY --json url,assets,isDraft
