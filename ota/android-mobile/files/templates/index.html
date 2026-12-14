@@ -381,6 +381,17 @@ h1.vp-page-title,
 <style id="vp-provisionamiento-tema-compat">
     [data-vp-tema-oculto], #temaToggle, label[for="temaToggle"], .tema-switch { display:none !important; }
     </style>
+<style id="vp-sticky-interno">
+  #vpProvisionInternosScroll > table { border-collapse: separate; border-spacing: 0; }
+  #vpProvisionInternosScroll .vp-interno-fijo {
+    position: sticky; left: 0; z-index: 2;
+    white-space: nowrap; box-shadow: 2px 0 0 var(--border);
+  }
+  #vpProvisionInternosScroll th.vp-interno-fijo { z-index: 3; background: var(--blue); }
+  #vpProvisionInternosScroll td.vp-interno-fijo { background: var(--card-bg); }
+  #vpProvisionInternosScroll tr:hover > td.vp-interno-fijo { background: var(--hover-row); }
+  #vpProvisionInternosScroll #colmenu-interno { left: 0; right: auto; }
+</style>
 </head>
 <body>
 <div class="container">
@@ -506,11 +517,11 @@ h1.vp-page-title,
             <button class="btn-small" onclick="document.getElementById('busquedaInput').value=''; filtrarTabla();">✖</button>
             <button class="btn-small" onclick="exportarExcel()" style="background:var(--blue); color:white;">📤 Excel</button>
         </div>
-        <div style="overflow-x:auto;">
+        <div id="vpProvisionInternosScroll" style="overflow-x:auto;">
             <table>
                 <thead><tr id="tablaHeader">
                     <th data-col="__select"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
-                    <th data-col="interno"><div class="th-wrap"><span>Interno</span><button class="th-menu-btn" onclick="abrirMenuColumna('interno',event)">▾</button><div class="col-menu" id="colmenu-interno"></div></div></th>
+                    <th data-col="interno" class="vp-interno-fijo"><div class="th-wrap"><span>Interno</span><button class="th-menu-btn" onclick="abrirMenuColumna('interno',event)">▾</button><div class="col-menu" id="colmenu-interno"></div></div></th>
                     <th data-col="ip"><div class="th-wrap"><span>IP</span><button class="th-menu-btn" onclick="abrirMenuColumna('ip',event)">▾</button><div class="col-menu" id="colmenu-ip"></div></div></th>
                     <th data-col="mac"><div class="th-wrap"><span>MAC</span><button class="th-menu-btn" onclick="abrirMenuColumna('mac',event)">▾</button><div class="col-menu" id="colmenu-mac"></div></div></th>
                     <th data-col="numero_serie"><div class="th-wrap"><span>S/N</span><button class="th-menu-btn" onclick="abrirMenuColumna('numero_serie',event)">▾</button><div class="col-menu" id="colmenu-numero_serie"></div></div></th>
@@ -1044,7 +1055,7 @@ function renderizarTabla(registros) {
         const snDisplay=r.numero_serie ? esc(r.numero_serie) : '<span style="color:var(--text-muted)">-</span>';
         const cols = [
             '<td><input type="checkbox" class="select-row" onchange="actualizarBotonEliminar()" data-interno="'+interno+'" data-mac="'+esc(r.mac||'')+'" data-fila-excel="'+esc(r.fila_excel||'')+'" data-contacto-extra="0"></td>',
-            '<td><button class="btn-expand" id="btn-expand-'+rowKey+'" style="padding:1px 7px;margin-right:4px;" onclick="toggleExpandRow(\''+rowKey+'\')">+</button>'+esc(r.interno)+'</td>',
+            '<td class="vp-interno-fijo"><button class="btn-expand" id="btn-expand-'+rowKey+'" style="padding:1px 7px;margin-right:4px;" onclick="toggleExpandRow(\''+rowKey+'\')">+</button>'+esc(r.interno)+'</td>',
             '<td>'+ipDisplay+'</td>',
             '<td style="font-family:monospace;font-size:11px;">'+macDisplay+'</td>',
             '<td style="font-family:monospace;font-size:11px;">'+snDisplay+'</td>',

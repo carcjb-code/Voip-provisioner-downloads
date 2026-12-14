@@ -16654,15 +16654,39 @@ def _vp_call_restrictions_catalog(perfil):
     }
 
 
+def _vp_cos_prefijos_salida(value, trunk_ids):
+    """Map selected trunk IDs to a numeric replacement for 9. Empty means strip."""
+    if not isinstance(value, dict):
+        raise ValueError('La configuración de salida por troncal no es válida.')
+    selected = set(map(str, trunk_ids))
+    for tid, prefix in value.items():
+        if tid not in selected or not isinstance(prefix, str) or not re.fullmatch(r'[0-9]{0,8}', prefix):
+            raise ValueError('Elegí una troncal seleccionada y un prefijo de hasta 8 dígitos.')
+    # Missing ID (or the digit 9) preserves the original number.
+    return {tid: prefix for tid, prefix in value.items() if prefix != '9'}
+
+
 def _vp_call_restrictions_remote(perfil, payload, timeout=90):
     import base64 as _b64
     import json as _json
     remote = r'''
 import os, re, sys, json, base64, shutil, tempfile, time, subprocess
+def _vp_cos_prefijos_salida(value, trunk_ids):
+    """Map selected trunk IDs to a numeric replacement for 9. Empty means strip."""
+    if not isinstance(value, dict):
+        raise ValueError('La configuración de salida por troncal no es válida.')
+    selected = set(map(str, trunk_ids))
+    for tid, prefix in value.items():
+        if tid not in selected or not isinstance(prefix, str) or not re.fullmatch(r'[0-9]{0,8}', prefix):
+            raise ValueError('Elegí una troncal seleccionada y un prefijo de hasta 8 dígitos.')
+    # Missing ID (or the digit 9) preserves the original number.
+    return {tid: prefix for tid, prefix in value.items() if prefix != '9'}
 P = json.loads(base64.b64decode('__VP_CALL_RESTRICTIONS_PAYLOAD__').decode('utf-8'))
 BASE = '/etc/asterisk'
 PATH = os.path.join(BASE, 'extensions_custom.conf')
 BEGIN = '; BEGIN VP_CALL_RESTRICTIONS_V1'
+# Old clients see the unmatched V1 end, and stop without rewriting the dialplan.
+BEGIN_WITH_REWRITE = '; BEGIN VP_CALL_RESTRICTIONS_V1_COS_PREFIX'
 END = '; END VP_CALL_RESTRICTIONS_V1'
 DATA_PREFIX = '; VP_CALL_RESTRICTIONS_DATA '
 COS_ROUTE_BEGIN = '; >>> VP-COS-ROUTE begin'
@@ -16682,7 +16706,7 @@ def read_text(path):
 
 def strip_block(content):
     lines = content.splitlines(True)
-    begins = [i for i, x in enumerate(lines) if x.strip() == BEGIN]
+    begins = [i for i, x in enumerate(lines) if x.strip() in (BEGIN, BEGIN_WITH_REWRITE)]
     ends = [i for i, x in enumerate(lines) if x.strip() == END]
     if len(begins) != len(ends) or len(begins) > 1:
         raise RuntimeError('Los marcadores de restricciones están incompletos o repetidos.')
@@ -16811,6 +16835,10 @@ def safe_rules(rules):
         for x in tids:
             if not re.match(r'^\d+$', str(x)):
                 raise RuntimeError('Una troncal de la restricción no pasó la validación.')
+        if 'prefijos_salida' in r:
+            if mode not in ('clase_servicio', 'clase_servicio_excepto'):
+                raise RuntimeError('Solo una clase de servicio admite prefijos de salida.')
+            _vp_cos_prefijos_salida(r['prefijos_salida'], tids)
         if r.get('alcance') not in ('todas', 'troncal', 'ruta'):
             raise RuntimeError('El alcance de una restricción no es válido.')
         if r.get('alcance') == 'troncal' and (len(tids) != 1):
@@ -16833,7 +16861,9 @@ def render_block(rules, include_context=True):
     encoded = base64.b64encode(json.dumps(rules, ensure_ascii=True, separators=(',', ':')).encode('utf-8')).decode('ascii')
     hook_rules = [r for r in rules
                   if r.get('activo', True) and str(r.get('modo') or 'bloquear_prefijos') not in ('clase_servicio', 'clase_servicio_excepto')]
-    lines = [BEGIN]
+    rewrite = any(_vp_cos_prefijos_salida(r.get('prefijos_salida', {}), r.get('troncales_ids') or [])
+                  for r in rules)
+    lines = [BEGIN_WITH_REWRITE if rewrite else BEGIN]
     for offset in range(0, len(encoded), 120):
         lines.append(DATA_PREFIX + encoded[offset:offset + 120])
     if not hook_rules:
@@ -16850,6 +16880,9 @@ def render_block(rules, include_context=True):
                       ' same => n,Set(VP_RSTR_CALLER=${AMPUSER})',
                       ' same => n,ExecIf($["${VP_RSTR_CALLER}" = ""]?Set(VP_RSTR_CALLER=${CALLERID(num)}))',
                       ' same => n,Set(VP_RSTR_DEST=${DIAL_NUMBER})'])
+    if rewrite:
+        # Preserve every old independent block and check the transformed number too.
+        lines.append(' same => n,Set(VP_RSTR_ORIGINAL=${VP_COS_ORIGINAL})')
     for ix, r in enumerate(rules, 1):
         if not r.get('activo', True):
             continue
@@ -16868,10 +16901,14 @@ def render_block(rules, include_context=True):
         else:
             prefs = sorted(set(str(x) for x in (r.get('prefijos') or [])), key=lambda x: (len(x), x))
             for pi, pref in enumerate(prefs):
-                following = label + ('_p%d' % (pi + 1) if pi + 1 < len(prefs) else '_block')
+                following = label + ('_p%d' % (pi + 1) if pi + 1 < len(prefs) else '_next')
                 scope = label + ('_scope' if r.get('alcance') != 'todas' else '_block')
-                lines.append(' same => n(' + label + '_p%d),GotoIf($["${VP_RSTR_DEST:0:%d}" = "%s"]?%s:%s)' %
-                             (pi, len(pref), pref, scope, following))
+                if rewrite:
+                    test = '"${VP_RSTR_DEST:0:%d}" = "%s" | ("${VP_RSTR_ORIGINAL}" != "" & "${VP_RSTR_ORIGINAL:0:%d}" = "%s")' % (len(pref), pref, len(pref), pref)
+                    lines.append(' same => n(' + label + '_p%d),GotoIf($[%s]?%s:%s)' % (pi, test, scope, following))
+                else:
+                    lines.append(' same => n(' + label + '_p%d),GotoIf($["${VP_RSTR_DEST:0:%d}" = "%s"]?%s:%s)' %
+                                 (pi, len(pref), pref, scope, following))
             if r.get('alcance') != 'todas':
                 tids = sorted(set(str(x) for x in (r.get('troncales_ids') or [])), key=lambda x: int(x))
                 trunk_expr = ' | '.join('"${DIAL_TRUNK}" = "%s"' % x for x in tids)
@@ -16910,14 +16947,17 @@ def render_cos_route_block(rules):
             if ext in assigned:
                 raise RuntimeError('El interno ' + ext + ' está asignado a más de una clase de servicio.')
             assigned[ext] = True
-            entries.append((ext, tids, prefs, rule.get('modo') == 'clase_servicio_excepto'))
+            rewrite = _vp_cos_prefijos_salida(rule.get('prefijos_salida', {}), tids)
+            entries.append((ext, tids, prefs, rule.get('modo') == 'clase_servicio_excepto', rewrite))
     if not entries:
         return ''
-    lines = [COS_ROUTE_BEGIN + ' (ruteo por interno; conserva el 9)', '[outbound-allroutes-custom]']
-    for ext, tids, prefs, block_list in entries:
+    lines = [COS_ROUTE_BEGIN + (' (ruteo por interno; prefijo configurable)' if any(e[4] for e in entries)
+                                 else ' (ruteo por interno; conserva el 9)'), '[outbound-allroutes-custom]']
+    for ext, tids, prefs, block_list, rewrite in entries:
         label = 'vp_cos_' + ext
         allowed = label + '_allowed'
-        lines.append('exten => _9./' + ext + ',1,NoOp(VP_COS_ROUTE_EXT_' + ext + ' - VoIP Provisioner COS conserva 9)')
+        detail = ' prefijo por troncal' if rewrite else ' conserva 9'
+        lines.append('exten => _9./' + ext + ',1,NoOp(VP_COS_ROUTE_EXT_' + ext + ' - VoIP Provisioner COS' + detail + ')')
         lines.append(' same => n,Macro(user-callerid,LIMIT,EXTERNAL,)')
         lines.append(' same => n,Gosub(sub-record-cancel,s,1())')
         lines.append(' same => n,Set(__REC_POLICY_MODE=never)')
@@ -16953,7 +16993,13 @@ def render_cos_route_block(rules):
             lines.append(' same => n(' + trunk_label + '),GotoIf($["x${OUTDISABLE_' + tid + '}" = "xon"]?' + next_label + ')')
             lines.append(' same => n,GotoIf($["${OUTMAXCHANS_' + tid + '}" = ""]?' + attempt_label + ')')
             lines.append(' same => n,GotoIf($[${GROUP_COUNT(OUT_' + tid + ')} >= ${OUTMAXCHANS_' + tid + '}]?' + next_label + ':' + attempt_label + ')')
-            lines.append(' same => n(' + attempt_label + '),Macro(dialout-trunk,' + tid + ',${EXTEN},,on)')
+            if tid in rewrite:
+                lines.append(' same => n(' + attempt_label + '),GotoIf($["${PREFIX_TRUNK_' + tid + '}" != "" | "${OUTPREFIX_' + tid + '}" != ""]?' + next_label + ')')
+                lines.append(' same => n,Set(VP_COS_ORIGINAL=${EXTEN})')
+                lines.append(' same => n,Macro(dialout-trunk,' + tid + ',' + rewrite[tid] + '${EXTEN:1},,on)')
+                lines.append(' same => n,Set(VP_COS_ORIGINAL=)')
+            else:
+                lines.append(' same => n(' + attempt_label + '),Macro(dialout-trunk,' + tid + ',${EXTEN},,on)')
         lines.append(' same => n(' + label + '_busy),Macro(outisbusy,)')
     lines.extend([COS_ROUTE_END, ''])
     return '\n'.join(lines)
@@ -17169,6 +17215,15 @@ def main():
         if not route_ready:
             raise RuntimeError('No se puede instalar el ruteo por clase de servicio: ' + route_message + ' No se modificó el dialplan.')
         validate_cos_route_conflicts(base, class_rules)
+        rewritten = {tid for rule in class_rules for tid in
+                     _vp_cos_prefijos_salida(rule.get('prefijos_salida', {}), rule.get('troncales_ids') or [])}
+        if rewritten:
+            globals_out, globals_err, globals_rc = run_ast('dialplan show globals')
+            if globals_rc != 0 or not re.search(r'(?im)^[ 	]*--[ 	]*[0-9]+[ 	]+variable\(s\)[ 	]*$', globals_out):
+                raise RuntimeError('No pude verificar los prefijos de las troncales en Asterisk. No se modificó el dialplan.')
+            for tid in sorted(rewritten):
+                if re.search(r'(?m)^[ 	]*(?:PREFIX_TRUNK_|OUTPREFIX_)' + tid + r'[ 	]*=[ 	]*\S', globals_out):
+                    raise RuntimeError('La troncal ' + tid + ' ya modifica el número en Issabel. Para cambiar el 9, definí el prefijo en un solo lugar. No se modificó el dialplan.')
     if hook_rules and file_hook and not hook_integrable:
         raise RuntimeError('Se encontró un hook manual, pero su estructura no permite integrarlo con seguridad. No se modificó el dialplan. Revisá [macro-dialout-trunk-predial-hook] en extensions_custom.conf.')
     if hook_rules and not file_hook and not managed_hook:
@@ -17426,6 +17481,14 @@ def api_vp_call_restrictions_save_v2():
         else:
             rule_id = uuid.uuid4().hex
         was_edit = found is not None
+        previous = rules[found] if was_edit else {}
+        rewrite = {}
+        if 'prefijos_salida' in data:
+            if not service_class:
+                raise ValueError('Solo una clase de servicio admite prefijos de salida.')
+            rewrite = _vp_cos_prefijos_salida(data['prefijos_salida'], trunk_ids)
+        elif service_class:
+            rewrite = {tid: prefix for tid, prefix in previous.get('prefijos_salida', {}).items() if tid in trunk_ids}
         # Un cliente viejo puede mostrar los prefijos de exclusión como si fueran de otro modo.
         if data.get('edita_politica_prefijos') is not True and any(
                 old.get('modo') == 'clase_servicio_excepto' and (
@@ -17456,6 +17519,8 @@ def api_vp_call_restrictions_save_v2():
                 'internos': sorted(extensions, key=lambda x: (len(x), x)),
                 'alcance': alcance, 'destino_id': target_id, 'destino_nombre': target_name,
                 'troncales_ids': trunk_ids, 'activo': active}
+        if rewrite:
+            rule['prefijos_salida'] = rewrite
         if found is None:
             rules.append(rule)
         else:
@@ -17520,6 +17585,9 @@ def _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data):
     clases, _ = _vp_permisos_reglas_por_interno(rules)
     explicit = 'prefijos_permitidos' in data
     requested_mode = data.get('modo_clase')
+    if 'prefijos_salida' in data and not explicit:
+        raise ValueError('Editá el prefijo de salida desde la clase de servicio del interno.')
+    rewrite = _vp_cos_prefijos_salida(data['prefijos_salida'], trunk_ids) if 'prefijos_salida' in data else None
     if 'modo_clase' in data and (not explicit or requested_mode not in ('clase_servicio', 'clase_servicio_excepto')):
         raise ValueError('Elegí un modo de clase de servicio válido.')
     prefixes = []
@@ -17563,6 +17631,11 @@ def _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data):
             'destino_nombre': 'Troncales permitidas', 'troncales_ids': list(trunk_ids),
             'activo': data['activo'] if explicit else old.get('activo', True),
         })
+        saved = rewrite if rewrite is not None else {tid: prefix for tid, prefix in old.get('prefijos_salida', {}).items() if tid in trunk_ids}
+        if saved:
+            rule['prefijos_salida'] = saved
+        else:
+            rule.pop('prefijos_salida', None)
         additions.append(rule)
     updated = []
     for rule in rules:
@@ -17605,6 +17678,7 @@ def api_vp_internos_permisos_troncales_v1():
                 'nombre': rule.get('nombre') or '',
                 'modo': rule.get('modo') or 'clase_servicio',
                 'prefijos': list(rule.get('prefijos') or []),
+                'prefijos_salida': dict(rule.get('prefijos_salida') or {}),
                 'activo': rule.get('activo', True),
                 'multiple': len(choices) > 1,
                 'version': _vp_permisos_clase_version(rule),
@@ -17670,7 +17744,7 @@ def api_vp_interno_permisos_troncales_v1():
         updated = _vp_permisos_actualizar_clases(rules, extensions, trunk_ids, data)
         applied = _vp_call_restrictions_remote(perfil, {'mode': 'apply', 'reglas': updated}, timeout=90)
         backup_path = applied.get('backup', '') or ''
-        message = ('Se guardó la clase de servicio del interno ' + extensions[0] + '.') if trunk_ids and 'prefijos_permitidos' in data else ('Se asignó prioridad de salida por ' + str(len(trunk_ids)) + ' troncal(es) a ' + str(len(extensions)) + ' interno(s). El 9 se conserva al salir.') if trunk_ids else ('Se quitó la asignación de troncal de ' + str(len(extensions)) + ' interno(s); vuelven a usar las rutas normales de Issabel.')
+        message = ('Se guardó la clase de servicio del interno ' + extensions[0] + '.') if trunk_ids and 'prefijos_permitidos' in data else ('Se asignó prioridad de salida por ' + str(len(trunk_ids)) + ' troncal(es) a ' + str(len(extensions)) + ' interno(s). Se mantiene la configuración de salida de las troncales que siguen asignadas.') if trunk_ids else ('Se quitó la asignación de troncal de ' + str(len(extensions)) + ' interno(s); vuelven a usar las rutas normales de Issabel.')
         return jsonify({'ok': True, 'mensaje': message, 'respaldo': backup_path,
                         'internos': extensions, 'troncales_ids': trunk_ids})
     except ValueError as exc:
