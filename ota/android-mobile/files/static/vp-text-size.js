@@ -63,7 +63,7 @@
     }
 
     function startScaling() {
-        if (ready || androidApp) return;
+        if (ready) return;
         ready = true;
         var defaults = document.createElement('style');
         // Qt WebEngine in Windows can ignore :where(), leaving the default text
@@ -93,41 +93,40 @@
     }
 
     function apply(value, persist) {
-        current = androidApp ? 100 : normalized(value);
-        if (!androidApp) {
-            if (current !== 100) startScaling();
-            root.style.setProperty('--vp-text-scale', String(current / 100));
-            if (controlDefaults) {
-                var controlRule = current === 100 ? '' :
-                    'button,input,select,textarea,option,optgroup{font-size:calc(13.333333px * var(--vp-text-scale,1))}';
-                if (controlDefaults.textContent !== controlRule) controlDefaults.textContent = controlRule;
-            }
-            if (current !== 100) root.setAttribute('data-vp-text-enlarged', '');
-            else root.removeAttribute('data-vp-text-enlarged');
-            if (persist) try { window.localStorage.setItem(key, String(current)); } catch (_) {}
+        current = normalized(value);
+        if (current !== 100) startScaling();
+        root.style.setProperty('--vp-text-scale', String(current / 100));
+        if (controlDefaults) {
+            var controlRule = current === 100 ? '' :
+                'button,input,select,textarea,option,optgroup{font-size:calc(13.333333px * var(--vp-text-scale,1))}';
+            if (controlDefaults.textContent !== controlRule) controlDefaults.textContent = controlRule;
         }
+        if (current !== 100) root.setAttribute('data-vp-text-enlarged', '');
+        else root.removeAttribute('data-vp-text-enlarged');
+        if (persist) try { window.localStorage.setItem(key, String(current)); } catch (_) {}
         var control = document.getElementById('vpTextSizeValue');
         if (control) control.value = String(current);
         window.dispatchEvent(new CustomEvent('vp-text-size-changed', {detail:current}));
     }
 
-    window.vpTextSize = {percent:function () { return current; }, isSystem:androidApp};
+    window.vpTextSize = {percent:function () { return current; },
+        get isSystem() { return androidApp && current === 100; }};
     function init() {
         var control = document.getElementById('vpTextSizeValue');
         var desktop = document.getElementById('vpTextSizeDesktop');
         var mobile = document.getElementById('vpTextSizeSystem');
-        if (desktop) desktop.hidden = androidApp;
+        if (desktop) desktop.hidden = false;
         if (mobile) mobile.hidden = !androidApp;
-        if (control && !androidApp) {
+        if (control) {
             control.addEventListener('change', function () { apply(control.value, true); });
         }
         apply(savedSize(), false);
     }
     window.addEventListener('storage', function (event) {
-        if (!androidApp && event.key === key) apply(event.newValue, false);
+        if (event.key === key) apply(event.newValue, false);
     });
     window.addEventListener('pageshow', function (event) {
-        if (event.persisted && !androidApp) apply(savedSize(), false);
+        if (event.persisted) apply(savedSize(), false);
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "3fe506accba8c451cb741ffa69bcacfc5bd91a5a",
-  "updated_at": "2026-12-14T20:14:43.503438+00:00",
+  "source_commit": "64ff10f080e8d8dde88c341bbb4699f810d6fc64",
+  "updated_at": "2026-12-14T20:25:00.747449+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -172,43 +172,43 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "a27c039f6cd268dc69d189ed0ca20b398817842796a5305965fb1ca177485949",
-      "size": 145694
+      "sha256": "830a495fa4cb9e2da538c4a6c8bc232863cf86c342bfd9ff521b7f4cbbe4ba2b",
+      "size": 145712
     },
     {
       "path": "templates/dashboard.html",
-      "sha256": "2d1c1ecdab4c5067051bc036bd87bc32539edfdff881b81c4357dc2fa4d713d7",
-      "size": 9341
+      "sha256": "9889686ee87494b2d943c80343dec0cd75cd352a56cd3adda76305c27c124f35",
+      "size": 9423
     },
     {
       "path": "templates/explorer.html",
-      "sha256": "7ad4f3f231649164da53ac07d52dde0531f534bc0847fb99439c5a20be41969d",
-      "size": 21422
+      "sha256": "5da789b52a19612f0a3d91eb0c4f0d7503ae889b852a13feb60472f244da41d5",
+      "size": 21504
     },
     {
       "path": "templates/index.html",
-      "sha256": "f9973de706e177df2f467ac9b3f0232fac960514da17cee43ac4e51fb341a37e",
-      "size": 183211
+      "sha256": "ddf11e1fd3b5f0eb8582ae7f5ee312464991517acb3dde6fe6abee9b07bb67f1",
+      "size": 183294
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "f789fe92e030bee841bee17eba2ba0a333a4647f4cd926af2332b8a02eff8fe3",
-      "size": 424715
+      "sha256": "f3cd5987654a5887ff7beb275e1079cd4f06684d1c9be11c3c6f5ef1cb0d8a62",
+      "size": 424798
     },
     {
       "path": "templates/softphone.html",
-      "sha256": "852cf492cfbb6f8ea53e4777cad75ba66ff62c28004e5872eb1ce26ef6801d17",
-      "size": 27024
+      "sha256": "34aba55551dcd126e5b0d6f817c62b2ba9a46f852b59e190518e799b10a45aa5",
+      "size": 27106
     },
     {
       "path": "templates/terminal.html",
-      "sha256": "819a973460681293f8971d2628697f722408240dfcbe9503820dc1e44dcc4118",
-      "size": 18495
+      "sha256": "b025302f3a5f652a123a2cefab408d687961a1384475fa950f652f70514e8303",
+      "size": 18577
     },
     {
       "path": "static/vp-text-size.js",
-      "sha256": "a6eea2f6cd24f3db11e53ee72f4b11665362f7beffb414453dd02c9edd6f832c",
-      "size": 6248
+      "sha256": "c963b3ca0cf5557e08de7aeb564e3cf12f4616bf2d51413c8aa135a7b47b82de",
+      "size": 6133
     }
   ],
   "removed_paths": [],
@@ -4425,6 +4425,11 @@
     },
     {
       "source_commit": "3fe506accba8c451cb741ffa69bcacfc5bd91a5a",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "64ff10f080e8d8dde88c341bbb4699f810d6fc64",
       "requires_full_update": false,
       "full_update_paths": []
     }
