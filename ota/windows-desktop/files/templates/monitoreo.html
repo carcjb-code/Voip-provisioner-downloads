@@ -1482,9 +1482,6 @@ h1.vp-page-title,
   #vpMonitoreoInternosScroll th.vp-interno-fijo { z-index: 3; background: var(--panel2); }
   #vpMonitoreoInternosScroll td.vp-interno-fijo { background: var(--panel); }
   #vpMonitoreoInternosScroll tr:hover > td.vp-interno-fijo { background: var(--panel2); }
-  #vpMonitoreoInternosScroll .vp-editores-interno { display:inline-flex; align-items:center; gap:4px; margin-left:5px; vertical-align:middle; }
-  #vpMonitoreoInternosScroll .vp-editor-interno { width:auto; min-width:30px; height:auto; min-height:24px; padding:2px 5px; margin:0; font-size:.85em; line-height:1.2; white-space:nowrap; }
-  #vpMonitoreoInternosScroll .vp-editor-interno:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
 </style>
 </head>
 <body>
@@ -3411,10 +3408,7 @@ function renderPeersPage(){
                    onchange="vpUbicCambiarSeleccion(this)"></td>
         <td class="vp-interno-fijo">
           <strong class="interno-ruta" title="Ver ruta de llamada" data-interno="${esc(interno)}" onclick="verRutaInterno(this.dataset.interno)">${esc(p.nombre||'-')}</strong>
-          <span class="vp-editores-interno">
-            <button type="button" class="vp-grupo-btn vp-editor-interno" title="Editar grupo de captura" aria-label="Editar grupo de captura del interno ${esc(interno)}" data-interno="${esc(interno)}" onclick="vpAbrirGrupo(this.dataset.interno)">⚙ Grupo</button>
-            <button type="button" class="vp-grupo-btn vp-editor-interno" title="Editar clase de servicio y restricciones" aria-label="Editar clase de servicio del interno ${esc(interno)}" data-interno="${esc(interno)}" onclick="vpPermisosTroncalesAbrir(this.dataset.interno)">⚙ Clase</button>
-          </span>${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}
+          ${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}
         </td>
         <td>${p.ip&&p.ip!=='-'?`<a class="ip" href="http://${esc(p.ip)}" target="_blank">${esc(p.ip)}</a>`:'-'}</td>
         <td><span class="badge ${online?'ok':'bad'}"><span class="dot"></span>${online?'Online':'Offline'}</span></td>
@@ -5856,9 +5850,9 @@ function vpGrupoCapturaHtml(interno){
   const grupo=String(vpGruposCaptura[interno] || '').trim();
   return `
     <span class="vp-grupo-info${grupo?'':' vp-grupo-sin'}">${esc(grupo||'Sin grupo')}</span>
-    <button type="button" class="vp-grupo-btn" title="Editar grupo de captura"
+    <button type="button" class="vp-grupo-btn" title="${grupo?'Modificar grupo de captura':'Asignar grupo de captura'}"
             aria-label="Editar grupo de captura del interno ${esc(interno)}"
-            data-interno="${esc(interno)}" onclick="vpAbrirGrupo(this.dataset.interno)">⚙️</button>
+            data-interno="${esc(interno)}" onclick="vpAbrirGrupo(this.dataset.interno)">${grupo?'⚙️':'➕'}</button>
   `;
 }
 
