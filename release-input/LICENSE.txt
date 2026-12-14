@@ -1,0 +1,78 @@
+TÉRMINOS Y CONDICIONES DE LICENCIA Y USO
+VOIP PROVISIONER — VERSIÓN DE ESCRITORIO PARA WINDOWS
+Versión del documento: 1.0 | Fecha: 2 de noviembre de 2026
+
+IMPORTANTE
+VoIP Provisioner es una herramienta de administración técnica que puede consultar y modificar sistemas de telefonía IP. Algunas operaciones pueden afectar la disponibilidad de extensiones, teléfonos, rutas, troncales y servicios de comunicaciones. Lea íntegramente este documento antes de instalar o utilizar el programa.
+
+1. ACEPTACIÓN
+La instalación, apertura o utilización de VoIP Provisioner implica que el usuario declara haber leído y aceptado estos términos. Si no está de acuerdo, no instale ni utilice el programa y desinstálelo si ya fue instalado.
+
+2. LICENCIA Y TITULARIDAD
+VoIP Provisioner, su código, interfaz, documentación, diseño y materiales propios pertenecen a sus respectivos titulares. Se concede al usuario una licencia de uso limitada, no exclusiva, no sublicenciable y revocable para operar el programa en equipos y entornos sobre los que tenga autorización. Esta licencia no transfiere la propiedad intelectual ni concede derechos sobre marcas, sistemas operativos, centrales telefónicas, bibliotecas o productos de terceros.
+Salvo autorización escrita del titular o cuando una norma imperativa disponga lo contrario, queda prohibido revender, alquilar, sublicenciar, publicar, redistribuir o poner a disposición de terceros el instalador o el programa; eliminar avisos de titularidad; eludir mecanismos técnicos de control; o realizar ingeniería inversa, descompilación o desensamblado.
+
+3. FINALIDAD Y ALCANCE TÉCNICO
+Según la versión, perfiles, permisos y funciones habilitadas, el programa puede conectarse a centrales Issabel, Elastix o Asterisk; consultar internos, dispositivos, troncales, canales y estados; generar, editar, descargar o transferir archivos de configuración de teléfonos IP; utilizar plantillas e inventarios u hojas de cálculo; consultar monitoreo y registros disponibles; y aplicar operaciones que modifican configuraciones o recargan servicios.
+La disponibilidad y el resultado dependen de la versión de la central, módulos, bases de datos, permisos, conectividad y compatibilidad del fabricante.
+
+4. USO AUTORIZADO Y RESPONSABILIDAD DEL OPERADOR
+El usuario declara y garantiza que es propietario del sistema o cuenta con autorización expresa, suficiente y vigente; dispone de permisos técnicos y legales para consultar, crear, modificar, eliminar o transferir la información y archivos involucrados; cumple las políticas internas de seguridad y cambios; y no utilizará el programa para acceder a sistemas ajenos, interceptar comunicaciones sin autorización ni realizar actividades ilícitas.
+EL USO DEL PROGRAMA, LA SELECCIÓN DE SERVIDORES, LA CARGA DE CREDENCIALES, LA EJECUCIÓN DE COMANDOS Y LA APLICACIÓN DE CAMBIOS SON RESPONSABILIDAD DEL USUARIO Y DEL ADMINISTRADOR QUE LOS AUTORIZA.
+El usuario debe verificar cada perfil, IP, usuario, ruta remota, plantilla, interno, MAC, tecnología y dato antes de ejecutar una operación. También debe controlar qué operador utiliza cada función y limitar los permisos concedidos.
+
+5. RIESGOS OPERATIVOS Y CAMBIOS EN PRODUCCIÓN
+Una configuración incorrecta, plantilla incompatible, identificación equivocada o acción aplicada al servidor erróneo puede provocar pérdida de registro de teléfonos, indisponibilidad de internos, interrupción de llamadas, modificación o pérdida de archivos, alteración de rutas o troncales, recargas que afecten comunicaciones en curso, errores de aprovisionamiento o pérdida de datos.
+El programa no reemplaza la gestión formal de cambios, la revisión de un técnico ni las pruebas previas. Antes de operar en producción, el usuario debe realizar respaldos verificables, validar compatibilidad y probar en un entorno controlado. Para cambios masivos, debe comenzar con un alcance reducido y una ventana de mantenimiento aprobada.
+El usuario decide cuándo aplicar cambios, confirma la información y asume las consecuencias operativas de las acciones que autoriza.
+
+6. RESPALDOS Y RECUPERACIÓN
+El usuario es responsable de mantener respaldos independientes y actualizados de bases de datos, configuraciones de Asterisk/Issabel/Elastix, archivos TFTP, plantillas, planillas y demás información. La existencia de funciones de respaldo no garantiza recuperación, integridad, consistencia ni restauración exitosa. No ejecute operaciones destructivas o masivas sin verificar que existe un respaldo recuperable.
+
+7. CREDENCIALES, CONEXIONES Y SEGURIDAD
+La aplicación ejecuta su interfaz local en el equipo y establece conexiones con los servidores configurados para realizar las funciones solicitadas. Puede utilizar SSH/SFTP y otros mecanismos de consulta.
+Los perfiles, rutas, contraseñas, preferencias, registros, archivos temporales, cachés y respaldos locales pueden almacenarse bajo:
+%APPDATA%\VoIP_Provisioner
+El usuario debe proteger su cuenta de Windows, utilizar contraseñas robustas, limitar el acceso al equipo y mantener actualizado el sistema operativo. No comparta perfiles ni archivos que puedan contener credenciales. La protección de los archivos locales depende también de Windows, los permisos, el cifrado del disco y las medidas de la organización. No debe presumirse que todos los datos están cifrados independientemente por la aplicación.
+La versión utiliza bibliotecas SSH. En la configuración actual, las claves de host nuevas pueden aceptarse automáticamente; antes de operaciones sensibles, el administrador debe verificar por un canal independiente la identidad del servidor y su huella digital SSH. El usuario es responsable de las reglas de firewall, VPN, segmentación, permisos SSH/SFTP y políticas de acceso.
+
+8. DATOS PERSONALES Y CONFIDENCIALIDAD DE LAS COMUNICACIONES
+La información de internos, extensiones, nombres, IP, identificadores de dispositivos, estados y metadatos de llamadas puede constituir información confidencial o datos personales. Los registros CDR/CEL y la información de monitoreo pueden revelar patrones de comunicación.
+El usuario y la organización son responsables de determinar la base legal para acceder y tratar esos datos, informar a las personas cuando corresponda, limitar el acceso, definir plazos de conservación y cumplir las normas de protección de datos, secreto de las comunicaciones, telecomunicaciones y políticas corporativas aplicables. No utilice VoIP Provisioner para vigilar, interceptar, divulgar o tratar comunicaciones o metadatos sin autorización legal.
+
+9. COMPATIBILIDAD, ACTUALIZACIONES Y TERCEROS
+El programa se entrega como herramienta de interoperabilidad y no está certificado por fabricantes de centrales, teléfonos o sistemas operativos. Issabel, Elastix, Asterisk, Grandstream, Fanvil, Denwa y Microsoft Windows pertenecen a sus respectivos titulares. No se garantiza compatibilidad universal con todas las versiones, módulos, modelos, firmware o personalizaciones. Las actualizaciones pueden modificar funciones o compatibilidad; el usuario debe validar cada versión antes de instalarla en producción.
+El programa puede incluir bibliotecas de terceros sujetas a sus propias licencias y avisos.
+
+10. AUSENCIA DE GARANTÍAS
+EN LA MEDIDA MÁXIMA PERMITIDA POR LA LEGISLACIÓN APLICABLE, EL PROGRAMA SE PROPORCIONA “TAL CUAL” Y “SEGÚN DISPONIBILIDAD”, SIN GARANTÍAS EXPRESAS O IMPLÍCITAS DE FUNCIONAMIENTO ININTERRUMPIDO, AUSENCIA DE ERRORES, IDONEIDAD PARA UN PROPÓSITO PARTICULAR, COMERCIABILIDAD, COMPATIBILIDAD, EXACTITUD O RESULTADOS.
+No se garantiza que el programa detecte todos los errores, que una plantilla sea adecuada para cualquier firmware ni que una operación remota finalice correctamente.
+
+11. LIMITACIÓN DE RESPONSABILIDAD
+En la medida máxima permitida por la ley aplicable, el titular y sus colaboradores no serán responsables por daños indirectos, incidentales, especiales, punitivos o consecuenciales; pérdida de beneficios, ingresos, llamadas, disponibilidad, datos, reputación o continuidad comercial; ni por interrupciones, errores, fallas de red, incompatibilidades, accesos no autorizados o acciones del usuario o terceros.
+Esta limitación no excluye responsabilidades que no puedan excluirse legalmente, incluyendo aquellas que correspondan por dolo, fraude, culpa grave u otros supuestos protegidos por normas imperativas.
+
+12. INDEMNIDAD POR USO NO AUTORIZADO
+En la medida permitida por la ley, el usuario será responsable por reclamos, daños, sanciones y costos derivados de falta de autorización, incumplimiento normativo, uso ilícito, negligencia operativa o violación de derechos de terceros. Esta disposición no altera responsabilidades legalmente atribuibles al titular.
+
+13. ACTUALIZACIONES, SOPORTE Y DISPONIBILIDAD
+La publicación de actualizaciones, correcciones o soporte no implica obligación de mantener una frecuencia determinada ni de conservar funciones específicas, salvo acuerdo escrito independiente. El titular podrá modificar, suspender o discontinuar versiones o canales de distribución, respetando las obligaciones legales aplicables.
+
+14. VIGENCIA Y TERMINACIÓN
+La licencia se mantiene mientras el usuario respete estos términos. El titular podrá suspenderla o terminarla ante incumplimientos o usos no autorizados, en la medida permitida por la ley. Al finalizar la licencia, el usuario debe cesar el uso y eliminar las copias que no tenga derecho a conservar.
+
+15. DESINSTALACIÓN Y CONSERVACIÓN DE DATOS
+La desinstalación elimina los archivos del programa instalados en Windows, pero los perfiles, configuraciones, plantillas personalizadas, registros y respaldos pueden permanecer en %APPDATA%\VoIP_Provisioner para evitar pérdidas accidentales. El usuario debe exportar lo necesario y decidir cuándo eliminar esa carpeta. Su eliminación manual puede impedir recuperar perfiles o datos locales.
+
+16. LEGISLACIÓN APLICABLE Y DERECHOS IRRENUNCIABLES
+Estos términos se aplican sin perjuicio de las normas imperativas de protección al consumidor, datos personales, propiedad intelectual y demás disposiciones de la jurisdicción aplicable. Ninguna cláusula pretende privar al usuario de derechos irrenunciables. La jurisdicción, identidad legal y datos de contacto del titular deberán constar en la documentación comercial o contractual de una distribución formal.
+
+17. CONTACTO Y CAMBIOS
+Los términos podrán actualizarse para reflejar cambios técnicos, legales o funcionales. Para consultas, soporte o solicitudes relacionadas con la licencia, utilice los canales oficiales publicados por el distribuidor de la versión instalada.
+
+AL CONTINUAR CON LA INSTALACIÓN, EL USUARIO DECLARA QUE COMPRENDE QUE VOIP PROVISIONER PUEDE MODIFICAR SISTEMAS DE TELEFONÍA Y QUE SU USO, LAS AUTORIZACIONES, LOS RESPALDOS Y LA VALIDACIÓN DE LOS CAMBIOS QUEDAN BAJO SU RESPONSABILIDAD.
+
+NOTA JURÍDICA
+Este texto es un modelo de términos de licencia y aviso de riesgos, no asesoramiento jurídico ni garantía de validez en cualquier país. Antes de una comercialización o distribución general, el titular debe completar identificación, domicilio, contacto y jurisdicción, y solicitar revisión de un profesional matriculado en la jurisdicción en la que ofrecerá el producto.
+
+© 2026 — VoIP Provisioner. Derechos reservados sobre los materiales propios.

@@ -1,0 +1,6 @@
+{
+  "tag": "windows-x64-webview2-b28526d",
+  "native_commit": "b28526d4705d686683091512352adfc5e9211d1d",
+  "delta_sha256": "fa61cc565a98755be3d18e175b565a53d229e97dc9f31f178e84e08c20f69b75",
+  "parts": 9
+}
