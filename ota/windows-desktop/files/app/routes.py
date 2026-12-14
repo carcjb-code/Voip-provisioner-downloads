@@ -2288,7 +2288,7 @@ def _ejecutar_comando_monitor_cdr(perfil, comando):
 def _vp_cdr_destino_mostrado(dst, lastapp, lastdata):
     """Si dst es un marcador, devuelve el número explícito de Dial, no el peer."""
     registrado = str(dst or '').strip()
-    marcador = registrado.lower() in ('', 'null', 'tdial')
+    marcador = registrado.lower() in ('', 'null', 'tdial', 's')
     if not marcador or str(lastapp or '').strip().lower() != 'dial':
         return registrado or '-', False
     datos = str(lastdata or '')
@@ -2310,6 +2310,18 @@ def _vp_cdr_destino_mostrado(dst, lastapp, lastdata):
     if len(numeros) == 1:
         return next(iter(numeros)), True
     return registrado or '-', False
+
+
+def _vp_cdr_locucion(dst, lastapp, lastdata, disposition):
+    """Distingue el número anunciado de un número realmente marcado."""
+    if str(lastapp or '').strip().lower() not in ('sayalpha', 'saydigits', 'saynumber'):
+        return {}
+    numero = str(lastdata or '').strip()
+    return {
+        'numero_anunciado': numero if re.fullmatch(r'\+?[0-9]{1,24}', numero) else '',
+        'etiqueta_locucion': ('Atendida · locución' if str(disposition or '').strip().upper() == 'ANSWERED' else 'Locución'),
+        'destino_tecnico': str(dst or '').strip().lower() in ('', 'null', 'tdial', 's'),
+    }
 
 
 def _normalizar_estado_cdr(disposition):
@@ -2931,9 +2943,12 @@ def api_monitoreo_cdr():
         # Solo las filas de esta página; no añade consultas por llamada ni
         # usa el texto de Dial en los filtros de búsqueda o estadísticas.
         campo_dial = (
-            ",CASE WHEN LOWER(TRIM(COALESCE(dst,''))) IN ('','tdial') "
-            "AND LOWER(TRIM(COALESCE(lastapp,''))) = 'dial' "
-            "AND CHAR_LENGTH(lastdata) <= 512 THEN HEX(lastdata) ELSE '' END "
+            ",CASE WHEN LOWER(TRIM(COALESCE(lastapp,''))) IN ('sayalpha','saydigits','saynumber') "
+            "OR (LOWER(TRIM(COALESCE(dst,''))) IN ('','tdial','s') "
+            "AND LOWER(TRIM(COALESCE(lastapp,''))) = 'dial') "
+            "THEN CONCAT(LOWER(TRIM(lastapp)), ':', "
+            "CASE WHEN CHAR_LENGTH(lastdata) <= 512 THEN COALESCE(HEX(lastdata),'') ELSE '' END) "
+            "ELSE '' END "
         )
         sql_registros = (
             "SELECT "
@@ -2988,13 +3003,17 @@ def api_monitoreo_cdr():
             fecha = partes[0]
             origen = partes[1]
             destino_cdr = partes[2]
-            dial = ''
-            if len(partes) > 9 and partes[9]:
+            aplicacion = argumentos = ''
+            if len(partes) > 9 and ':' in partes[9]:
+                aplicacion, datos_hex = partes[9].split(':', 1)
                 try:
-                    dial = bytes.fromhex(partes[9]).decode('utf-8')
+                    argumentos = bytes.fromhex(datos_hex).decode('utf-8')
                 except (ValueError, UnicodeError):
                     pass
-            destino, destino_desde_dial = _vp_cdr_destino_mostrado(destino_cdr, 'Dial' if dial else '', dial)
+            destino, destino_desde_dial = _vp_cdr_destino_mostrado(destino_cdr, aplicacion, argumentos)
+            locucion = _vp_cdr_locucion(destino_cdr, aplicacion, argumentos, partes[5])
+            if locucion.get('destino_tecnico'):
+                destino = 'Destino no registrado'
 
             try:
                 duracion = int(
@@ -3108,6 +3127,7 @@ def api_monitoreo_cdr():
                 'destino': destino or '-',
                 'destino_cdr': destino_cdr,
                 'destino_desde_dial': destino_desde_dial,
+                **locucion,
                 'duracion': duracion,
                 'billsec': billsec,
                 'estado': estado,
@@ -7416,6 +7436,11 @@ def api_monitoreo_cdr_ruta():
         destino_mostrado, destino_desde_dial = _vp_cdr_destino_mostrado(
             principal.get('dst'), principal.get('lastapp'), principal.get('lastdata')
         )
+        locucion_principal = _vp_cdr_locucion(
+            principal.get('dst'), principal.get('lastapp'), principal.get('lastdata'), principal.get('disposition')
+        )
+        if locucion_principal.get('destino_tecnico'):
+            destino_mostrado = 'Destino no registrado'
         linkedid = str(
             principal.get('linkedid') or
             principal.get('uniqueid') or
@@ -7602,6 +7627,11 @@ def api_monitoreo_cdr_ruta():
             destino, destino_desde_dial = _vp_cdr_destino_mostrado(
                 row.get('dst'), row.get('lastapp'), row.get('lastdata')
             )
+            locucion = _vp_cdr_locucion(
+                row.get('dst'), row.get('lastapp'), row.get('lastdata'), row.get('disposition')
+            )
+            if locucion.get('destino_tecnico'):
+                destino = 'Destino no registrado'
             paso = {
                 'orden': len(ruta) + 1,
                 'tecnologia': tech,
@@ -7625,6 +7655,7 @@ def api_monitoreo_cdr_ruta():
                 'destino': destino,
                 'destino_cdr': str(row.get('dst') or ''),
                 'destino_desde_dial': destino_desde_dial,
+                **locucion,
                 'resultado': str(
                     row.get('disposition') or ''
                 ),
@@ -7759,6 +7790,7 @@ def api_monitoreo_cdr_ruta():
             ),
             'destino_mostrado': destino_mostrado,
             'destino_desde_dial': destino_desde_dial,
+            **locucion_principal,
 
             'dcontext': str(
                 principal.get('dcontext') or ''

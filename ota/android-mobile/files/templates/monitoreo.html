@@ -2837,8 +2837,9 @@ function mostrarRuta(titulo, estado, pasos){
 
               <div>
                 <b>Estado:</b>
-                ${esc(estadoPaso)}
+                ${esc(p.etiqueta_locucion || estadoPaso)}
               </div>
+              ${p.numero_anunciado?'<div><b>Número anunciado:</b> '+esc(p.numero_anunciado)+'</div>':''}
 
               <div>
                 <b>Contexto:</b>
@@ -3135,7 +3136,9 @@ async function verRutaCdr(
       pasos.length +
       (pasos.length === 1
         ? ' registro'
-        : ' registros');
+         : ' registros') +
+       (data.etiqueta_locucion ? ' · ' + data.etiqueta_locucion : '') +
+       (data.numero_anunciado ? ' · Número anunciado: ' + data.numero_anunciado : '');
 
     mostrarRuta(
       'Ruta historica — ' +
@@ -3545,10 +3548,11 @@ function renderCdr(a){
       <td class="cdr-fecha">${esc(fecha)}</td>
       <td class="cdr-hora">${esc(hora)}</td>
       <td><strong>${esc(h.origen||'-')}</strong></td>
-      <td${h.destino_desde_dial?' title="Número enviado a la troncal, según Dial"':''}>${esc(h.destino||'-')}</td>
+      <td${h.destino_desde_dial?' title="Número enviado a la troncal, según Dial"':''}>${esc(h.destino||'-')}${h.numero_anunciado?'<small style="display:block">Número anunciado: '+esc(h.numero_anunciado)+'</small>':''}</td>
       <td>${esc(h.billsec!=null?h.billsec+' s':(h.duracion!=null?h.duracion+' s':'-'))}</td>
       <td>
-        <span class="badge ${clase}">${texto}</span>
+        <span class="badge ${clase}">${h.etiqueta_locucion && (estado==='ANSWERED'||!h.estado_original||String(h.estado_original).trim().toUpperCase()==='NULL') ? esc(h.etiqueta_locucion) : texto}</span>
+        ${h.etiqueta_locucion && estado!=='ANSWERED' && h.estado_original && String(h.estado_original).trim().toUpperCase()!=='NULL'?'<span class="badge warn">'+esc(h.etiqueta_locucion)+'</span>':''}
         <button
           type="button"
           class="cdr-delete-btn"
