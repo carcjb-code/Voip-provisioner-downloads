@@ -2,6 +2,12 @@
 
 Este repositorio contiene los instaladores públicos y los archivos permitidos para actualizaciones incrementales. El repositorio completo del código y la configuración interna permanece privado.
 
+## Actualización de Windows: prefijo por troncal
+
+En **Monitoreo → Clase de servicio** o **Ruteo externo → Clase de servicio**, elegí en cada troncal si el `9` se envía, se quita o se reemplaza. Se sigue marcando `9` en el teléfono. Si no cambiás la opción, se conserva el `9`.
+
+Aplicá el parche en **Configuración → Mantenimiento → Buscar actualizaciones** y reiniciá la app. No requiere reinstalar. Si configurás un reemplazo, editá esas clases con una versión que admita esta opción.
+
 ## Descargas
 
 La edición normal de **Windows de 64 bits** usa WebView2 en la misma ventana de VoIP Provisioner. Las descargas de Android y Windows de 32 bits no cambian.
