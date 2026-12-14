@@ -1472,6 +1472,21 @@ h1.vp-page-title,
 </style>
 
 <script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
+{% if vp_fijar_interno %}
+<style id="vp-fijar-interno-webview2">
+#vpMonitorTablaInternos #peerInternoTh,
+#vpMonitorTablaInternos #peersBody > tr > td:nth-child(2) {
+  position:sticky;
+  left:0;
+  z-index:2;
+  white-space:nowrap;
+  box-shadow:inset -1px 0 0 var(--line);
+}
+#vpMonitorTablaInternos #peerInternoTh { background:var(--panel2); z-index:3; }
+#vpMonitorTablaInternos #peersBody > tr > td:nth-child(2) { background:var(--panel); }
+#vpMonitorTablaInternos #peersBody > tr:hover > td:nth-child(2) { background:var(--panel2); }
+</style>
+{% endif %}
 </head>
 <body>
 <div class="wrap">
@@ -1592,7 +1607,7 @@ h1.vp-page-title,
         <span id="vpUbicSeleccionInfo">0 seleccionados</span>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap" id="vpMonitorTablaInternos">
         <table>
           <thead>
             <tr>

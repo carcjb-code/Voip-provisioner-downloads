@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "a508cf244e5ef095971b4d2e22ff28424ea53bc9",
-  "updated_at": "2026-12-14T17:25:32.756013+00:00",
+  "source_commit": "0f741dd6c18d785c301ef5edb4a0546246ffa7f3",
+  "updated_at": "2026-12-14T18:21:28.088175+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -76,8 +76,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "538433b5befcb3e226d4ef198a02d54abb96d80c960f7cfdfd91939621976487",
-      "size": 698556
+      "sha256": "6c90b47075677288e1bad4f6e15d2eecfe0e8a6641b62eebb085455ec26d46ec",
+      "size": 716774
     },
     {
       "path": "app/ssh_client.py",
@@ -231,8 +231,8 @@
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "59566b515123089ef69acceed277b90dbc19e5b74bf76e7fb9bb4648ab7dbd38",
-      "size": 416315
+      "sha256": "fa14198b261740ba5ab216832286a0c5932635431a0f1120f1a84b17e969afee",
+      "size": 427965
     },
     {
       "path": "templates/softphone.html",
@@ -5686,6 +5686,11 @@
     },
     {
       "source_commit": "a508cf244e5ef095971b4d2e22ff28424ea53bc9",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "0f741dd6c18d785c301ef5edb4a0546246ffa7f3",
       "requires_full_update": false,
       "full_update_paths": []
     }

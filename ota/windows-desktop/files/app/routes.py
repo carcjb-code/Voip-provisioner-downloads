@@ -1992,7 +1992,12 @@ def admin():
 
 @main_bp.route('/monitoreo')
 def monitoreo():
-    return render_template('monitoreo.html')
+    import sys
+    ventana_webview2 = (
+        os.environ.get('VOIP_PROVISIONER_WINDOWS') == '1'
+        and os.path.basename(sys.executable).lower() == 'voipprovisioner-webview2.exe'
+    )
+    return render_template('monitoreo.html', vp_fijar_interno=ventana_webview2)
 
 
 # ===== BLOQUE 1 - API CDR PAGINADO =====
