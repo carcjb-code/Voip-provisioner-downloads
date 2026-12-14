@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "58f222eb2810e274ea9c7700ee58607f95ec249e",
-  "updated_at": "2026-12-14T17:01:48.469668+00:00",
+  "source_commit": "0caa1582762691cca0e789c4d51039e0addc0af4",
+  "updated_at": "2026-12-14T17:08:39.259284+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -231,8 +231,8 @@
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "3351767234d5d53f37383c10f3d88836b8a2106c31f772ea312e1acda7ef0d0d",
-      "size": 428365
+      "sha256": "962f24fed3ec159655f641e5db9d4721db7e9001c154f7d64fa5c84c8a651abe",
+      "size": 431200
     },
     {
       "path": "templates/softphone.html",
@@ -5671,6 +5671,11 @@
     },
     {
       "source_commit": "58f222eb2810e274ea9c7700ee58607f95ec249e",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "0caa1582762691cca0e789c4d51039e0addc0af4",
       "requires_full_update": false,
       "full_update_paths": []
     }

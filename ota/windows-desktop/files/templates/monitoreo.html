@@ -3345,7 +3345,46 @@ function peerDataFiltrados(){
   });
 }
 
+var vpMonPulsacionEditor=0, vpMonPulsacionTimer=0, vpMonFilasPendientes=false;
+(function protegerClicEditorDeFila(){
+  const body=$('peersBody');
+  if(!body)return;
+  const selector='.vp-grupo-cell button,.vp-permiso-troncal-cell button';
+  function soltar(){
+    clearTimeout(vpMonPulsacionTimer);
+    vpMonPulsacionEditor=0;
+    if(vpMonFilasPendientes){
+      vpMonFilasPendientes=false;
+      renderPeersPage();
+    }
+  }
+  function retener(e){
+    if(!e.target.closest(selector))return;
+    if(e.type==='pointerdown' && e.button!==0)return;
+    if(e.type==='keydown' && e.key!==' ' && e.key!=='Enter')return;
+    vpMonPulsacionEditor=1;
+    clearTimeout(vpMonPulsacionTimer);
+    vpMonPulsacionTimer=setTimeout(soltar,3000);
+  }
+  function terminar(){
+    if(!vpMonPulsacionEditor)return;
+    clearTimeout(vpMonPulsacionTimer);
+    // pointerup precede al clic; el botón debe existir hasta que abra el editor.
+    vpMonPulsacionTimer=setTimeout(soltar,120);
+  }
+  body.addEventListener('pointerdown',retener,true);
+  body.addEventListener('keydown',retener,true);
+  document.addEventListener('pointerup',terminar,true);
+  document.addEventListener('pointercancel',terminar,true);
+  document.addEventListener('keyup',function(e){if(e.key===' '||e.key==='Enter')terminar();},true);
+  window.addEventListener('blur',terminar);
+})();
+
 function renderPeersPage(){
+  if(vpMonPulsacionEditor){
+    vpMonFilasPendientes=true;
+    return;
+  }
   if(document.activeElement &&
      document.activeElement.classList &&
      document.activeElement.classList.contains('vp-ubicacion-select')){
@@ -5911,10 +5950,15 @@ async function vpCargarPermisosTroncales(forzar){
 async function vpPermisosTroncalesAbrir(interno){
   var perfil=vpGrupoPerfilActual(), token=++vpPermisosApertura;
   if(!perfil){alert('Seleccioná primero un servidor.');return;}
+  var modal=vpPermisosTroncalesModal();
+  vpPermisosTroncalesAviso(modal,interno,'Consultando permisos guardados…',true);
+  var controller=typeof AbortController==='function'?new AbortController():null;
+  var timeout=controller?setTimeout(function(){controller.abort();},95000):null;
   try{
-    var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),{cache:'no-store'});
+    var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),controller?{cache:'no-store',signal:controller.signal}:{cache:'no-store'});
     var d=await r.json();
-    if(token!==vpPermisosApertura||perfil!==vpGrupoPerfilActual())return;
+    if(token!==vpPermisosApertura)return;
+    if(perfil!==vpGrupoPerfilActual()){modal.hidden=true;return;}
     if(!r.ok||!d.ok||String(d.perfil||'')!==perfil)throw new Error(d.mensaje||'No se pudieron consultar los permisos guardados.');
     if(d.hook_conflictivo)throw new Error('El hook de Asterisk requiere revisión antes de aplicar permisos.');
     if(!d.clases||!d.bloqueos)throw new Error('Esta versión aún no informa las restricciones. Actualizá VoIP Provisioner antes de editar desde la ruedita.');
@@ -5925,11 +5969,15 @@ async function vpPermisosTroncalesAbrir(interno){
     vpPermisosClases=d.clases;vpPermisosBloqueos=d.bloqueos;
     vpPermisosTroncalesError='';vpPermisosTroncalesUltimaCarga=Date.now();
     vpPermisosTroncalesMostrar(interno,perfil);
-  }catch(e){if(token===vpPermisosApertura&&perfil===vpGrupoPerfilActual())alert(e&&e.message?e.message:String(e));}
+  }catch(e){
+    if(token!==vpPermisosApertura)return;
+    if(perfil!==vpGrupoPerfilActual()){modal.hidden=true;return;}
+    var msg=e&&e.name==='AbortError'?'El servidor no respondió a tiempo. Volvé a intentar.':(e&&e.message?e.message:String(e));
+    vpPermisosTroncalesAviso(modal,interno,msg,false);
+  }finally{clearTimeout(timeout);}
 }
 
-function vpPermisosTroncalesMostrar(interno,perfil){
-  if(!vpPermisosTroncalesExtensiones.length){alert('No se encontraron internos.');return;}
+function vpPermisosTroncalesModal(){
   var modal=document.getElementById('vpPermisosTroncalesModal');
   if(!modal){
     var st=document.createElement('style');
@@ -5939,8 +5987,23 @@ function vpPermisosTroncalesMostrar(interno,perfil){
     modal.addEventListener('click',function(e){if(e.target===modal){++vpPermisosApertura;modal.hidden=true;}});
     document.body.appendChild(modal);
   }
+  return modal;
+}
+
+function vpPermisosTroncalesAviso(modal,interno,mensaje,cargando){
+  modal.innerHTML='<div class="vpt-box"><h3>Clase de servicio del interno</h3><p class="vpt-estado" role="status"></p><button type="button" class="vpt-cerrar-estado">Cerrar</button></div>';
+  modal.querySelector('.vpt-estado').textContent=(interno?'Interno '+interno+' · ':'')+mensaje;
+  modal.setAttribute('aria-busy',cargando?'true':'false');
+  modal.querySelector('.vpt-cerrar-estado').onclick=function(){++vpPermisosApertura;modal.hidden=true;};
+  modal.hidden=false;
+}
+
+function vpPermisosTroncalesMostrar(interno,perfil){
+  var modal=vpPermisosTroncalesModal();
+  modal.setAttribute('aria-busy','false');
+  if(!vpPermisosTroncalesExtensiones.length){vpPermisosTroncalesAviso(modal,interno,'No se encontraron internos.',false);return;}
   var current=String(interno||'').trim();
-  if(current&&!vpPermisosTroncalesExtensiones.some(function(x){return String(x.interno)===current;})){alert('El interno no aparece en el catálogo del servidor.');return;}
+  if(current&&!vpPermisosTroncalesExtensiones.some(function(x){return String(x.interno)===current;})){vpPermisosTroncalesAviso(modal,current,'El interno no aparece en el catálogo del servidor.',false);return;}
   var opts=vpPermisosTroncalesExtensiones.map(function(x){return '<option value="'+esc(x.interno)+'"'+(String(x.interno)===current?' selected':'')+'>'+esc(x.interno)+' · '+esc(x.tecnologia||'')+'</option>';}).join('');
   var ext=current||String(vpPermisosTroncalesExtensiones[0].interno);
   var ids=vpPermisosTroncales[ext]||[];
