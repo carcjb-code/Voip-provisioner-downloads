@@ -1472,6 +1472,17 @@ h1.vp-page-title,
 </style>
 
 <script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
+
+<style id="vp-sticky-interno">
+  #vpMonitoreoInternosScroll > table { border-collapse: separate; border-spacing: 0; }
+  #vpMonitoreoInternosScroll .vp-interno-fijo {
+    position: sticky; left: 0; z-index: 2;
+    white-space: nowrap; box-shadow: 2px 0 0 var(--line);
+  }
+  #vpMonitoreoInternosScroll th.vp-interno-fijo { z-index: 3; background: var(--panel2); }
+  #vpMonitoreoInternosScroll td.vp-interno-fijo { background: var(--panel); }
+  #vpMonitoreoInternosScroll tr:hover > td.vp-interno-fijo { background: var(--panel2); }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1592,7 +1603,7 @@ h1.vp-page-title,
         <span id="vpUbicSeleccionInfo">0 seleccionados</span>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap" id="vpMonitoreoInternosScroll">
         <table>
           <thead>
             <tr>
@@ -1602,7 +1613,7 @@ h1.vp-page-title,
               </th>
               <th
                 id="peerInternoTh"
-                class="th-filtro"
+                class="th-filtro vp-interno-fijo"
                 title="Clic para ordenar"
                 onclick="vpCambiarOrdenPeer('interno')"
               >Interno <span class="vp-orden-ind">↕</span></th>
@@ -3393,7 +3404,7 @@ function renderPeersPage(){
                    data-interno="${esc(interno)}"
                    ${vpUbicSeleccionados[claveSeleccion] ? 'checked' : ''}
                    onchange="vpUbicCambiarSeleccion(this)"></td>
-        <td><strong class="interno-ruta" title="Ver ruta de llamada" onclick="verRutaInterno(esc(p.nombre||''))">${esc(p.nombre||'-')}</strong>${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}</td>
+        <td class="vp-interno-fijo"><strong class="interno-ruta" title="Ver ruta de llamada" onclick="verRutaInterno(esc(p.nombre||''))">${esc(p.nombre||'-')}</strong>${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}</td>
         <td>${p.ip&&p.ip!=='-'?`<a class="ip" href="http://${esc(p.ip)}" target="_blank">${esc(p.ip)}</a>`:'-'}</td>
         <td><span class="badge ${online?'ok':'bad'}"><span class="dot"></span>${online?'Online':'Offline'}</span></td>
         <td class="vp-grupo-cell">

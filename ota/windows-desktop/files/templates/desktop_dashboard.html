@@ -87,6 +87,8 @@ html[data-theme="oscuro"] .theme-thumb{background:#253955;color:#eaf4ff}
   <section class="help-dialog">
     <header class="help-head"><h2 id="helpTitle">Ayuda · VoIP Provisioner</h2><button class="help-close" id="helpClose" type="button">Cerrar</button></header>
     <div class="help-section">
+      <h3>Acerca de VoIP Provisioner</h3>
+      <p>Windows · Versión instalada: <code id="vpVersionInstalada">Consultando…</code></p>
       <h3>MANUAL DE USO</h3>
       <p>VoIP Provisioner permite administrar teléfonos y extensiones de un servidor Issabel desde la aplicación. Para operar sobre Issabel primero necesitás configurar y seleccionar el servidor.</p>
       <h3>1. Configurar el servidor</h3>
@@ -127,7 +129,22 @@ html[data-theme="oscuro"] .theme-thumb{background:#253955;color:#eaf4ff}
   var overlay=document.getElementById('helpOverlay');
   var trigger=document.getElementById('helpOpen');
   var close=document.getElementById('helpClose');
+  function cargarVersionInstalada(){
+    var version = document.getElementById('vpVersionInstalada');
+    version.textContent = 'Consultando…';
+    version.removeAttribute('title');
+    fetch('/api/mantenimiento/actualizacion-app/estado', {cache:'no-store'})
+      .then(function(res){ if(!res.ok) throw new Error('estado'); return res.json(); })
+      .then(function(info){
+        var sha = typeof info.installed_commit === 'string' ? info.installed_commit : '';
+        if (!/^[a-f0-9]{40}$/i.test(sha)) throw new Error('versión');
+        version.textContent = sha.slice(0, 7);
+        version.title = sha;
+      })
+      .catch(function(){ version.textContent = 'No identificada'; });
+  }
   function openHelp(){
+    cargarVersionInstalada();
     document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
     overlay.classList.add('open');
     overlay.querySelector('.help-section').scrollTop=0;
