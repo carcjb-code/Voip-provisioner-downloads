@@ -2273,6 +2273,33 @@ def _ejecutar_comando_monitor_cdr(perfil, comando):
         return "", str(e), 1
 
 
+def _vp_cdr_destino_mostrado(dst, lastapp, lastdata):
+    """Si dst es un marcador, devuelve el número explícito de Dial, no el peer."""
+    registrado = str(dst or '').strip()
+    marcador = registrado.lower() in ('', 'null', 'tdial')
+    if not marcador or str(lastapp or '').strip().lower() != 'dial':
+        return registrado or '-', False
+    datos = str(lastdata or '')
+    if len(datos) > 512:
+        return registrado or '-', False
+    # Dial(recurso[,timeout[,opciones]]); '&' permite varios recursos en paralelo.
+    recursos = datos.split(',', 1)[0].split('&')
+    numeros = set()
+    for recurso in recursos:
+        recurso = recurso.strip()
+        m = re.fullmatch(r'(?:IAX2|SIP|PJSIP|OOH323|DAHDI|ZAP)/[a-z0-9_.-]+/(\+?[0-9]{1,24})', recurso, re.I)
+        if not m:
+            m = re.fullmatch(r'(?:SIP|PJSIP)/(\+?[0-9]{1,24})@[a-z0-9_.-]+(?::[0-9]{1,5})?', recurso, re.I)
+        if not m:
+            m = re.fullmatch(r'PJSIP/[a-z0-9_.-]+/sips?:(\+?[0-9]{1,24})@[a-z0-9_.-]+(?::[0-9]{1,5})?', recurso, re.I)
+        if not m:
+            return registrado or '-', False
+        numeros.add(m.group(1))
+    if len(numeros) == 1:
+        return next(iter(numeros)), True
+    return registrado or '-', False
+
+
 def _normalizar_estado_cdr(disposition):
     """
     Normaliza los estados de Asterisk/Issabel para que el frontend
@@ -2889,7 +2916,13 @@ def api_monitoreo_cdr():
                     e
                 )
 
-        # Registros paginados.
+        # Solo las filas de esta página; no añade consultas por llamada ni
+        # usa el texto de Dial en los filtros de búsqueda o estadísticas.
+        campo_dial = (
+            ",CASE WHEN LOWER(TRIM(COALESCE(dst,''))) IN ('','tdial') "
+            "AND LOWER(TRIM(COALESCE(lastapp,''))) = 'dial' "
+            "AND CHAR_LENGTH(lastdata) <= 512 THEN HEX(lastdata) ELSE '' END "
+        )
         sql_registros = (
             "SELECT "
             "DATE_FORMAT(calldate,'%Y-%m-%d %H:%i:%s'),"
@@ -2900,7 +2933,7 @@ def api_monitoreo_cdr():
             "disposition,"
             "channel,"
             "dstchannel,"
-            "uniqueid "
+            "uniqueid" + campo_dial +
             "FROM cdr"
             + where_filtrado +
             " ORDER BY calldate DESC "
@@ -2914,6 +2947,10 @@ def api_monitoreo_cdr():
             perfil,
             sql_registros
         )
+
+        if code != 0 and '1054' in str(err or '') and re.search(r'\b(?:lastapp|lastdata)\b', str(err), re.I):
+            # Algunas instalaciones antiguas no tienen estas columnas.
+            out, err, code = _ejecutar_sql_cdr(perfil, sql_registros.replace(campo_dial, ' ', 1))
 
         if code != 0:
             logger.error(
@@ -2938,7 +2975,14 @@ def api_monitoreo_cdr():
 
             fecha = partes[0]
             origen = partes[1]
-            destino = partes[2]
+            destino_cdr = partes[2]
+            dial = ''
+            if len(partes) > 9 and partes[9]:
+                try:
+                    dial = bytes.fromhex(partes[9]).decode('utf-8')
+                except (ValueError, UnicodeError):
+                    pass
+            destino, destino_desde_dial = _vp_cdr_destino_mostrado(destino_cdr, 'Dial' if dial else '', dial)
 
             try:
                 duracion = int(
@@ -3050,6 +3094,8 @@ def api_monitoreo_cdr():
                 'hora': fecha[11:] if len(fecha) >= 19 else fecha,
                 'origen': origen or '-',
                 'destino': destino or '-',
+                'destino_cdr': destino_cdr,
+                'destino_desde_dial': destino_desde_dial,
                 'duracion': duracion,
                 'billsec': billsec,
                 'estado': estado,
@@ -7355,6 +7401,9 @@ def api_monitoreo_cdr_ruta():
 
         principal = resultado[0]
 
+        destino_mostrado, destino_desde_dial = _vp_cdr_destino_mostrado(
+            principal.get('dst'), principal.get('lastapp'), principal.get('lastdata')
+        )
         linkedid = str(
             principal.get('linkedid') or
             principal.get('uniqueid') or
@@ -7538,6 +7587,9 @@ def api_monitoreo_cdr_ruta():
             if es_troncal(tech):
                 troncal = peer
 
+            destino, destino_desde_dial = _vp_cdr_destino_mostrado(
+                row.get('dst'), row.get('lastapp'), row.get('lastdata')
+            )
             paso = {
                 'orden': len(ruta) + 1,
                 'tecnologia': tech,
@@ -7558,9 +7610,9 @@ def api_monitoreo_cdr_ruta():
                 'origen': str(
                     row.get('src') or ''
                 ),
-                'destino': str(
-                    row.get('dst') or ''
-                ),
+                'destino': destino,
+                'destino_cdr': str(row.get('dst') or ''),
+                'destino_desde_dial': destino_desde_dial,
                 'resultado': str(
                     row.get('disposition') or ''
                 ),
@@ -7693,6 +7745,8 @@ def api_monitoreo_cdr_ruta():
             'dst': str(
                 principal.get('dst') or ''
             ),
+            'destino_mostrado': destino_mostrado,
+            'destino_desde_dial': destino_desde_dial,
 
             'dcontext': str(
                 principal.get('dcontext') or ''

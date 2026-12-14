@@ -3188,7 +3188,7 @@ async function verRutaCdr(
       'Ruta historica — ' +
       (src || '-') +
       ' → ' +
-      (dst || '-'),
+      (data.destino_mostrado || dst || '-'),
       textoEstado,
       pasos
     );
@@ -3592,7 +3592,7 @@ function renderCdr(a){
       <td class="cdr-fecha">${esc(fecha)}</td>
       <td class="cdr-hora">${esc(hora)}</td>
       <td><strong>${esc(h.origen||'-')}</strong></td>
-      <td>${esc(h.destino||'-')}</td>
+      <td${h.destino_desde_dial?' title="Número enviado a la troncal, según Dial"':''}>${esc(h.destino||'-')}</td>
       <td>${esc(h.billsec!=null?h.billsec+' s':(h.duracion!=null?h.duracion+' s':'-'))}</td>
       <td>
         <span class="badge ${clase}">${texto}</span>
