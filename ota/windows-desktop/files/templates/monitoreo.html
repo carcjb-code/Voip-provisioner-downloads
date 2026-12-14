@@ -3346,22 +3346,25 @@ function peerDataFiltrados(){
 }
 
 var vpMonPulsacionEditor=0, vpMonPulsacionTimer=0, vpMonFilasPendientes=false;
-(function protegerClicEditorDeFila(){
+(function activarEditoresDeFila(){
   const body=$('peersBody');
   if(!body)return;
-  const selector='.vp-grupo-cell button,.vp-permiso-troncal-cell button';
+  const selector='button[data-vp-editor-fila][data-interno]';
+  let pulsado=null, ultimoBoton=null, ultimaApertura=0;
+  function boton(e){
+    const b=e.target && e.target.closest ? e.target.closest(selector) : null;
+    return b && body.contains(b) ? b : null;
+  }
   function soltar(){
     clearTimeout(vpMonPulsacionTimer);
     vpMonPulsacionEditor=0;
+    pulsado=null;
     if(vpMonFilasPendientes){
       vpMonFilasPendientes=false;
       renderPeersPage();
     }
   }
-  function retener(e){
-    if(!e.target.closest(selector))return;
-    if(e.type==='pointerdown' && e.button!==0)return;
-    if(e.type==='keydown' && e.key!==' ' && e.key!=='Enter')return;
+  function retener(){
     vpMonPulsacionEditor=1;
     clearTimeout(vpMonPulsacionTimer);
     vpMonPulsacionTimer=setTimeout(soltar,3000);
@@ -3369,14 +3372,47 @@ var vpMonPulsacionEditor=0, vpMonPulsacionTimer=0, vpMonFilasPendientes=false;
   function terminar(){
     if(!vpMonPulsacionEditor)return;
     clearTimeout(vpMonPulsacionTimer);
-    // pointerup precede al clic; el botón debe existir hasta que abra el editor.
     vpMonPulsacionTimer=setTimeout(soltar,120);
   }
-  body.addEventListener('pointerdown',retener,true);
-  body.addEventListener('keydown',retener,true);
-  document.addEventListener('pointerup',terminar,true);
-  document.addEventListener('pointercancel',terminar,true);
-  document.addEventListener('keyup',function(e){if(e.key===' '||e.key==='Enter')terminar();},true);
+  function abrir(b,e){
+    const interno=String(b.getAttribute('data-interno')||'').trim();
+    const tipo=b.getAttribute('data-vp-editor-fila');
+    e.preventDefault();
+    e.stopPropagation();
+    if(b===ultimoBoton && Date.now()-ultimaApertura<350)return;
+    ultimoBoton=b;
+    ultimaApertura=Date.now();
+    if(!interno){alert('No se pudo identificar el interno de esta fila.');return;}
+    try{
+      if(tipo==='grupo')vpAbrirGrupo(interno);
+      else if(tipo==='clase')vpPermisosTroncalesAbrir(interno);
+    }catch(error){
+      console.error('Error abriendo editor de interno:',error);
+      alert('No se pudo abrir '+(tipo==='grupo'?'Grupo de captura':'Clase de servicio')+' del interno '+interno+'.');
+    }
+  }
+  body.addEventListener('pointerdown',function(e){
+    const b=boton(e);
+    if(!b||e.button!==0||e.pointerType==='touch')return;
+    pulsado={b:b,id:e.pointerId,x:e.clientX,y:e.clientY};
+    retener();
+  },true);
+  document.addEventListener('pointerup',function(e){
+    const b=boton(e), p=pulsado;
+    pulsado=null;
+    if(p&&b===p.b&&p.id===e.pointerId&&Math.abs(e.clientX-p.x)<=12&&Math.abs(e.clientY-p.y)<=12){
+      abrir(b,e);
+    }
+    terminar();
+  },true);
+  document.addEventListener('pointercancel',function(){pulsado=null;terminar();},true);
+  body.addEventListener('click',function(e){const b=boton(e);if(b)abrir(b,e);},true);
+  body.addEventListener('keydown',function(e){
+    const b=boton(e);
+    if(!b || (e.key!==' '&&e.key!=='Enter'))return;
+    if(e.repeat){e.preventDefault();return;}
+    abrir(b,e);
+  },true);
   window.addEventListener('blur',terminar);
 })();
 
@@ -5891,7 +5927,7 @@ function vpGrupoCapturaHtml(interno){
     <span class="vp-grupo-info${grupo?'':' vp-grupo-sin'}">${esc(grupo||'Sin grupo')}</span>
     <button type="button" class="vp-grupo-btn" title="${grupo?'Modificar grupo de captura':'Asignar grupo de captura'}"
             aria-label="Editar grupo de captura del interno ${esc(interno)}"
-            data-interno="${esc(interno)}" onclick="vpAbrirGrupo(this.dataset.interno)">${grupo?'⚙️':'➕'}</button>
+            data-interno="${esc(interno)}" data-vp-editor-fila="grupo">${grupo?'⚙️':'➕'}</button>
   `;
 }
 
@@ -5919,7 +5955,7 @@ function vpPermisosTroncalesHtml(interno){
   var detalle=(clase.prefijos||[]).length?(clase.modo==='clase_servicio_excepto'?' · Bloqueados: ':' · Permitidos: ')+clase.prefijos.join(', '):'';
   if(activos)detalle+=' · '+activos+' bloqueo(s)';
   if(clase.multiple)detalle+=' · Varias clases';
-  return '<span title="'+esc(label+detalle)+'">'+esc(label+detalle)+'</span> <button type="button" class="vp-grupo-btn" title="Editar clase de servicio y restricciones" data-interno="'+esc(String(interno))+'" aria-label="Editar clase de servicio del interno '+esc(String(interno))+'" onclick="vpPermisosTroncalesAbrir(this.dataset.interno)">⚙️</button>';
+  return '<span title="'+esc(label+detalle)+'">'+esc(label+detalle)+'</span> <button type="button" class="vp-grupo-btn" title="Editar clase de servicio y restricciones" data-interno="'+esc(String(interno))+'" aria-label="Editar clase de servicio del interno '+esc(String(interno))+'" data-vp-editor-fila="clase">⚙️</button>';
 }
 
 async function vpCargarPermisosTroncales(forzar){
@@ -6683,8 +6719,13 @@ function vpAbrirGrupo(interno){
   const errorEl = $('vpGrupoError');
 
   if(!overlay || !internoEl || !grupoEl){
-    return;
+    vpGrupoModalAbierto=false;
+    throw new Error('No se encontró el editor de grupo.');
   }
+
+  // El editor no debe quedar dentro del área de desplazamiento de la tabla.
+  if(overlay.parentNode!==document.body)document.body.appendChild(overlay);
+  overlay.style.display='flex';
 
   internoEl.value =
     vpGrupoInternoActual;
