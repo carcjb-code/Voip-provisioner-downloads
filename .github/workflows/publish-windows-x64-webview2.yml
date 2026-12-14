@@ -1,0 +1,140 @@
+name: Publish verified standalone Windows x64
+on:
+  push:
+    branches: [ci/publish-windows-x64-webview2]
+    paths: ['release-input/publish.json']
+permissions:
+  contents: write
+concurrency:
+  group: public-windows-x64-webview2
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate and merge the verified build into the current Windows x64 distribution
+        shell: pwsh
+        run: |
+          $spec = Get-Content 'release-input/publish.json' -Raw | ConvertFrom-Json
+          if ($spec.tag -notmatch '^windows-x64-webview2-[a-f0-9]{7}$' -or $spec.delta_sha256 -notmatch '^[a-f0-9]{64}$' -or $spec.parts -lt 1 -or $spec.parts -gt 30) { throw 'Invalid release spec' }
+          $delta = Join-Path $env:RUNNER_TEMP 'native-delta.zip'
+          $stream = [IO.File]::OpenWrite($delta)
+          try {
+            for ($i=0; $i -lt $spec.parts; $i++) {
+              $part = ('release-input/native.{0:000}' -f $i)
+              $bytes = [IO.File]::ReadAllBytes($part)
+              $stream.Write($bytes,0,$bytes.Length)
+            }
+          } finally { $stream.Dispose() }
+          if ((Get-FileHash $delta -Algorithm SHA256).Hash.ToLower() -ne $spec.delta_sha256) { throw 'Native delta digest mismatch' }
+          Expand-Archive $delta -DestinationPath verified-native
+          $stableZip=Join-Path $env:RUNNER_TEMP 'stable-x64.zip'
+          curl.exe -fL --retry 2 -o $stableZip 'https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Windows-64-bit.zip'
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $stableZip).Hash.ToLower() -ne '54e0d6d4c3d2d20935678d3c4fe0c1edf8a20d34cd6169044b5c792baef32b7b') { throw 'Stable x64 base digest mismatch' }
+          Expand-Archive $stableZip -DestinationPath stable-x64
+          $legacy = Get-ChildItem stable-x64 -Recurse -Filter VoIPProvisioner.exe | Select-Object -First 1
+          if (!$legacy -or !(Test-Path (Join-Path $legacy.Directory.FullName '_internal'))) { throw 'Stable layout not found' }
+          New-Item -ItemType Directory -Path 'dist/VoIPProvisioner','out','static','update64/_internal' -Force | Out-Null
+          Copy-Item (Join-Path $legacy.Directory.FullName '*') 'dist/VoIPProvisioner' -Recurse -Force
+          Copy-Item 'verified-native/VoIPProvisioner.exe' 'dist/VoIPProvisioner/' -Force
+          Copy-Item 'verified-native/_internal/webview2' 'dist/VoIPProvisioner/_internal/' -Recurse -Force
+          Copy-Item 'verified-native/app_build.json' 'dist/VoIPProvisioner/_internal/data/app_build.json' -Force
+          Copy-Item 'dist/VoIPProvisioner/_internal/static/icono.ico' 'static/icono.ico' -Force
+          Copy-Item 'verified-native/VoIPProvisioner.exe' 'update64/'
+          Copy-Item 'verified-native/_internal/webview2' 'update64/_internal/' -Recurse
+          Copy-Item 'release-input/LICENSE.txt' 'LICENSE.txt' -Force
+          @(
+            'VoIP Provisioner para Windows x64',
+            'Abrir VoIPProvisioner.exe. WebView2 integra la ventana de Edge sin abrir un navegador aparte.',
+            'Los perfiles SSH y datos privados se guardan en %APPDATA%\VoIP_Provisioner.',
+            'Si WebView2 no esta disponible, se conserva la ventana clasica.'
+          ) | Set-Content README.txt -Encoding UTF8
+          Copy-Item README.txt WINDOWS_DESKTOP.md
+          Copy-Item README.txt,LICENSE.txt 'dist/VoIPProvisioner/' -Force
+          @(
+            'Actualizacion de aplicacion instalada, solo Windows 64 bits.',
+            'Cerra VoIP Provisioner y descomprimí el ZIP.',
+            'En la carpeta de la instalacion, guarda una copia de seguridad de VoIPProvisioner.exe.',
+            'Copia el nuevo VoIPProvisioner.exe y combina la carpeta _internal con la existente.',
+            'No borres _internal. No toques %APPDATA% ni los perfiles.',
+            'Abri VoIPProvisioner.exe desde tu acceso directo de siempre.'
+          ) | Set-Content 'update64/LEEME.txt' -Encoding UTF8
+      - name: Verify the regular packaged window starts with the tested engine
+        shell: pwsh
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'voip-final-fixture'
+          $env:LOCALAPPDATA = $env:APPDATA
+          $env:VOIP_PROVISIONER_LOCAL_PORT = '18792'
+          $proc = Start-Process (Resolve-Path 'dist/VoIPProvisioner/VoIPProvisioner.exe') -PassThru
+          try {
+            $ok=$false
+            foreach ($i in 1..35) {
+              try {
+                $r=Invoke-WebRequest 'http://127.0.0.1:18792/monitoreo' -TimeoutSec 2
+                $helper=Get-Process 'VoIPProvisioner.Window' -ErrorAction SilentlyContinue
+                if ($r.StatusCode -eq 200 -and $helper -and $r.Content -match 'id="vp-fijar-interno-webview2"' -and $r.Content -match 'vpPermisosTroncalesAbrir' -and $r.Content -match 'vpAbrirGrupo') { $ok=$true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 600
+            }
+            if (!$ok) { Get-Content (Join-Path $env:APPDATA 'VoIP_Provisioner/voip-provisioner-desktop.log') -ErrorAction SilentlyContinue; throw 'Regular executable did not start WebView2 with editors and fixed column' }
+            Write-Host 'Verified: VoIPProvisioner.exe launches WebView2 and serves Monitoreo with fixed Interno and both row editors.'
+          } finally {
+            Stop-Process -Name 'VoIPProvisioner.Window','VoIPProvisioner' -ErrorAction SilentlyContinue
+          }
+          Compress-Archive -Path 'dist/VoIPProvisioner/*' -DestinationPath 'out/VoIPProvisioner-Windows-64-bit.zip'
+          Compress-Archive -Path 'update64/*' -DestinationPath 'out/Actualizar-VoIPProvisioner-Windows-64-bit.zip'
+      - name: Build the installer without weakening the original signing policy
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          WINDOWS_CODESIGN_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+        run: |
+          $oldSetup=Join-Path $env:RUNNER_TEMP 'voip-setup-baseline.exe'
+          curl.exe -fL --retry 2 -o $oldSetup 'https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/preview-current/VoIPProvisioner-Setup-Windows-64-bit.exe'
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $oldSetup).Hash.ToLower() -ne 'c26d225dc81072650ae95d3934422019ae411fe3fc1dff76119bb09c7a9cd244') { Write-Warning 'Unable to verify the legacy installer signing policy; delivering verified ZIPs only.'; exit 0 }
+          $signed = (Get-AuthenticodeSignature $oldSetup).Status -ne 'NotSigned'
+          $canSign= [bool]($env:WINDOWS_CODESIGN_PFX_BASE64 -and $env:WINDOWS_CODESIGN_PASSWORD)
+          if ($signed -and !$canSign) { Write-Warning 'Legacy setup is signed; verified ZIPs only until a signed setup is available.'; exit 0 }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          if (!(Test-Path $iscc)) { Write-Warning 'Inno Setup unavailable; verified ZIPs only.'; exit 0 }
+          $config = (Get-Content 'release-input/instalador.iss' -Raw).Replace('ArchitecturesAllowed=x86 x64','ArchitecturesAllowed=x64')
+          Set-Content 'instalador.iss' $config -Encoding utf8
+          & $iscc '/DMyOutputBase=VoIPProvisioner-Setup-Windows-64-bit' 'instalador.iss'
+          $installer='installer_output/VoIPProvisioner-Setup-Windows-64-bit.exe'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $installer)) { Write-Warning 'Installer compilation failed; verified ZIPs only.'; exit 0 }
+          if ($canSign) {
+            $pfx=Join-Path $env:RUNNER_TEMP 'vp-signing.pfx'
+            try {
+              [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:WINDOWS_CODESIGN_PFX_BASE64))
+              $signtool=Get-ChildItem (Join-Path "${env:ProgramFiles(x86)}" 'Windows Kits\10\bin') -Filter signtool.exe -Recurse | Where-Object {$_.Directory.Name -eq 'x64'} | Sort-Object FullName -Descending | Select-Object -First 1
+              if (!$signtool) { Write-Warning 'No SignTool; verified ZIPs only.'; exit 0 }
+              & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:WINDOWS_CODESIGN_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $installer
+              if ($LASTEXITCODE -ne 0) { Write-Warning 'Setup could not be signed; verified ZIPs only.'; exit 0 }
+              & $signtool.FullName verify /pa /q $installer
+              if ($LASTEXITCODE -ne 0) { Write-Warning 'Setup signature did not verify; verified ZIPs only.'; exit 0 }
+            } finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }
+          }
+          Copy-Item $installer 'out/'
+      - name: Publish the standard Windows x64 release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $spec=Get-Content 'release-input/publish.json' -Raw | ConvertFrom-Json
+          Get-ChildItem out -File | Sort-Object Name | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + '  ' + $_.Name } | Set-Content 'out/SHA256SUMS.txt' -Encoding ascii
+          $notes = @(
+            'Windows 64 bits: el ejecutable de siempre, VoIPProvisioner.exe, usa WebView2 dentro de su propia ventana.',
+            'Monitoreo mantiene fijo Interno y conserva el + de Grupo de captura y la rueda de Clase de servicio en sus columnas.',
+            'Para una instalacion existente, el ZIP Actualizar conserva perfiles y datos. Instrucciones en LEEME.txt.',
+            'Android y Windows de 32 bits mantienen sus descargas anteriores.'
+          )
+          if (Test-Path 'out/VoIPProvisioner-Setup-Windows-64-bit.exe') { $notes += 'Setup es el instalador para x64.' }
+          $notes | Set-Content 'notas.md' -Encoding utf8
+          gh release create $spec.tag --repo $env:GITHUB_REPOSITORY --latest=false --target $env:GITHUB_SHA --title 'VoIP Provisioner Windows 64 bits con WebView2' --notes-file 'notas.md' (Get-ChildItem out -File | ForEach-Object {$_.FullName})
+          if ($LASTEXITCODE -ne 0) { throw 'Public release creation failed' }
+          gh release view $spec.tag --repo $env:GITHUB_REPOSITORY --json url,assets,isDraft
