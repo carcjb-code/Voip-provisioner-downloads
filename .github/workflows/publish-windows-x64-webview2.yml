@@ -107,6 +107,24 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'voip-final-fixture'
           $env:LOCALAPPDATA = $env:APPDATA
           $env:VOIP_PROVISIONER_LOCAL_PORT = '18792'
+          @'
+          import json, os, subprocess
+          from pathlib import Path
+          profile = Path(os.environ['APPDATA']) / 'VoIP_Provisioner'
+          overlay = profile / 'updates' / 'current'
+          raw = lambda p: subprocess.check_output(['git','show','HEAD:' + p])
+          manifest = json.loads(raw('ota/windows-desktop/manifest.json'))
+          entries = ('app/routes.py', 'templates/monitoreo.html')
+          for rel in entries:
+              p = overlay / rel
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(raw('ota/windows-desktop/files/' + rel))
+          (overlay/'manifest.json').write_text(json.dumps({'source_commit':manifest['source_commit'],'files':list(entries)}), encoding='utf-8')
+          profiles = profile / 'data'
+          profiles.mkdir(exist_ok=True)
+          (profiles/'fixture-keep.txt').write_text('sin cambios', encoding='utf-8')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $proc = Start-Process (Resolve-Path 'dist/VoIPProvisioner/VoIPProvisioner.exe') -PassThru
           try {
             $ok=$false
@@ -119,6 +137,7 @@ jobs:
               Start-Sleep -Milliseconds 600
             }
             if (!$ok) { Get-Content (Join-Path $env:APPDATA 'VoIP_Provisioner/voip-provisioner-desktop.log') -ErrorAction SilentlyContinue; throw 'Regular executable did not start WebView2 with editors and fixed column' }
+            if ((Get-Content (Join-Path $env:APPDATA 'VoIP_Provisioner/data/fixture-keep.txt') -Raw) -ne 'sin cambios') { throw 'Private user data marker changed' }
             Write-Host 'Verified: VoIPProvisioner.exe launches WebView2 and serves Monitoreo with fixed Interno and both row editors.'
           } finally {
             Stop-Process -Name 'VoIPProvisioner.Window','VoIPProvisioner' -ErrorAction SilentlyContinue
