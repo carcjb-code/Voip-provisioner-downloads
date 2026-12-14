@@ -835,8 +835,6 @@ body {
 }
 #vpGrupoModal{
   width:min(440px,calc(100vw - 30px));
-  max-height:calc(100vh - 30px);
-  overflow:auto;
   background:var(--panel);
   border:1px solid var(--line);
   border-radius:12px;
@@ -907,9 +905,11 @@ body {
 
 #vpGrupoDropdown{
   display:none;
-  margin-top:4px;
-  max-height:160px;
-  max-height:min(26vh,160px);
+  position:absolute;
+  left:0;
+  right:0;
+  top:calc(100% + 4px);
+  max-height:220px;
   overflow-y:auto;
   z-index:100001;
   box-sizing:border-box;
@@ -1472,17 +1472,6 @@ h1.vp-page-title,
 </style>
 
 <script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
-
-<style id="vp-sticky-interno">
-  #vpMonitoreoInternosScroll > table { border-collapse: separate; border-spacing: 0; }
-  #vpMonitoreoInternosScroll .vp-interno-fijo {
-    position: sticky; left: 0; z-index: 2;
-    white-space: nowrap; box-shadow: 2px 0 0 var(--line);
-  }
-  #vpMonitoreoInternosScroll th.vp-interno-fijo { z-index: 3; background: var(--panel2); }
-  #vpMonitoreoInternosScroll td.vp-interno-fijo { background: var(--panel); }
-  #vpMonitoreoInternosScroll tr:hover > td.vp-interno-fijo { background: var(--panel2); }
-</style>
 </head>
 <body>
 <div class="wrap">
@@ -1603,7 +1592,7 @@ h1.vp-page-title,
         <span id="vpUbicSeleccionInfo">0 seleccionados</span>
       </div>
 
-      <div class="table-wrap" id="vpMonitoreoInternosScroll">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -1613,7 +1602,7 @@ h1.vp-page-title,
               </th>
               <th
                 id="peerInternoTh"
-                class="th-filtro vp-interno-fijo"
+                class="th-filtro"
                 title="Clic para ordenar"
                 onclick="vpCambiarOrdenPeer('interno')"
               >Interno <span class="vp-orden-ind">↕</span></th>
@@ -3345,82 +3334,7 @@ function peerDataFiltrados(){
   });
 }
 
-var vpMonPulsacionEditor=0, vpMonPulsacionTimer=0, vpMonFilasPendientes=false;
-(function activarEditoresDeFila(){
-  const body=$('peersBody');
-  if(!body)return;
-  const selector='button[data-vp-editor-fila][data-interno]';
-  let pulsado=null, ultimoBoton=null, ultimaApertura=0;
-  function boton(e){
-    const b=e.target && e.target.closest ? e.target.closest(selector) : null;
-    return b && body.contains(b) ? b : null;
-  }
-  function soltar(){
-    clearTimeout(vpMonPulsacionTimer);
-    vpMonPulsacionEditor=0;
-    pulsado=null;
-    if(vpMonFilasPendientes){
-      vpMonFilasPendientes=false;
-      renderPeersPage();
-    }
-  }
-  function retener(){
-    vpMonPulsacionEditor=1;
-    clearTimeout(vpMonPulsacionTimer);
-    vpMonPulsacionTimer=setTimeout(soltar,3000);
-  }
-  function terminar(){
-    if(!vpMonPulsacionEditor)return;
-    clearTimeout(vpMonPulsacionTimer);
-    vpMonPulsacionTimer=setTimeout(soltar,120);
-  }
-  function abrir(b,e){
-    const interno=String(b.getAttribute('data-interno')||'').trim();
-    const tipo=b.getAttribute('data-vp-editor-fila');
-    e.preventDefault();
-    e.stopPropagation();
-    if(b===ultimoBoton && Date.now()-ultimaApertura<350)return;
-    ultimoBoton=b;
-    ultimaApertura=Date.now();
-    if(!interno){alert('No se pudo identificar el interno de esta fila.');return;}
-    try{
-      if(tipo==='grupo')vpAbrirGrupo(interno);
-      else if(tipo==='clase')vpPermisosTroncalesAbrir(interno);
-    }catch(error){
-      console.error('Error abriendo editor de interno:',error);
-      alert('No se pudo abrir '+(tipo==='grupo'?'Grupo de captura':'Clase de servicio')+' del interno '+interno+'.');
-    }
-  }
-  body.addEventListener('pointerdown',function(e){
-    const b=boton(e);
-    if(!b||e.button!==0||e.pointerType==='touch')return;
-    pulsado={b:b,id:e.pointerId,x:e.clientX,y:e.clientY};
-    retener();
-  },true);
-  document.addEventListener('pointerup',function(e){
-    const b=boton(e), p=pulsado;
-    pulsado=null;
-    if(p&&b===p.b&&p.id===e.pointerId&&Math.abs(e.clientX-p.x)<=12&&Math.abs(e.clientY-p.y)<=12){
-      abrir(b,e);
-    }
-    terminar();
-  },true);
-  document.addEventListener('pointercancel',function(){pulsado=null;terminar();},true);
-  body.addEventListener('click',function(e){const b=boton(e);if(b)abrir(b,e);},true);
-  body.addEventListener('keydown',function(e){
-    const b=boton(e);
-    if(!b || (e.key!==' '&&e.key!=='Enter'))return;
-    if(e.repeat){e.preventDefault();return;}
-    abrir(b,e);
-  },true);
-  window.addEventListener('blur',terminar);
-})();
-
 function renderPeersPage(){
-  if(vpMonPulsacionEditor){
-    vpMonFilasPendientes=true;
-    return;
-  }
   if(document.activeElement &&
      document.activeElement.classList &&
      document.activeElement.classList.contains('vp-ubicacion-select')){
@@ -3446,14 +3360,12 @@ function renderPeersPage(){
       fin
     );
 
-  const body=$('peersBody');
-  let filas;
   if(!pagina.length){
-    filas='<tr><td colspan="9" class="empty">'+
+    $('peersBody').innerHTML='<tr><td colspan="8" class="empty">'+
       (total ? 'No hay internos en esta página' : 'No hay internos que coincidan con la búsqueda o el filtro')+
       '</td></tr>';
   }else{
-    filas=pagina.map(p=>{
+    $('peersBody').innerHTML=pagina.map(p=>{
       const online=p.status==='Online'||p.status==='online'||p.en_llamada;
 
       const interno =
@@ -3481,10 +3393,7 @@ function renderPeersPage(){
                    data-interno="${esc(interno)}"
                    ${vpUbicSeleccionados[claveSeleccion] ? 'checked' : ''}
                    onchange="vpUbicCambiarSeleccion(this)"></td>
-        <td class="vp-interno-fijo">
-          <strong class="interno-ruta" title="Ver ruta de llamada" data-interno="${esc(interno)}" onclick="verRutaInterno(this.dataset.interno)">${esc(p.nombre||'-')}</strong>
-          ${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}
-        </td>
+        <td><strong class="interno-ruta" title="Ver ruta de llamada" onclick="verRutaInterno(esc(p.nombre||''))">${esc(p.nombre||'-')}</strong>${p.en_llamada?' <span class="badge ok">EN LLAMADA</span>':''}</td>
         <td>${p.ip&&p.ip!=='-'?`<a class="ip" href="http://${esc(p.ip)}" target="_blank">${esc(p.ip)}</a>`:'-'}</td>
         <td><span class="badge ${online?'ok':'bad'}"><span class="dot"></span>${online?'Online':'Offline'}</span></td>
         <td class="vp-grupo-cell">
@@ -3510,14 +3419,6 @@ function renderPeersPage(){
         </td>
       </tr>`;
     }).join('');
-  }
-
-  // El stream puede repetir el mismo estado varias veces por segundo.
-  // No desmontar botones ni quitar el foco si las filas no cambiaron.
-  if(body._vpFilas!==filas || body._vpFilasDOM!==body.innerHTML){
-    body.innerHTML=filas;
-    body._vpFilas=filas;
-    body._vpFilasDOM=body.innerHTML;
   }
 
   $('peerPageInfo').textContent=total
@@ -5921,13 +5822,34 @@ var vpGrupoInternoActual = '';
 var vpGrupoModalAbierto = false;
 
 function vpGrupoCapturaHtml(interno){
-  interno=String(interno || '').trim();
-  const grupo=String(vpGruposCaptura[interno] || '').trim();
+  interno = String(interno || '').trim();
+
+  const grupo = String(
+    vpGruposCaptura[interno] || ''
+  ).trim();
+
+  if(grupo){
+    return `
+      <span class="vp-grupo-info">${esc(grupo)}</span>
+      <button type="button"
+              class="vp-grupo-btn"
+              title="Modificar grupo de captura"
+              onclick="vpAbrirGrupo('${esc(interno)}')">
+        ⚙️
+      </button>
+    `;
+  }
+
   return `
-    <span class="vp-grupo-info${grupo?'':' vp-grupo-sin'}">${esc(grupo||'Sin grupo')}</span>
-    <button type="button" class="vp-grupo-btn" title="${grupo?'Modificar grupo de captura':'Asignar grupo de captura'}"
-            aria-label="Editar grupo de captura del interno ${esc(interno)}"
-            data-interno="${esc(interno)}" data-vp-editor-fila="grupo">${grupo?'⚙️':'➕'}</button>
+    <span class="vp-grupo-info vp-grupo-sin">
+      Sin grupo
+    </span>
+    <button type="button"
+            class="vp-grupo-btn"
+            title="Asignar grupo de captura"
+            onclick="vpAbrirGrupo('${esc(interno)}')">
+      ➕
+    </button>
   `;
 }
 
@@ -5955,7 +5877,7 @@ function vpPermisosTroncalesHtml(interno){
   var detalle=(clase.prefijos||[]).length?(clase.modo==='clase_servicio_excepto'?' · Bloqueados: ':' · Permitidos: ')+clase.prefijos.join(', '):'';
   if(activos)detalle+=' · '+activos+' bloqueo(s)';
   if(clase.multiple)detalle+=' · Varias clases';
-  return '<span title="'+esc(label+detalle)+'">'+esc(label+detalle)+'</span> <button type="button" class="vp-grupo-btn" title="Editar clase de servicio y restricciones" data-interno="'+esc(String(interno))+'" aria-label="Editar clase de servicio del interno '+esc(String(interno))+'" data-vp-editor-fila="clase">⚙️</button>';
+  return '<span title="'+esc(label+detalle)+'">'+esc(label+detalle)+'</span> <button type="button" class="vp-grupo-btn" title="Editar clase de servicio y restricciones" onclick="vpPermisosTroncalesAbrir(\''+esc(String(interno))+'\')">⚙️</button>';
 }
 
 async function vpCargarPermisosTroncales(forzar){
@@ -5986,15 +5908,10 @@ async function vpCargarPermisosTroncales(forzar){
 async function vpPermisosTroncalesAbrir(interno){
   var perfil=vpGrupoPerfilActual(), token=++vpPermisosApertura;
   if(!perfil){alert('Seleccioná primero un servidor.');return;}
-  var modal=vpPermisosTroncalesModal();
-  vpPermisosTroncalesAviso(modal,interno,'Consultando permisos guardados…',true);
-  var controller=typeof AbortController==='function'?new AbortController():null;
-  var timeout=controller?setTimeout(function(){controller.abort();},95000):null;
   try{
-    var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),controller?{cache:'no-store',signal:controller.signal}:{cache:'no-store'});
+    var r=await fetch('/api/monitoreo/internos/permisos-troncales?perfil_nombre='+encodeURIComponent(perfil)+'&_='+Date.now(),{cache:'no-store'});
     var d=await r.json();
-    if(token!==vpPermisosApertura)return;
-    if(perfil!==vpGrupoPerfilActual()){modal.hidden=true;return;}
+    if(token!==vpPermisosApertura||perfil!==vpGrupoPerfilActual())return;
     if(!r.ok||!d.ok||String(d.perfil||'')!==perfil)throw new Error(d.mensaje||'No se pudieron consultar los permisos guardados.');
     if(d.hook_conflictivo)throw new Error('El hook de Asterisk requiere revisión antes de aplicar permisos.');
     if(!d.clases||!d.bloqueos)throw new Error('Esta versión aún no informa las restricciones. Actualizá VoIP Provisioner antes de editar desde la ruedita.');
@@ -6005,15 +5922,11 @@ async function vpPermisosTroncalesAbrir(interno){
     vpPermisosClases=d.clases;vpPermisosBloqueos=d.bloqueos;
     vpPermisosTroncalesError='';vpPermisosTroncalesUltimaCarga=Date.now();
     vpPermisosTroncalesMostrar(interno,perfil);
-  }catch(e){
-    if(token!==vpPermisosApertura)return;
-    if(perfil!==vpGrupoPerfilActual()){modal.hidden=true;return;}
-    var msg=e&&e.name==='AbortError'?'El servidor no respondió a tiempo. Volvé a intentar.':(e&&e.message?e.message:String(e));
-    vpPermisosTroncalesAviso(modal,interno,msg,false);
-  }finally{clearTimeout(timeout);}
+  }catch(e){if(token===vpPermisosApertura&&perfil===vpGrupoPerfilActual())alert(e&&e.message?e.message:String(e));}
 }
 
-function vpPermisosTroncalesModal(){
+function vpPermisosTroncalesMostrar(interno,perfil){
+  if(!vpPermisosTroncalesExtensiones.length){alert('No se encontraron internos.');return;}
   var modal=document.getElementById('vpPermisosTroncalesModal');
   if(!modal){
     var st=document.createElement('style');
@@ -6023,23 +5936,8 @@ function vpPermisosTroncalesModal(){
     modal.addEventListener('click',function(e){if(e.target===modal){++vpPermisosApertura;modal.hidden=true;}});
     document.body.appendChild(modal);
   }
-  return modal;
-}
-
-function vpPermisosTroncalesAviso(modal,interno,mensaje,cargando){
-  modal.innerHTML='<div class="vpt-box"><h3>Clase de servicio del interno</h3><p class="vpt-estado" role="status"></p><button type="button" class="vpt-cerrar-estado">Cerrar</button></div>';
-  modal.querySelector('.vpt-estado').textContent=(interno?'Interno '+interno+' · ':'')+mensaje;
-  modal.setAttribute('aria-busy',cargando?'true':'false');
-  modal.querySelector('.vpt-cerrar-estado').onclick=function(){++vpPermisosApertura;modal.hidden=true;};
-  modal.hidden=false;
-}
-
-function vpPermisosTroncalesMostrar(interno,perfil){
-  var modal=vpPermisosTroncalesModal();
-  modal.setAttribute('aria-busy','false');
-  if(!vpPermisosTroncalesExtensiones.length){vpPermisosTroncalesAviso(modal,interno,'No se encontraron internos.',false);return;}
   var current=String(interno||'').trim();
-  if(current&&!vpPermisosTroncalesExtensiones.some(function(x){return String(x.interno)===current;})){vpPermisosTroncalesAviso(modal,current,'El interno no aparece en el catálogo del servidor.',false);return;}
+  if(current&&!vpPermisosTroncalesExtensiones.some(function(x){return String(x.interno)===current;})){alert('El interno no aparece en el catálogo del servidor.');return;}
   var opts=vpPermisosTroncalesExtensiones.map(function(x){return '<option value="'+esc(x.interno)+'"'+(String(x.interno)===current?' selected':'')+'>'+esc(x.interno)+' · '+esc(x.tecnologia||'')+'</option>';}).join('');
   var ext=current||String(vpPermisosTroncalesExtensiones[0].interno);
   var ids=vpPermisosTroncales[ext]||[];
@@ -6719,13 +6617,8 @@ function vpAbrirGrupo(interno){
   const errorEl = $('vpGrupoError');
 
   if(!overlay || !internoEl || !grupoEl){
-    vpGrupoModalAbierto=false;
-    throw new Error('No se encontró el editor de grupo.');
+    return;
   }
-
-  // El editor no debe quedar dentro del área de desplazamiento de la tabla.
-  if(overlay.parentNode!==document.body)document.body.appendChild(overlay);
-  overlay.style.display='flex';
 
   internoEl.value =
     vpGrupoInternoActual;
@@ -9675,7 +9568,7 @@ async function vpRuteoV6GuardarRango(){
       if(!button){
         button=document.createElement('button');
         button.type='button';button.id='vpTroncalRefreshV13';button.className='btn';button.textContent='↻ Actualizar';
-        if(count && count.parentNode===head)head.insertBefore(button,count);else head.appendChild(button);
+        if(count)head.insertBefore(button,count);else head.appendChild(button);
         button.addEventListener('click',function(){loadInventory(true);});
       }
       return {section:section,head:head,button:button,count:count};
