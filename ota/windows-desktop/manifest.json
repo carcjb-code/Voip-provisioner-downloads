@@ -2,7 +2,7 @@
   "schema_version": 1,
   "platform": "windows-desktop",
   "source_commit": "8b66e8d3511d7ed2aa87559b467bd987b6154d76",
-  "updated_at": "2026-12-16T12:27:31+00:00",
+  "updated_at": "2026-12-16T12:35:17.572495+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
