@@ -1487,6 +1487,58 @@ h1.vp-page-title,
 #vpMonitorTablaInternos #peersBody > tr:hover > td:nth-child(2) { background:var(--panel2); }
 </style>
 {% endif %}
+<style id="vp-web-monitoreo-ancho">
+/* Windows: Internos aprovecha el ancho en escritorio. */
+#vpMonitoreoPaneles {
+    grid-template-columns: minmax(0, 1fr) 300px !important;
+    grid-template-columns: minmax(0, 1fr) clamp(274px, 22vw, 344px) !important;
+}
+#vpMonitorTablaInternos {
+    overflow-x: auto !important;
+}
+#vpMonitorTablaInternos > table {
+    width: 100% !important;
+    min-width: 860px !important;
+}
+#vpMonitorTablaInternos th,
+#vpMonitorTablaInternos td {
+    padding-inline: 7px;
+}
+#vpMonitorTablaInternos th:nth-child(n+5),
+#vpMonitorTablaInternos td:nth-child(n+5) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#vpMonitorTablaInternos .vp-ubicacion-select {
+    max-width: 100%;
+}
+#vpMonitorTroncales .vp-trunks-head,
+#vpMonitorTroncales .trunks-head-actions {
+    flex-wrap: wrap !important;
+}
+#vpMonitorTroncales .trunks-head-actions {
+    justify-content: flex-start !important;
+    flex: 0 1 auto !important;
+    max-width: 100%;
+    gap: 6px !important;
+}
+#vpMonitorTroncales .trunks-head-actions .count {
+    flex: 0 0 100%;
+    white-space: normal;
+}
+#vpMonitorTroncales .trunks-head-actions .btn {
+    max-width: 100%;
+    white-space: normal;
+}
+#vpMonitorTroncales .table-wrap {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+@media (max-width: 1200px) {
+    #vpMonitoreoPaneles { grid-template-columns: minmax(0, 1fr) !important; }
+    #vpMonitorTroncales .trunks-head-actions .count { flex-basis: auto; }
+}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1584,7 +1636,7 @@ h1.vp-page-title,
 <div id="calls" class="call-grid"><div class="empty">No hay llamadas activas</div></div>
   </section>
 
-  <div class="grid2">
+  <div class="grid2" id="vpMonitoreoPaneles">
     <section class="section">
       <div class="section-head"><h2>📱 Internos</h2><span class="count" id="peerCountLabel">Estado por IP</span></div>
 
@@ -1669,7 +1721,7 @@ h1.vp-page-title,
         <button class="btn" id="peerNext" onclick="cambiarPaginaPeer(1)" disabled>Siguiente →</button>
       </div>
     </section>
-    <section class="section">
+    <section class="section" id="vpMonitorTroncales">
       <div class="section-head vp-trunks-head"><h2>🔌 Troncales</h2><div class="trunks-head-actions"><span class="count">Todas las tecnologías configuradas</span><button class="btn" type="button" onclick="vpRuteoToggle()" title="Ver rutas externas y horarios">🔀 Ruteo externo</button></div></div>
       <div class="table-wrap"><table class="compact-table"><thead><tr><th>Nombre</th><th>Tipo</th><th>Canal / identificador</th><th>IP configurada</th><th>Acciones</th></tr></thead><tbody id="trunksBody"><tr><td colspan="4" class="empty">Conecta un servidor</td></tr></tbody></table></div>
     </section>
@@ -9622,7 +9674,7 @@ async function vpRuteoV6GuardarRango(){
       if(!button){
         button=document.createElement('button');
         button.type='button';button.id='vpTroncalRefreshV13';button.className='btn';button.textContent='↻ Actualizar';
-        if(count)head.insertBefore(button,count);else head.appendChild(button);
+        if(count && count.parentNode)count.parentNode.insertBefore(button,count);else head.appendChild(button);
         button.addEventListener('click',function(){loadInventory(true);});
       }
       return {section:section,head:head,button:button,count:count};
