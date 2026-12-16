@@ -538,8 +538,20 @@ Seleccione un servidor y abra el explorador.
         </small>
     </div>
 
+    <div class="card-neutral" id="vpRespaldoPerfiles">
+        <h3>🛡️ Respaldo de servidores guardados</h3>
+        <p style="margin:10px 0 12px;">Una misma copia cifrada para Web Issabel, Windows y Android. Incluye las contraseñas SSH. Para restaurarla, usá la clave de la copia. Los perfiles existentes no se reemplazan.</p>
+        <div class="backup-actions" style="justify-content:flex-start;flex-wrap:wrap">
+            <button type="button" class="btn btn-success" id="vpExportarPerfiles">📤 Guardar copia de perfiles</button>
+            <button type="button" class="btn btn-primary" id="vpImportarPerfiles">📥 Restaurar perfiles</button>
+            <input type="file" id="vpArchivoPerfiles" accept=".vpbackup,application/octet-stream,application/json" hidden>
+        </div>
+        <p id="vpLinkRespaldoPerfiles" hidden style="margin-top:8px"><a id="vpBajarRespaldoPerfiles" rel="noreferrer">⬇️ Descargar la copia cifrada</a></p>
+        <p id="vpEstadoRespaldoPerfiles" role="status" aria-live="polite" style="margin-top:8px"></p>
+    </div>
+
 <div class="card-neutral" id="appServerBackupCard" style="display:none;">
-        <h3>🛡️ Respaldo cifrado de servidores</h3>
+        <h3>🗂️ Respaldo automático del dispositivo (Android)</h3>
         <p style="margin:10px 0 12px;">
             Protege IP, usuarios y contraseñas SSH con cifrado AES-256-GCM. La copia se guarda fuera de la aplicación, en
             <b>Documentos/VoIP Provisioner</b>. La primera vez elegí la carpeta Documentos; después se actualiza automáticamente cada vez que modificás los servidores.
@@ -3489,4 +3501,84 @@ function adminButtonProgressReset(target){
 })();
 </script>
 
+<script id="vpRespaldoPerfilesJS">
+(function () {
+    const el = id => document.getElementById(id);
+    const archivo = el('vpArchivoPerfiles'), estado = el('vpEstadoRespaldoPerfiles');
+    const linkWrap = el('vpLinkRespaldoPerfiles'), link = el('vpBajarRespaldoPerfiles');
+    const android = Boolean(window.VoipProvisionerAndroid);
+    const opts = label => ({
+        panelId:'mantenimiento', lockDuringAction:true,
+        extras:[{key:'clave',label,autocomplete:'new-password',hint:'Usá al menos 8 caracteres y guardá esta clave en un lugar seguro.'}]
+    });
+    const error = message => ({status:'error', message});
+    async function enviar(accion, datos) {
+        try {
+            const r = await fetch('/api/backup/perfiles-cifrados/' + accion, {
+                method:'POST', cache:'no-store', credentials:'same-origin',
+                headers:{'Content-Type':'application/json'}, body:JSON.stringify(datos)
+            });
+            const d = await r.json();
+            return r.ok && d.status === 'ok' ? d : error(d.message || 'No se pudo completar la operación.');
+        } catch (_) { return error('No se pudo comunicar con el servidor de VoIP Provisioner.'); }
+    }
+    el('vpExportarPerfiles').addEventListener('click', function () {
+        estado.textContent = '';
+        linkWrap.hidden = true;
+        const opciones = opts('Nueva clave de la copia');
+        opciones.extras.push({key:'confirmar',label:'Repetí la clave de la copia',autocomplete:'new-password'});
+        openPasswordModal('Guardar copia de perfiles', 'La copia se descarga cifrada en esta PC.',
+            async function (admin, campos) {
+                if (campos.clave !== campos.confirmar) return error('Las claves de la copia no coinciden.');
+                const d = await enviar('exportar', {admin_password:admin, clave:campos.clave});
+                if (d.status !== 'ok') return d;
+                if (!/^[a-f0-9]{48}$/.test(d.descarga || '')) return error('La descarga no está disponible.');
+                const url = new URL('/api/backup/perfiles-cifrados/archivo/' + d.descarga, location.href);
+                // En la app Android, localhost abre el navegador del teléfono;
+                // el servidor permanece local y entrega solo el archivo cifrado.
+                if (android && url.hostname === '127.0.0.1') url.hostname = 'localhost';
+                link.href = url.href;
+                linkWrap.hidden = false;
+                estado.textContent = android ?
+                    'Tocá Descargar para abrir el navegador. El enlace vence en cinco minutos.' :
+                    'Copia cifrada lista. Descargala dentro de los próximos cinco minutos.';
+                return true;
+            }, 'Descargar copia cifrada', opciones);
+    });
+    el('vpImportarPerfiles').addEventListener('click', () => archivo.click());
+    archivo.addEventListener('change', function () {
+        const elegido = archivo.files && archivo.files[0];
+        archivo.value = '';
+        if (!elegido) return;
+        if (elegido.size > 3 * 1024 * 1024) {
+            estado.textContent = 'El respaldo supera los 3 MiB.';
+            return;
+        }
+        const lector = new FileReader();
+        lector.onerror = function () { estado.textContent = 'No se pudo abrir el archivo.'; };
+        lector.onload = function () {
+            let copia;
+            try { copia = JSON.parse(lector.result); } catch (_) {}
+            if (!copia || ['voip-provisioner/perfiles-cifrados-v1','voip-provisioner/perfiles-cifrados-v2'].indexOf(copia.formato) < 0) {
+                estado.textContent = 'Seleccioná una copia cifrada .vpbackup de VoIP Provisioner.';
+                return;
+            }
+            const opciones = opts('Clave de la copia');
+            opciones.extras[0].autocomplete = 'off';
+            opciones.extras[0].hint = 'La que elegiste al guardar este respaldo.';
+            estado.textContent = '';
+            openPasswordModal('Restaurar perfiles', 'Solo se agregarán perfiles que no estén guardados.',
+                async function (admin, campos) {
+                    const d = await enviar('restaurar', {admin_password:admin, clave:campos.clave, archivo:copia});
+                    if (d.status !== 'ok') return d;
+                    estado.textContent = 'Perfiles agregados: ' + d.agregados + '. Ya existentes (sin cambios): ' + d.omitidos + '.';
+                    loadPerfilesAdmin();
+                    loadBackupPerfiles();
+                    return true;
+                }, 'Restaurar perfiles', opciones);
+        };
+        lector.readAsText(elegido);
+    });
+})();
+</script>
 </body></html>

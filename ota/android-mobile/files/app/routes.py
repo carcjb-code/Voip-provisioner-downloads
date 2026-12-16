@@ -8116,6 +8116,274 @@ def api_perfiles_de_backup():
     return respuesta
 
 
+# Respaldo portátil y cifrado de perfiles SSH para Web, Windows y Android.
+_VP_PERFILES_FORMATO_V1 = 'voip-provisioner/perfiles-cifrados-v1'
+_VP_PERFILES_FORMATO = 'voip-provisioner/perfiles-cifrados-v2'
+_VP_PERFILES_LIMITE = 4 * 1024 * 1024
+
+
+def _vp_perfiles_derivar(clave, sal):
+    from hashlib import pbkdf2_hmac
+    return pbkdf2_hmac('sha256', clave.encode('utf-8'), sal, 600000)
+
+
+def _vp_perfiles_descifrar_v1(clave, sal, token):
+    # Lectura del formato Fernet que ya exportó Issabel. Usar los mismos
+    # componentes PyCA que el ejecutable de Windows ya incluye para SSH.
+    import hmac
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    raw = base64.b64decode(token.encode('ascii'), altchars=b'-_', validate=True)
+    key = _vp_perfiles_derivar(clave, sal)
+    if len(raw) < 73 or raw[:1] != b'\x80' or (len(raw) - 57) % 16:
+        raise InvalidTag()
+    mac = hmac.digest(key[:16], raw[:-32], 'sha256') if hasattr(hmac, 'digest') else hmac.new(key[:16], raw[:-32], 'sha256').digest()
+    if not hmac.compare_digest(mac, raw[-32:]):
+        raise InvalidTag()
+    decryptor = Cipher(algorithms.AES(key[16:]), modes.CBC(raw[9:25]), default_backend()).decryptor()
+    plain = decryptor.update(raw[25:-32]) + decryptor.finalize()
+    n = plain[-1]
+    if not 1 <= n <= 16 or plain[-n:] != bytes([n]) * n:
+        raise InvalidTag()
+    return plain[:-n]
+
+
+def _vp_perfiles_descarga_dir():
+    from app.config import DATA_FOLDER
+    carpeta = os.path.join(DATA_FOLDER, '.vp-descargas-perfiles')
+    os.makedirs(carpeta, mode=0o700, exist_ok=True)
+    return carpeta
+
+
+def _vp_perfiles_preparar_descarga(copia):
+    carpeta = _vp_perfiles_descarga_dir()
+    ahora = time.time()
+    for nombre in os.listdir(carpeta):
+        if not re.fullmatch(r'[0-9a-f]{48}', nombre):
+            continue
+        previo = os.path.join(carpeta, nombre)
+        try:
+            if ahora - os.stat(previo).st_mtime > 300:
+                os.unlink(previo)
+        except FileNotFoundError:
+            pass
+    token = secrets.token_hex(24)
+    fd = os.open(os.path.join(carpeta, token), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        json.dump(copia, f, ensure_ascii=True)
+    return token
+
+
+@main_bp.route('/api/backup/perfiles-cifrados/archivo/<token>', methods=['GET'])
+def api_descargar_respaldo_perfiles(token):
+    # Solo se guarda el contenido cifrado. Nunca claves ni objetos descifrados.
+    if not re.fullmatch(r'[0-9a-f]{48}', token):
+        return '', 404
+    ruta = os.path.join(_vp_perfiles_descarga_dir(), token)
+    try:
+        with open(ruta, 'rb') as f:
+            if time.time() - os.fstat(f.fileno()).st_mtime > 300:
+                return '', 404
+            contenido = f.read(_VP_PERFILES_LIMITE)
+    except FileNotFoundError:
+        return '', 404
+    try:
+        os.unlink(ruta)
+    except FileNotFoundError:
+        return '', 404
+    nombre = 'voip-perfiles-{}.vpbackup'.format(datetime.now().strftime('%Y-%m-%d'))
+    return Response(contenido, content_type='application/octet-stream', headers={
+        'Content-Disposition': 'attachment; filename="{}"'.format(nombre),
+        'Cache-Control': 'no-store, private',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer'
+    })
+
+
+def _vp_perfiles_de_respaldo(perfiles):
+    import ipaddress
+    if not isinstance(perfiles, list) or not perfiles or len(perfiles) > 1000:
+        raise ValueError('La copia debe contener entre 1 y 1000 perfiles.')
+    resultado, vistos = [], set()
+    for p in perfiles:
+        if not isinstance(p, dict):
+            raise ValueError('El archivo contiene un perfil no válido.')
+        nombre = p.get('nombre', '')
+        if (not isinstance(nombre, str) or not re.fullmatch(r'[\w .()\-]{1,120}', nombre)
+                or not nombre.strip() or nombre.strip() in ('.', '..')):
+            raise ValueError('Hay un perfil con un nombre no compatible.')
+        nombre = nombre.strip()
+        host = p.get('host', '')
+        if isinstance(host, str):
+            host = host.strip()
+        if (not isinstance(host, str) or len(host) > 253 or
+                not re.fullmatch(r'[a-zA-Z0-9._:\-]+', host)):
+            raise ValueError('Hay un perfil con una IP o un dominio no válido.')
+        if ':' in host:
+            ipaddress.IPv6Address(host)
+        puerto = str(p.get('puerto') or '22')
+        if not re.fullmatch(r'[0-9]{1,5}', puerto) or not 1 <= int(puerto) <= 65535:
+            raise ValueError('Hay un perfil con un puerto SSH no válido.')
+        usuario = p.get('usuario', '')
+        if not isinstance(usuario, str) or not re.fullmatch(r'[\w.\-]{1,128}', usuario):
+            raise ValueError('Hay un perfil con un usuario SSH no válido.')
+        ruta = p.get('ruta_remota') or '/tftpboot'
+        if (not isinstance(ruta, str) or not re.fullmatch(r'/[\w. /+\-]{0,511}', ruta)
+                or '..' in ruta.split('/')):
+            raise ValueError('Hay un perfil con una ruta TFTP no válida.')
+        password = p.get('password') or ''
+        if not isinstance(password, str) or len(password) > 1024:
+            raise ValueError('Hay un perfil con una contraseña SSH no válida.')
+        dialplan = p.get('dialplan') or []
+        if (not isinstance(dialplan, list) or len(dialplan) > 200 or
+                any(not isinstance(d, str) or not re.fullmatch(r'[0-9XxZzNn_*#.!\[\] -]{1,80}', d.strip()) for d in dialplan)):
+            raise ValueError('Hay un perfil con patrones de marcado no compatibles.')
+        tecnologia = p.get('tecnologia') or 'sip'
+        if not isinstance(tecnologia, str) or not re.fullmatch(r'[\w-]{1,24}', tecnologia):
+            raise ValueError('Hay un perfil con una tecnología no válida.')
+        if nombre.casefold() in vistos:
+            raise ValueError('La copia contiene perfiles con el mismo nombre.')
+        vistos.add(nombre.casefold())
+        resultado.append(dict(nombre=nombre, host=host, puerto=str(int(puerto)),
+                              usuario=usuario, ruta_remota=ruta, password=password,
+                              dialplan=_vp_perfil_dialplan(dialplan), tecnologia=tecnologia,
+                              ssh_compat=p.get('ssh_compat') is True))
+    return resultado
+
+
+def _vp_perfiles_agregar_respaldo(nuevos):
+    from app.config import SFTP_SERVERS_FILE
+    destino = SFTP_SERVERS_FILE
+    carpeta = os.path.dirname(destino)
+    fd = os.open(destino + '.lock', os.O_CREAT | os.O_RDWR, 0o600)
+    with os.fdopen(fd, 'r+') as candado:
+        if os.name == 'nt':
+            import msvcrt
+            msvcrt.locking(candado.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(candado.fileno(), fcntl.LOCK_EX)
+        try:
+            # No usar cargar_perfiles(): un archivo ilegible se confundiría con uno vacío.
+            with open(destino, 'r', encoding='utf-8') as f:
+                actuales = json.load(f)
+        except FileNotFoundError:
+            actuales = []
+        if (not isinstance(actuales, list) or any(not isinstance(p, dict)
+                or not isinstance(p.get('nombre'), str) for p in actuales)):
+            raise ValueError('No se pudo leer la lista actual. No se reemplazó ningún perfil.')
+        nombres = {p['nombre'].strip().casefold() for p in actuales}
+        agregar = [p for p in nuevos if p['nombre'].casefold() not in nombres]
+        if not agregar:
+            return 0, len(nuevos)
+        temporal = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8',
+                    dir=carpeta, prefix='.vp-perfiles-', delete=False) as f:
+                temporal = f.name
+                json.dump(actuales + agregar, f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temporal, destino)
+            temporal = None
+        finally:
+            if temporal:
+                os.unlink(temporal)
+        return len(agregar), len(nuevos) - len(agregar)
+
+
+@main_bp.route('/api/backup/perfiles-cifrados/<accion>', methods=['POST'])
+def api_respaldo_perfiles_cifrados(accion):
+    from hmac import compare_digest
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    def respuesta(codigo=200, **datos):
+        r = jsonify(datos)
+        r.status_code = codigo
+        r.headers['Cache-Control'] = 'no-store'
+        return r
+
+    def error(mensaje, codigo=400):
+        return respuesta(codigo, status='error', message=mensaje)
+
+    if accion not in ('exportar', 'restaurar'):
+        return error('Acción no disponible.', 404)
+    if not request.is_json:
+        return error('La solicitud no es válida.')
+    if (request.content_length or 0) > _VP_PERFILES_LIMITE:
+        return error('El archivo supera los 4 MiB.', 413)
+    try:
+        bruto = request.stream.read(_VP_PERFILES_LIMITE + 1)
+        if len(bruto) > _VP_PERFILES_LIMITE:
+            return error('El archivo supera los 4 MiB.', 413)
+        datos = json.loads(bruto.decode('utf-8'))
+    except (ValueError, UnicodeError, RecursionError):
+        return error('La solicitud no es válida.')
+    if not isinstance(datos, dict):
+        return error('La solicitud no es válida.')
+    admin = (cargar_config().get('seguridad') or {}).get('admin_password')
+    ingresada = datos.get('admin_password')
+    try:
+        autorizada = (isinstance(admin, str) and bool(admin) and isinstance(ingresada, str)
+                      and compare_digest(admin.encode('utf-8'), ingresada.encode('utf-8')))
+    except UnicodeError:
+        autorizada = False
+    if not autorizada:
+        return error('Contraseña de administración incorrecta.', 403)
+    clave = datos.get('clave')
+    if not isinstance(clave, str) or not 8 <= len(clave) <= 256:
+        return error('La clave de la copia debe tener entre 8 y 256 caracteres.')
+    if compare_digest(clave.encode('utf-8', 'surrogatepass'), ingresada.encode('utf-8')):
+        return error('Usá una clave distinta de la contraseña de administración.')
+    try:
+        if accion == 'exportar':
+            perfiles = _vp_perfiles_de_respaldo(cargar_perfiles())
+            sal = os.urandom(16)
+            contenido = json.dumps(perfiles, ensure_ascii=False).encode('utf-8')
+            if len(contenido) > 1024 * 1024:
+                return error('La lista de perfiles es demasiado grande.', 413)
+            nonce = os.urandom(12)
+            token = AESGCM(_vp_perfiles_derivar(clave, sal)).encrypt(
+                nonce, contenido, _VP_PERFILES_FORMATO.encode('ascii'))
+            copia = dict(formato=_VP_PERFILES_FORMATO, sal=base64.b64encode(sal).decode('ascii'),
+                         nonce=base64.b64encode(nonce).decode('ascii'),
+                         token=base64.b64encode(token).decode('ascii'))
+            return respuesta(status='ok', descarga=_vp_perfiles_preparar_descarga(copia))
+        copia = datos.get('archivo')
+        if not isinstance(copia, dict) or copia.get('formato') not in (
+                _VP_PERFILES_FORMATO, _VP_PERFILES_FORMATO_V1):
+            return error('Elegí un respaldo cifrado .vpbackup de VoIP Provisioner.')
+        sal_txt, token = copia.get('sal'), copia.get('token')
+        if not isinstance(sal_txt, str) or len(sal_txt) != 24 or not isinstance(token, str):
+            return error('El respaldo no es válido.')
+        sal = base64.b64decode(sal_txt, validate=True)
+        if len(sal) != 16:
+            return error('El respaldo no es válido.')
+        if copia['formato'] == _VP_PERFILES_FORMATO_V1:
+            contenido = _vp_perfiles_descifrar_v1(clave, sal, token)
+        else:
+            nonce_txt = copia.get('nonce')
+            if not isinstance(nonce_txt, str) or len(nonce_txt) != 16:
+                return error('El respaldo no es válido.')
+            nonce = base64.b64decode(nonce_txt, validate=True)
+            cifrado = base64.b64decode(token, validate=True)
+            contenido = AESGCM(_vp_perfiles_derivar(clave, sal)).decrypt(
+                nonce, cifrado, _VP_PERFILES_FORMATO.encode('ascii'))
+        if len(contenido) > 1024 * 1024:
+            return error('La lista de perfiles es demasiado grande.', 413)
+        nuevos = _vp_perfiles_de_respaldo(json.loads(contenido.decode('utf-8')))
+        agregados, omitidos = _vp_perfiles_agregar_respaldo(nuevos)
+        return respuesta(status='ok', agregados=agregados, omitidos=omitidos)
+    except InvalidTag:
+        return error('La clave de la copia es incorrecta o el archivo está dañado.')
+    except (ValueError, UnicodeError, RecursionError):
+        return error('No se pudo procesar el respaldo: revisá el archivo y los datos de los perfiles.')
+    except OSError:
+        return error('No se pudo acceder a la lista de perfiles.', 500)
+
+
 @main_bp.route('/api/backup/remotos/listar', methods=['POST'])
 def api_listar_backups_remotos():
     """Requiere reautenticación antes de leer el perfil remoto."""
