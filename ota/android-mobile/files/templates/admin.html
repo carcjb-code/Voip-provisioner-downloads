@@ -525,10 +525,11 @@ Seleccione un servidor y abra el explorador.
             <a class="btn btn-secondary" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/tag/preview-current">Ver publicación</a>
         </div>
         <div id="androidAppUpdateActions" style="display:none;gap:8px;flex-wrap:wrap;margin:12px 0;">
-            <small style="flex-basis:100%;">APK para instalación nueva. No lo uses para actualizar encima de una versión con otra firma.</small>
-            <a class="btn btn-success" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/android-iconos-redondeados/VoIPProvisioner-Android-64bit.apk">⬇️ APK Android 64 bits</a>
-            <a class="btn btn-primary" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/android-iconos-redondeados/VoIPProvisioner-Android-32bit.apk">⬇️ APK Android 32 bits</a>
-            <a class="btn btn-secondary" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/tag/android-iconos-redondeados">Ver instalación nueva</a>
+            <strong id="vpAndroidApkTitulo" style="flex-basis:100%;">APK de Android disponible</strong>
+            <small style="flex-basis:100%;">Instalación nueva. Antes de desinstalar otra edición, guardá una copia de tus perfiles de servidores fuera de la app.</small>
+            <a class="btn btn-success" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/android-1.0.400/VoIPProvisioner-Android-64bit.apk">⬇️ APK Android 64 bits</a>
+            <a class="btn btn-primary" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/download/android-1.0.400/VoIPProvisioner-Android-32bit.apk">⬇️ APK Android 32 bits</a>
+            <a class="btn btn-secondary" href="https://github.com/carcjb-code/Voip-provisioner-downloads/releases/tag/android-1.0.400">Ver instalación nueva</a>
         </div>
         <div id="appUpdateMessage" role="status" aria-live="polite"
              style="display:none;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45;"></div>
@@ -3420,6 +3421,17 @@ function adminButtonProgressReset(target){
             if (build) build.textContent =
                 'Instalada: ' + (d.installed_commit || 'desconocida').slice(0, 7) +
                 ' · Pública: ' + (d.latest_commit || 'desconocida').slice(0, 7);
+            var apk = d.platform === 'android-mobile' && d.android_apk_available;
+            if (apk && fullAndroid) {
+                var links = fullAndroid.querySelectorAll('a');
+                var apkTitle = el('vpAndroidApkTitulo');
+                if (apkTitle) apkTitle.textContent = 'Android ' + apk.version_name + ' disponible · instalación nueva';
+                links[0].href = apk.apk_64_url;
+                links[1].href = apk.apk_32_url;
+                links[2].href = apk.release_url;
+                fullAndroid.style.display = 'flex';
+                if (build) build.textContent = 'Android instalada: ' + apk.installed_version_name + ' · APK nuevo: ' + apk.version_name;
+            }
             var fullRequired = !!d.requires_full_update ||
                 Number(d.requires_full_update_count || d.requires_apk_count || 0) > 0;
             if (fullRequired) {
@@ -3435,7 +3447,8 @@ function adminButtonProgressReset(target){
                 return;
             }
             if (!d.update_available) {
-                setMensaje(d.message || 'La aplicación ya está actualizada.', 'success');
+                setMensaje(apk ? 'Hay una versión nueva de Android. Los archivos que se actualizan sin reinstalar ya están al día.' :
+                    (d.message || 'La aplicación ya está actualizada.'), apk ? 'info' : 'success');
                 return;
             }
             var nombres = (d.files || []).slice(0, 14);

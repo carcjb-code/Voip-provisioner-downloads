@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "aa3840c272a49ff9b413e622f9d66cf3e7acb7d7",
-  "updated_at": "2026-12-16T14:38:39+00:00",
+  "source_commit": "b9366b8f2a0f446dea6735780fd1200ebc4718fc",
+  "updated_at": "2026-12-16T15:11:00+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -56,7 +56,8 @@
     },
     {
       "path": "app/ota_updater.py",
-      "sha256": "69031964e738e6b8bd73488a24c815f009b83bb1b5f461555859824928d233eb"
+      "sha256": "eb48b9367e79a8082502b42c789fb1f4da37e3d9d4902682eabe3369bd5da0d9",
+      "size": 24147
     },
     {
       "path": "app/progress.py",
@@ -172,8 +173,8 @@
     },
     {
       "path": "templates/admin.html",
-      "sha256": "5e5d42a410525930947731169d358c3de7f374a0f75cec7ea7541572991f4246",
-      "size": 151438
+      "sha256": "61919236ff8bbacbccc11ec0fdcb314eaa4d8a119a5f1d3844a1192e2fc120d4",
+      "size": 152393
     },
     {
       "path": "templates/dashboard.html",
@@ -4447,8 +4448,18 @@
       "source_commit": "aa3840c272a49ff9b413e622f9d66cf3e7acb7d7",
       "requires_full_update": false,
       "full_update_paths": []
+    },
+    {
+      "source_commit": "b9366b8f2a0f446dea6735780fd1200ebc4718fc",
+      "requires_full_update": false,
+      "full_update_paths": []
     }
   ],
   "requires_full_update": false,
-  "full_update_paths": []
+  "full_update_paths": [],
+  "android_apk": {
+    "version_code": 400,
+    "version_name": "1.0.400-preview",
+    "tag": "android-1.0.400"
+  }
 }

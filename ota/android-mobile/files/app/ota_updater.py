@@ -320,8 +320,42 @@ def _compare():
     }
 
 
+def _android_apk_release(manifest):
+    """Compare the packaged Android version, never the mutable OTA revision."""
+    if _platform() != 'android-mobile':
+        return None
+    release = manifest.get('android_apk')
+    if not isinstance(release, dict):
+        return None
+    code = release.get('version_code')
+    if type(code) is not int or not 0 < code < 2100000000:
+        return None
+    version = release.get('version_name')
+    expected = '1.0.{}-preview'.format(code)
+    if version != expected or release.get('tag') != 'android-1.0.{}'.format(code):
+        return None
+    build = _build_info()
+    installed = build.get('android_version_code', build.get('run_number'))
+    if type(installed) is not int or not 0 < installed < 2100000000:
+        return None
+    if installed >= code:
+        return None
+    root = 'https://github.com/{}/releases/'.format(PUBLIC_REPOSITORY)
+    tag = release['tag']
+    return {
+        'version_name': version,
+        'installed_version_name': '1.0.{}-preview'.format(installed),
+        'release_url': root + 'tag/' + tag,
+        'apk_64_url': root + 'download/' + tag + '/VoIPProvisioner-Android-64bit.apk',
+        'apk_32_url': root + 'download/' + tag + '/VoIPProvisioner-Android-32bit.apk',
+    }
+
+
 def check_for_updates():
     result = _compare()
+    notice = _android_apk_release(result['manifest'])
+    if notice:
+        result['android_apk_available'] = notice
     files = result.get('files', [])
     deleted = result.get('deleted_paths', [])
     required = result.get('requires_full_update_paths', [])
