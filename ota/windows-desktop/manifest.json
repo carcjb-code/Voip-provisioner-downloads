@@ -2,7 +2,7 @@
   "schema_version": 1,
   "platform": "windows-desktop",
   "source_commit": "fd5df50130ff80eef044bf0f1808c046b54ff5d1",
-  "updated_at": "2026-12-16T12:00:29+00:00",
+  "updated_at": "2026-12-16T12:08:22.342636+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -76,8 +76,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "171df772f77c16e908eefbbcb6db4083b878e9917a0326acf4ff613854e35f03",
-      "size": 740025
+      "sha256": "acf44344b8a2a828f2b707ef38497c9339682ebca0aec26fc9a866c473afb78b",
+      "size": 721605
     },
     {
       "path": "app/ssh_client.py",
@@ -216,8 +216,8 @@
     },
     {
       "path": "templates/desktop_dashboard.html",
-      "sha256": "e056846f857fac93223001cc8d039e71f05e708717253a174c19e95d4d69f158",
-      "size": 13952
+      "sha256": "4580234d4e747a47088a15b288542e8c64abc3b727f9a7a426ccf41008fbf6af",
+      "size": 13788
     },
     {
       "path": "templates/explorer.html",
@@ -226,13 +226,13 @@
     },
     {
       "path": "templates/index.html",
-      "sha256": "0553cc0b21e4f7c24d9cb16662b93df18774b98f354fc0cbb236db5377c4ea0b",
-      "size": 176730
+      "sha256": "87311c00d084c25e8c2a219646675bcd5168132e7ede042db51babdc9f79794e",
+      "size": 173109
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "d939ea857db8a0a0286513ecfeb01b365990669dd292a0fc7383c0eae9ab7ba6",
-      "size": 431984
+      "sha256": "2257c1067b46adb95d49986cec1c9a49df9504da578d66bd367735968720aa5e",
+      "size": 420873
     },
     {
       "path": "templates/softphone.html",
@@ -5660,7 +5660,22 @@
       "full_update_paths": []
     },
     {
+      "source_commit": "d2fa1d67de5aaec5cba31ccd7b23dcaf9749488c",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "2fa1db57522d409f320cbfc9497730c0f4c945cf",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
       "source_commit": "cf9c5a350bfc1e2cd23c6fd9bed5b7372dda0969",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "2f315913749d619f12aa9c1e800b0b9ea6343882",
       "requires_full_update": false,
       "full_update_paths": []
     },
@@ -5690,7 +5705,38 @@
       "full_update_paths": []
     },
     {
+      "source_commit": "aef1018e792e4b04e08b055465f8d80e0db9fafd",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
       "source_commit": "0f741dd6c18d785c301ef5edb4a0546246ffa7f3",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "b2911fa1d38acf043f9ccd23964721b9ab7beeb1",
+      "requires_full_update": true,
+      "full_update_paths": [
+        "native/webview2/VoIPProvisioner.Window.csproj"
+      ]
+    },
+    {
+      "source_commit": "53f12a6051a9b120108b12a03005ce2f473c6c65",
+      "requires_full_update": true,
+      "full_update_paths": [
+        "native/webview2/Program.cs"
+      ]
+    },
+    {
+      "source_commit": "077be00f9688a6c73a6b53a07d54f56e9b84ea16",
+      "requires_full_update": true,
+      "full_update_paths": [
+        "desktop.py"
+      ]
+    },
+    {
+      "source_commit": "b28526d4705d686683091512352adfc5e9211d1d",
       "requires_full_update": false,
       "full_update_paths": []
     },
