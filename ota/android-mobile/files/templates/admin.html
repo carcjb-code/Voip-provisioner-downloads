@@ -270,7 +270,7 @@ html[data-theme="oscuro"] button.btn:disabled:not([aria-busy="true"]):not([data-
         <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn btn-danger" id="modalCancelBtn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-primary" id="modalConfirmBtn" onclick="confirmModalAction()">Continuar</button></div>
     </div>
 </div>
-<div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" class="btn btn-secondary" id="vpAndroidAbrirAyuda" title="Ayuda y versión instalada">Ayuda</button><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
+<div class="container"><div class="header"><h1 class="vp-page-title">Configuración</h1><button type="button" id="btnVolverMenuPrincipal" class="vp-menu-back" onclick="vpVolverMenuPrincipal()" title="Volver al menú principal">← Menú principal</button></div><div id="alertBox" class="alert"></div>
 <div class="tabs"><button class="tab active" data-vp-main="servidores" onclick="showMain('servidores')">🖥️ Servidores</button><button class="tab" data-vp-main="sistemas" onclick="showMain('sistemas')">🛠️ Sistemas</button><button class="tab" data-vp-main="seguridad" onclick="showMain('seguridad')">🔐 Seguridad</button><button class="tab" data-vp-main="personalizacion" onclick="showMain('personalizacion')">🔤 Personalización</button><button class="tab" data-vp-main="mantenimiento" onclick="showMain('mantenimiento')">☁️ Mantenimiento</button></div>
 <div id="servidores" class="panel active"><div class="subtabs"><button class="subtab active" onclick="showSub('servidores','ssh')">🖥️ Servidores SSH</button><button class="subtab" onclick="showSub('servidores','plantillas')">📱 Plantillas</button><button class="subtab" onclick="showSub('servidores','ubicaciones')">📍 Ubicaciones</button></div>
 <div id="ssh" class="subpanel active"><h2>🖥️ Gestión de Servidores SSH</h2><div class="info-box">Administra las conexiones a los servidores Asterisk / Issabel. Los perfiles creados aquí aparecerán automáticamente en el Provisionador.</div><h3 style="margin-bottom:10px">Servidores Registrados</h3><div id="listaPerfilesAdmin"><div class="empty-state"><span>🖥️</span>Cargando servidores...</div></div><hr style="margin:20px 0;border-color:#eee"><h3 id="tituloFormPerfil" style="margin-bottom:10px">➕ Agregar / Editar Servidor SSH</h3><input type="hidden" id="perfEditOriginal"><div class="grid-2"><div class="form-group"><label>Nombre del Perfil</label><input id="perfNombreAdmin" placeholder="Ej: PBX Central"></div><div class="form-group"><label>Host IP / Dominio</label><input id="perfHostAdmin" placeholder="192.168.1.100"></div></div><div class="grid-2"><div class="form-group"><label>Puerto SSH</label><input id="perfPuertoAdmin" value="22"></div><div class="form-group"><label>Usuario SSH</label><input id="perfUsuarioAdmin" placeholder="root"></div></div><div class="grid-2"><div class="form-group"><label for="perfPasswordAdmin">Contraseña SSH del servidor</label><input type="password" id="perfPasswordAdmin" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Dejá en blanco para conservar la actual"></div><div class="form-group"><label>Ruta TFTP / Remota</label><input id="perfRutaAdmin" value="/tftpboot"></div></div><div class="form-group"><label>📞 Dial Plan / Internos alcanzables</label><textarea id="perfDialplanAdmin" placeholder="Un patrón por línea&#10;Ej:&#10;1000-1999&#10;2XXX&#10;9XXXXXXX" style="width:100%;min-height:110px;resize:vertical;font-family:monospace;"></textarea><small style="display:block;margin-top:6px;color:#777;">Ingresá un rango o comodín por línea. Ejemplos: 1000-1999, 2XXX, 9XXXXXXX, 0ZXXXXXXXX.</small></div><div class="perfil-guardado-acciones"><button type="button" class="btn btn-success" id="perfBtnGuardar" data-estado="listo" onclick="savePerfilAdmin()">💾 Guardar Servidor</button><button type="button" class="btn btn-danger" id="perfBtnLimpiar" onclick="clearPerfilAdmin()">🗑️ Cancelar / Limpiar</button><p id="perfGuardarEstado" role="status" aria-live="polite" aria-atomic="true"></p><div id="perfConfirmarSinConexion" class="perfil-guardar-alternativas" hidden><button type="button" id="perfBtnGuardarIgual" class="btn btn-success" onclick="savePerfilAdmin(true)">Guardar igual</button><button type="button" id="perfBtnRevisarConexion" class="btn btn-secondary" onclick="revisarConexionPerfil()">Volver a revisar</button></div></div></div>
@@ -3579,42 +3579,6 @@ function adminButtonProgressReset(target){
         };
         lector.readAsText(elegido);
     });
-})();
-</script>
-<dialog id="vpAndroidAyuda" aria-labelledby="vpAndroidAyudaTitulo">
-    <h2 id="vpAndroidAyudaTitulo">Ayuda · VoIP Provisioner</h2>
-    <h3>Acerca de VoIP Provisioner</h3>
-    <p>Android · Versión instalada: <code id="vpAndroidVersionInstalada" role="status">Consultando…</code></p>
-    <button type="button" class="btn btn-primary" id="vpAndroidCerrarAyuda">Cerrar</button>
-</dialog>
-<style id="vpAndroidAyudaStyle">
-#vpAndroidAyuda {width:min(92vw,460px);max-width:100%;max-height:84vh;overflow:auto;border:1px solid #d0d7e2;border-radius:12px;padding:20px;line-height:1.45;color:#172133;background:#fff}
-#vpAndroidAyuda::backdrop {background:rgba(0,0,0,.58)}
-#vpAndroidAyuda h2,#vpAndroidAyuda h3,#vpAndroidAyuda p {margin:0 0 10px}
-html[data-theme="oscuro"] #vpAndroidAyuda {background:#172133;color:#e4eaf3;border-color:#354157}
-html[data-theme="oscuro"] #vpAndroidAyuda p {color:#e4eaf3}
-</style>
-<script id="vpAndroidAyudaJS">
-(function () {
-    const boton = document.getElementById('vpAndroidAbrirAyuda');
-    const ventana = document.getElementById('vpAndroidAyuda');
-    const version = document.getElementById('vpAndroidVersionInstalada');
-    if (!boton || !ventana || !version) return;
-    boton.addEventListener('click', async function () {
-        version.textContent = 'Consultando…';
-        version.removeAttribute('title');
-        ventana.showModal();
-        try {
-            const r = await fetch('/api/mantenimiento/actualizacion-app/estado', {cache:'no-store'});
-            if (!r.ok) throw new Error('estado');
-            const datos = await r.json();
-            const sha = typeof datos.installed_commit === 'string' ? datos.installed_commit : '';
-            if (!/^[a-f0-9]{40}$/i.test(sha)) throw new Error('versión');
-            version.textContent = sha.slice(0,7);
-            version.title = sha;
-        } catch (_) { version.textContent = 'No identificada'; }
-    });
-    document.getElementById('vpAndroidCerrarAyuda').addEventListener('click', () => ventana.close());
 })();
 </script>
 </body></html>
