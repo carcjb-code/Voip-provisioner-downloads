@@ -2000,6 +2000,90 @@ def monitoreo():
     return render_template('monitoreo.html', vp_fijar_interno=ventana_webview2)
 
 
+# The browser supplies a saved profile name, never a shell argument or path.
+_VP_TFTP_REMOTE_COMMAND = 'date +%s && head -c 48001 -- /run/voip-tftp-observador/status.json'
+_VP_TFTP_REMOTE_STATES = ('Solicitado', 'Descargando', 'Descargado', 'Error TFTP', 'Sin confirmación')
+_VP_TFTP_REMOTE_KINDS = ('CFG', 'XML', 'CONF', 'INI', 'TXT')
+
+
+def _vp_tftp_read_remote_status(stdout):
+    """Validate the snapshot against the Issabel clock, not the client clock."""
+    stamp, newline, payload = stdout.partition('\n')
+    if not newline or not re.fullmatch(r'[0-9]{1,12}', stamp) or len(payload.encode('utf-8')) > 48000:
+        return None
+    now = int(stamp)
+    try:
+        status = json.loads(payload)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(status, dict) or not isinstance(status.get('rows'), list):
+        return None
+    at = status.get('at')
+    # date reports integer seconds; the observer may publish just after it runs.
+    if type(at) not in (int, float) or not -2 <= now - at < 7:
+        return None
+    rows = []
+    for row in status['rows'][:40]:
+        if not isinstance(row, dict):
+            continue
+        device, kind, state = (row.get(key) for key in ('device', 'kind', 'state'))
+        count, percent, started = (row.get(key) for key in ('bytes', 'percent', 'started'))
+        if (not isinstance(device, str) or not re.fullmatch(r'[0-9A-F]{8}', device)
+                or kind not in _VP_TFTP_REMOTE_KINDS or state not in _VP_TFTP_REMOTE_STATES
+                or type(count) is not int or not 0 <= count <= (1 << 40)
+                or (percent is not None and (type(percent) is not int or not 0 <= percent <= 100))
+                or type(started) not in (int, float) or not -2 <= now - started <= 86400
+                or started > at):
+            continue
+        clean = dict(device=device, kind=kind, state=state, bytes=count,
+                     percent=percent, started=started)
+        mac = row.get('requested_mac')
+        if isinstance(mac, str) and re.fullmatch(r'(?:[0-9A-F]{2}:){5}[0-9A-F]{2}', mac):
+            clean['requested_mac'] = mac
+        rows.append(clean)
+    return rows
+
+
+_vp_tftp_remote_slot = threading.BoundedSemaphore(1)
+
+
+@main_bp.route('/api/monitoreo/tftp-remoto', methods=['POST'])
+def vp_tftp_remote():
+    """Read the observer metadata from the selected, saved Issabel profile."""
+    def reply(code=200, **fields):
+        response = jsonify(fields)
+        response.headers['Cache-Control'] = 'no-store'
+        return response, code
+
+    if (os.environ.get('VOIP_PROVISIONER_WINDOWS') != '1'
+            or request.remote_addr not in ('127.0.0.1', '::1')
+            or re.fullmatch(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?', request.host) is None
+            or request.headers.get('Origin') != request.host_url.rstrip('/')
+            or not request.is_json):
+        return reply(403, ok=False, message='Abrí Monitoreo desde la aplicación local.')
+    data = request.get_json(silent=True)
+    nombre = data.get('perfil_nombre') if isinstance(data, dict) else None
+    if not isinstance(nombre, str) or not 1 <= len(nombre) <= 256:
+        return reply(400, ok=False, message='Seleccioná un servidor.')
+    if not _vp_tftp_remote_slot.acquire(blocking=False):
+        return reply(429, ok=False, message='Esperando al observador…')
+    try:
+        perfil = buscar_perfil(nombre, cargar_perfiles())
+        if not perfil or not perfil.get('host'):
+            return reply(404, ok=False, message='No se encontró el servidor seleccionado.')
+        out, err, result = ejecutar_comando_ssh(perfil, _VP_TFTP_REMOTE_COMMAND, timeout=5)
+        if result == 255:
+            return reply(503, ok=False, message='No se pudo autenticar el perfil SSH seleccionado.')
+        rows = _vp_tftp_read_remote_status(out) if result == 0 else None
+        if rows is None:
+            return reply(503, ok=False, message='El observador TFTP no responde en el servidor seleccionado. Verificá que esté activo y que el perfil tenga acceso de lectura.')
+        return reply(ok=True, rows=rows)
+    except Exception:
+        return reply(503, ok=False, message='No se pudo consultar el observador mediante el perfil SSH.')
+    finally:
+        _vp_tftp_remote_slot.release()
+
+
 # ===== BLOQUE 1 - API CDR PAGINADO =====
 
 # ===== CRITERIO DE TRONCAL PARA EL CDR =====

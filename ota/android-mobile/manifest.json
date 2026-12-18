@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "b9366b8f2a0f446dea6735780fd1200ebc4718fc",
-  "updated_at": "2026-12-16T15:11:00+00:00",
+  "source_commit": "ec67df880a02dce33963f9906bfbed119daa3715",
+  "updated_at": "2026-12-18T19:22:08.899Z",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -65,8 +65,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "607256428bdf0040fbd8f123a1cd5fea290686cc208e40e9908036ffcade98f8",
-      "size": 739781
+      "sha256": "c2cc78fe6bd44152dded0cfbc3d1e6a15e32a717ec49383d3bfb6756028c76c8",
+      "size": 725870
     },
     {
       "path": "app/ssh_client.py",
@@ -167,6 +167,11 @@
       "size": 165
     },
     {
+      "path": "static/vp-text-size.js",
+      "sha256": "c963b3ca0cf5557e08de7aeb564e3cf12f4616bf2d51413c8aa135a7b47b82de",
+      "size": 6133
+    },
+    {
       "path": "static/wallpaper.png",
       "sha256": "e5f99c596a57ac7c1e7368fed7ceee39c6df7883cc5e6fc660f845bac3a4e1a9",
       "size": 194597
@@ -192,9 +197,14 @@
       "size": 183294
     },
     {
+      "path": "templates/monitor_tftp_panel.html",
+      "sha256": "838ede2871d546bb77a44ee8cf98b6b370281bf99318299491edb56b08e13ee7",
+      "size": 3903
+    },
+    {
       "path": "templates/monitoreo.html",
-      "sha256": "f3cd5987654a5887ff7beb275e1079cd4f06684d1c9be11c3c6f5ef1cb0d8a62",
-      "size": 424798
+      "sha256": "260be96e387231724804f5467be046019c73830089e9dbe5334b87322d98db54",
+      "size": 413895
     },
     {
       "path": "templates/softphone.html",
@@ -205,11 +215,6 @@
       "path": "templates/terminal.html",
       "sha256": "b025302f3a5f652a123a2cefab408d687961a1384475fa950f652f70514e8303",
       "size": 18577
-    },
-    {
-      "path": "static/vp-text-size.js",
-      "sha256": "c963b3ca0cf5557e08de7aeb564e3cf12f4616bf2d51413c8aa135a7b47b82de",
-      "size": 6133
     }
   ],
   "removed_paths": [],
@@ -4451,6 +4456,11 @@
     },
     {
       "source_commit": "b9366b8f2a0f446dea6735780fd1200ebc4718fc",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "ec67df880a02dce33963f9906bfbed119daa3715",
       "requires_full_update": false,
       "full_update_paths": []
     }

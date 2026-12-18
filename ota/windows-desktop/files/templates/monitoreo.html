@@ -1553,6 +1553,96 @@ h1.vp-page-title,
     <div id="connectionStatus" class="conn-status">Desconectado</div>
   </div>
 
+
+<details id="vpTftpMonitor" class="section">
+  <summary style="cursor:pointer;font-weight:600">📡 Autoaprovisionamiento TFTP</summary>
+  <p>Seguimiento de pedidos en el servidor seleccionado, vía SSH. Requiere el observador TFTP activo en Issabel. «Descargado» no indica que el teléfono aplicó el archivo. Si está habilitada, la MAC se lee del nombre del archivo solicitado. Si el archivo es común o no incluye una MAC, se muestra «—».</p>
+  <p id="vpTftpStatus" role="status" aria-live="polite"></p>
+  <div class="table-wrap">
+    <table class="compact-table">
+      <thead><tr><th>Hora</th><th>Equipo</th><th>MAC solicitada</th><th>Tipo de archivo</th><th>Estado</th><th>Avance confirmado</th></tr></thead>
+      <tbody id="vpTftpRows"></tbody>
+    </table>
+  </div>
+</details>
+<script>
+(function () {
+  'use strict';
+  const panel = document.getElementById('vpTftpMonitor');
+  const status = document.getElementById('vpTftpStatus');
+  const rows = document.getElementById('vpTftpRows');
+  const selector = document.getElementById('profileSelect');
+  let timer = null, serial = 0, pending = null;
+  function message(text) {
+    if (status.textContent !== text) status.textContent = text;
+  }
+  function draw(data) {
+    rows.textContent = '';
+    message(data.length ? '' : 'Sin solicitudes detectadas en los últimos cinco minutos.');
+    data.forEach(function (item) {
+      const tr = rows.insertRow();
+      [new Date(item.started * 1000).toLocaleTimeString(), item.device, item.requested_mac || '—', item.kind, item.state].forEach(function (value) {
+        tr.insertCell().textContent = value;
+      });
+      const cell = tr.insertCell();
+      if (Number.isInteger(item.percent)) {
+        const bar = document.createElement('progress');
+        bar.max = 100;
+        bar.value = item.percent;
+        bar.setAttribute('aria-label', 'Descarga de ' + item.kind);
+        cell.appendChild(bar);
+        cell.appendChild(document.createTextNode(' ' + item.percent + '%'));
+      }
+      cell.appendChild(document.createTextNode((Number.isInteger(item.percent) ? ' · ' : '') + item.bytes + ' bytes'));
+    });
+  }
+
+  async function poll(id) {
+    if (id !== serial || !panel.open || document.hidden) return;
+    const profile = selector.value;
+    if (!profile) { message('Seleccioná un servidor para consultar su observador.'); return; }
+    let delay = 2200;
+    const active = new AbortController();
+    pending = active;
+    try {
+      const response = await fetch({{ url_for('main.vp_tftp_remote') | tojson }}, {
+        method:'POST', cache:'no-store', credentials:'same-origin', signal:active.signal,
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({perfil_nombre:profile})
+      });
+      const data = await response.json();
+      if (id !== serial) return;
+      if (data.ok) draw(data.rows);
+      else { rows.textContent = ''; message(data.message); delay = 3500; }
+    } catch(e) {
+      if (id === serial) { rows.textContent = ''; message('No se pudo consultar el observador.'); delay = 3500; }
+    } finally {
+      if (id === serial && panel.open && !document.hidden) {
+        pending = null;
+        timer = setTimeout(function () { poll(id); }, delay);
+      }
+    }
+  }
+  function reset() {
+    serial++;
+    clearTimeout(timer);
+    if (pending) pending.abort();
+    pending = null;
+    if (panel.open && !document.hidden) {
+      rows.textContent = '';
+      message('Consultando el observador del servidor…');
+      poll(serial);
+    } else {
+      rows.textContent = '';
+      message('');
+    }
+  }
+  selector.addEventListener('change', reset);
+  panel.addEventListener('toggle', reset);
+  document.addEventListener('visibilitychange', reset);
+  if (panel.open) reset();
+})();
+</script>
+
   <div class="stats">
     <div class="stat"><div><div class="label">Internos online</div><div class="num" id="cntOnline">0</div></div><div class="ico">📱</div></div>
     <div class="stat"><div><div class="label">Llamadas activas</div><div class="num" id="cntChannels">0</div></div><div class="ico">📞</div></div>

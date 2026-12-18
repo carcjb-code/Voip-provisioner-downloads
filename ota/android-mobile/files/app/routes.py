@@ -1988,6 +1988,96 @@ def monitoreo():
     return render_template('monitoreo.html')
 
 
+_VP_TFTP_LIMIT = 40
+_VP_TFTP_MAX_BYTES = 48000
+_VP_TFTP_ACTIVE = ('Solicitado', 'Descargando')
+_VP_TFTP_MAC_PATTERN = re.compile(r'(?:[0-9A-F]{2}:){5}[0-9A-F]{2}')
+_VP_TFTP_STATUS_COMMAND = "date +%s || exit 20; f=/run/voip-tftp-observador/status.json; test -f \"$f\" && test -r \"$f\" || exit 21; head -c 48001 -- \"$f\" 2>/dev/null || exit 22"
+
+
+def _vp_tftp_decode_status(raw):
+    """Use the server clock, not the phone's, to decide freshness."""
+    if not isinstance(raw, str) or len(raw) > _VP_TFTP_MAX_BYTES + 24:
+        return None
+    stamp, sep, payload = raw.partition('\n')
+    if not sep or not re.fullmatch(r'[0-9]{1,16}', stamp) or len(payload.encode('utf-8', 'replace')) > _VP_TFTP_MAX_BYTES:
+        return None
+    try:
+        clock = int(stamp)
+        obj = json.loads(payload)
+        if not isinstance(obj, dict) or not isinstance(obj.get('rows'), list):
+            return None
+        # date is integer seconds and is sampled just before reading the file.
+        if not -1.5 <= clock - obj['at'] < 6:
+            return None
+        output = []
+        for row in obj['rows'][:_VP_TFTP_LIMIT]:
+            if not isinstance(row, dict):
+                continue
+            label, kind = row.get('device'), row.get('kind')
+            state = row.get('state')
+            count, percent, started = row.get('bytes'), row.get('percent'), row.get('started')
+            if (not isinstance(label, str) or not re.fullmatch(r'[0-9A-F]{8}', label)
+                    or kind not in ('CFG', 'XML', 'CONF', 'INI', 'TXT')
+                    or state not in _VP_TFTP_ACTIVE + ('Descargado', 'Error TFTP', 'Sin confirmación')
+                    or type(count) is not int or not 0 <= count <= 1 << 40
+                    or (percent is not None and (type(percent) is not int or not 0 <= percent <= 100))
+                    or not isinstance(started, (int, float)) or not 0 <= clock + 1.5 - started <= 86400):
+                continue
+            clean = dict(device=label, kind=kind, state=state, bytes=count,
+                         percent=percent, started=started)
+            mac = row.get('requested_mac')
+            if isinstance(mac, str) and _VP_TFTP_MAC_PATTERN.fullmatch(mac):
+                clean['requested_mac'] = mac
+            output.append(clean)
+        return output
+    except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+        return None
+
+
+def _vp_tftp_read_remote_status(profile, execute):
+    try:
+        raw, _stderr, code = execute(profile, _VP_TFTP_STATUS_COMMAND, timeout=5)
+    except Exception:
+        return 'connection', []
+    if code in (20, 21, 22):
+        return 'inactive', []
+    if code != 0:
+        return 'connection', []
+    rows = _vp_tftp_decode_status(raw)
+    return ('inactive', []) if rows is None else ('online', rows)
+
+
+@main_bp.route('/api/monitoreo/tftp-remoto', methods=['POST'])
+def vp_tftp_monitor_remoto():
+    """Read only the telemetry exported by the selected central."""
+    def reply(code=200, **fields):
+        response = jsonify(fields)
+        response.headers['Cache-Control'] = 'no-store'
+        return response, code
+
+    origin = request.headers.get('Origin')
+    if (os.environ.get('VOIP_PROVISIONER_DESKTOP') != '1'
+            or request.remote_addr not in ('127.0.0.1', '::1')
+            or not re.fullmatch(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?', request.host)
+            or (origin is not None and origin != request.host_url.rstrip('/'))
+            or request.headers.get('Sec-Fetch-Site') not in (None, 'same-origin')):
+        return reply(403, ok=False, message='Consulta disponible desde la aplicación local.')
+    data = request.get_json(silent=True)
+    name = data.get('perfil_nombre') if isinstance(data, dict) else None
+    if not isinstance(name, str) or not 0 < len(name.strip()) <= 200:
+        return reply(400, ok=False, message='Seleccioná un servidor en Monitoreo.')
+    profile = buscar_perfil(name.strip())
+    if not profile or not str(profile.get('host') or '').strip():
+        return reply(404, ok=False, message='No se encontró el perfil SSH seleccionado.')
+    state, rows = _vp_tftp_read_remote_status(profile, ejecutar_comando_ssh)
+    if state == 'connection':
+        return reply(502, ok=False, message='No se pudo consultar por SSH el servidor del perfil.')
+    if state != 'online':
+        return reply(503, ok=False, message='El observador TFTP no está disponible o no está actualizado en esta central.')
+    return reply(ok=True, rows=rows)
+
+
 # ===== BLOQUE 1 - API CDR PAGINADO =====
 
 # ===== CRITERIO DE TRONCAL PARA EL CDR =====
