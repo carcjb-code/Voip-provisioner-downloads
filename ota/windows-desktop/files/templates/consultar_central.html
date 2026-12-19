@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es-AR" data-theme="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consultar la central · VoIP Provisioner</title>
+<script>try{if(localStorage.getItem('tema_voip')==='oscuro')document.documentElement.dataset.theme='oscuro'}catch(e){}</script>
+<meta name="theme-color" content="#4da6ff">
+<link rel="icon" type="image/webp" sizes="256x256" href="{{ url_for('static', filename='icon-256.webp') }}">
+<script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
+<style>
+:root {
+  color-scheme:light;
+  --bg:#f3f5f9;--panel:#fff;--panel2:#f7f8fb;--text:#182033;--muted:#526079;
+  --line:#e1e5ed;--accent:#2369b8;--blue:#2369b8;--blue-hover:#18589e;--white:#fff;
+  --red:#a5273f;--shadow:0 5px 18px rgba(20,30,55,.08);
+}
+html[data-theme="oscuro"] {
+  color-scheme:dark;
+  --bg:#0b1020;--panel:#151c31;--panel2:#10172a;--text:#eef2ff;--muted:#a1acc4;
+  --line:#27314c;--accent:#4da6ff;--blue:#387bd0;--blue-hover:#256abf;--red:#ff9393;
+  --shadow:0 8px 28px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",Arial,sans-serif;min-height:100vh;padding:14px}
+.wrap{max-width:1020px;margin:auto;padding-bottom:18px}
+.header,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:12px}
+.header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.title{display:flex;align-items:center;gap:10px;min-width:0}
+.title-icon{display:grid;flex:none;place-items:center;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--accent)}
+.title-icon svg{width:19px;height:19px}
+h1{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.35px;color:var(--accent);margin:0;overflow-wrap:anywhere}
+h2{font-size:17px;line-height:1.3;margin:0}
+p{margin:0 0 10px}.muted{color:var(--muted)}
+.title p{margin:2px 0 0;font-size:12px}
+.card{padding:14px 16px}
+.fields,.range-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields{margin-bottom:10px}
+.fields>div,.range-fields>div{min-width:0}
+#centralAllProfiles{margin:0;min-height:38px;display:flex;align-items:center;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:13px}
+.field label,label{display:block;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.025em;margin:0 0 5px}
+input,select,button{font:inherit}
+input,select{width:100%;min-height:38px;padding:8px 9px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+input::placeholder{color:var(--muted);opacity:1}
+a{color:var(--accent);font-weight:650}
+.btn,.vp-menu-back,#rows a,#monitorLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-weight:650;text-decoration:none;line-height:1.35;cursor:pointer}
+.vp-menu-back{flex:none;color:var(--accent);white-space:nowrap}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.btn.primary:hover:not(:disabled){background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn:disabled{opacity:.58;cursor:default}
+.btn.cancel{color:var(--red)}
+.btn:not(.primary):hover,.vp-menu-back:hover,#rows a:hover,#monitorLink:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+#feedback{color:var(--muted);margin:0 0 10px}
+#feedback:empty{display:none}
+#feedback.error{color:var(--red)}
+.answer-meta{font-size:12px;margin:3px 0 10px}
+#rows{margin:0 0 10px}
+#rows:empty{display:none}
+.resultrow{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.75fr);gap:10px;padding:10px 11px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;margin:0 0 6px;overflow-wrap:anywhere}
+dt{font-weight:700}dd{margin:0}#notes p{color:var(--muted);font-size:12px}
+#rows a{margin-top:6px;color:var(--accent);min-height:33px}#monitorLink{color:var(--accent)}
+[hidden]{display:none!important}
+@media(max-width:640px){
+  body{padding:10px}.header,.card{padding:11px 12px}.header{gap:7px}
+  h1{font-size:19px}.title{gap:7px}.title-icon{width:28px;height:28px}
+  .vp-menu-back{padding:6px 8px;font-size:12px}
+  .fields,.resultrow{grid-template-columns:1fr}.resultrow{gap:3px}
+}
+@media(max-width:340px){.header{flex-wrap:wrap}.range-fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="header">
+  <div class="title">
+    <span class="title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
+    <div><h1>Consultar la central</h1><p class="muted">VoIP Provisioner · Solo lectura</p></div>
+  </div>
+  <a class="vp-menu-back" href="/__desktop_dashboard">← Menú principal</a>
+</header>
+<form class="card" id="centralForm">
+<div class="fields">
+<div class="field">
+<div id="centralProfilePick">
+<label for="centralProfile">Servidor</label>
+<select id="centralProfile" required>
+  <option value="">Seleccioná un servidor</option>
+  {% for name in perfiles %}<option value="{{ name }}"{% if perfiles|length == 1 %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select>
+</div>
+<p id="centralAllProfiles" class="muted" hidden>Se consultan los servidores guardados, de a uno.</p>
+</div>
+<div class="field">
+<label for="centralKind">Qué querés consultar</label>
+<select id="centralKind" required aria-describedby="centralHint">
+  <option value="">Elegí una consulta</option>
+  <option value="servidores_interno">¿En qué servidor está este interno?</option>
+  <option value="linea">Destino de una línea (DID)</option>
+  <option value="lineas_interno">Líneas que apuntan a un interno</option>
+  <option value="ficha">Ficha completa del interno</option>
+  <option value="identidad">Nombre y tecnología</option>
+  <option value="ip">IP y estado del interno</option>
+  <option value="desvio">Desvíos de un interno</option>
+  <option value="archivo">Archivo TFTP del interno</option>
+  <option value="mac_servidores">¿Qué interno tiene esta MAC? (todos los servidores)</option>
+  <option value="mac">Buscar MAC en un servidor</option>
+  <option value="vacantes">Posibles internos vacantes</option>
+  <option value="desconectados">Internos desconectados</option>
+</select>
+</div>
+</div>
+<div id="centralNumberFields" hidden>
+  <label for="centralNumber" id="centralNumberLabel">Número de interno</label>
+  <input id="centralNumber" type="tel" inputmode="tel" autocomplete="off" maxlength="50" placeholder="Ej.: 57509" disabled aria-describedby="centralHint">
+</div>
+<div id="centralRangeFields" class="range-fields" hidden>
+  <div><label for="centralFrom">Desde</label><input id="centralFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="50" placeholder="Ej.: 57500" disabled aria-describedby="centralHint"></div>
+  <div><label for="centralTo">Hasta</label><input id="centralTo" type="text" inputmode="numeric" autocomplete="off" maxlength="50" placeholder="Ej.: 57599" disabled aria-describedby="centralHint"></div>
+</div>
+<p class="muted" id="centralHint" aria-live="polite" style="margin:10px 0 14px">Elegí una opción. Solo se consulta el servidor seleccionado.</p>
+<div class="actions">
+  <button class="btn primary" id="centralSubmit" type="submit" disabled>Consultar</button>
+  <button class="btn cancel" id="centralCancel" type="button" hidden>Cancelar búsqueda</button>
+</div>
+{% if not perfiles %}<p style="margin:10px 0 0">Primero agregá un servidor en <a href="{{ url_for('main.admin') }}">Configuraciones</a>.</p>{% endif %}
+</form>
+<p id="feedback" role="status" aria-live="polite"></p>
+<section class="card" id="answer" aria-labelledby="answerTitle" hidden>
+<h2 id="answerTitle"></h2>
+<p id="answerServer" class="muted answer-meta"></p>
+<dl id="rows"></dl>
+<div id="notes"></div>
+<div class="actions">
+  <a id="monitorLink" href="{{ url_for('main.monitoreo') }}">Abrir Monitoreo</a>
+  <button class="btn" id="centralCopy" type="button">Copiar resultado</button>
+</div>
+<p id="centralCopyStatus" class="muted" style="margin:6px 0 0" role="status" hidden></p>
+</section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var form=document.getElementById('centralForm'), profile=document.getElementById('centralProfile');
+  var kind=document.getElementById('centralKind'), submit=document.getElementById('centralSubmit');
+  var number=document.getElementById('centralNumber'), from=document.getElementById('centralFrom'), to=document.getElementById('centralTo');
+  var singleBox=document.getElementById('centralNumberFields'), rangeBox=document.getElementById('centralRangeFields');
+  var numberLabel=document.getElementById('centralNumberLabel'), hint=document.getElementById('centralHint');
+  var feedback=document.getElementById('feedback'), answer=document.getElementById('answer');
+  var rows=document.getElementById('rows'), notes=document.getElementById('notes');
+  var busy=false, sequence=0, activeLookup=null, copyLines=[];
+  var copyButton=document.getElementById('centralCopy'), copyStatus=document.getElementById('centralCopyStatus');
+  function prepareCopy(lines){
+    copyLines=lines.filter(function(x){return typeof x==='string'&&x.trim();});
+    copyButton.disabled=!copyLines.length;
+    copyStatus.hidden=true;copyStatus.textContent='';
+  }
+  copyButton.addEventListener('click',async function(){
+    if(answer.hidden||!copyLines.length)return;
+    var value=copyLines.join('\n'), copied=false, serial=sequence;
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(value);copied=true;
+      }
+    }catch(e){}
+    if(!copied){
+      var scratch=document.createElement('textarea'), before=document.activeElement;
+      scratch.value=value;scratch.readOnly=true;
+      scratch.style.position='fixed';scratch.style.left='-10000px';scratch.style.top='0';
+      document.body.appendChild(scratch);
+      try{scratch.focus();scratch.select();copied=document.execCommand('copy');}
+      catch(e){}
+      finally{scratch.remove();if(before&&before.focus)before.focus();}
+    }
+    if(serial!==sequence)return;
+    copyStatus.textContent=copied?'Resultado copiado.':'No pude copiar automáticamente. Podés seleccionar el texto del resultado.';
+    copyStatus.hidden=false;
+  });
+  var savedServers=Array.from(new Set(Array.prototype.map.call(profile.options,function(o){return o.value;}).filter(Boolean)));
+  var cancel=document.getElementById('centralCancel');
+  function status(value,error){feedback.textContent=value;feedback.classList.toggle('error',!!error);}
+  function node(tag,text){var el=document.createElement(tag);el.textContent=text;return el;}
+  var remembered='';
+  try{remembered=sessionStorage.getItem('vp-central-search-profile')||'';}catch(e){}
+  if(remembered && Array.prototype.some.call(profile.options,function(o){return o.value===remembered;}))profile.value=remembered;
+  function resetAnswer(){
+    sequence++;
+    if(activeLookup){activeLookup.abort();activeLookup=null;}
+    answer.hidden=true;prepareCopy([]);status('');
+  }
+  function allProfiles(k){return k==='servidores_interno'||k==='mac_servidores';}
+  function refreshFields(){
+    var k=kind.value;
+    var global=allProfiles(k), mac=k==='mac'||k==='mac_servidores';
+    document.getElementById('centralAllProfiles').textContent=mac?'Se revisan los inventarios guardados, de a uno.':'Se consultan los servidores guardados, de a uno.';
+    document.getElementById('centralProfilePick').hidden=global;
+    document.getElementById('centralAllProfiles').hidden=!global;
+    profile.disabled=global;profile.required=!global;
+    var isRange=k==='vacantes'||k==='desconectados';
+    var single=!!k&&!isRange;
+    singleBox.hidden=!single;number.disabled=!single;number.required=single;
+    rangeBox.hidden=!isRange;from.disabled=!isRange;to.disabled=!isRange;
+    from.required=k==='vacantes';to.required=k==='vacantes';
+    numberLabel.textContent=mac?'Dirección MAC':(k==='linea'?'Número de línea (DID)':'Número de interno');
+    number.placeholder=mac?'Ej.: 00:0B:82:AA:BB:CC':(k==='linea'?'Ej.: 3988-8145':'Ej.: 57509');
+    number.inputMode=mac?'text':'tel';
+    number.type=mac?'text':'tel';
+    hint.textContent=k==='servidores_interno'?'Ingresá el interno. Se consulta un servidor a la vez, sin modificar nada.':
+      k==='mac_servidores'?'Ingresá la MAC. Solo se leen los inventarios guardados, sin conectarse a las centrales.':
+      k==='vacantes'?'Ingresá Desde y Hasta. Máximo: 1.000 internos.':
+      k==='mac'?'Se lee el inventario guardado del servidor seleccionado. No se abre una conexión a la central.':
+      k==='desconectados'?'Sin números muestra todos. Solo Desde consulta un interno. Desde y Hasta filtran un rango.':
+      k==='linea'?'Usá el número tal como lo recibe la central. Podés incluir el prefijo y guiones.':
+      k?'Ingresá únicamente el número de interno.':'Elegí una opción. Solo se consulta el servidor seleccionado.';
+    submit.disabled=busy||!k||(global?!savedServers.length:!profile.value);
+    cancel.hidden=!(busy&&global);
+  }
+  profile.addEventListener('change',function(){resetAnswer();refreshFields();});
+  kind.addEventListener('change',function(){resetAnswer();refreshFields();});
+  [number,from,to].forEach(function(input){input.addEventListener('input',resetAnswer);});
+  refreshFields();
+
+  function destinationURL(path, server, routeView, filter){
+    var target=new URL(path,window.location.origin);
+    target.searchParams.set('vp_theme',document.documentElement.dataset.theme);
+    var handoff=new URLSearchParams();
+    handoff.set('vp_conectar',server);
+    if(routeView)handoff.set('vp_vista','entrantes');
+    if(filter){
+      handoff.set('vp_filtro',filter.modo);
+      if(filter.numero)handoff.set('vp_n',filter.numero);
+      if(filter.hasta)handoff.set('vp_hasta',filter.hasta);
+      if(Array.isArray(filter.internos))handoff.set('vp_lista',filter.internos.join(','));
+    }
+    target.hash=handoff.toString();
+    return target.href;
+  }
+  async function buscarEnServidores(value,serial,mac){
+    // No scanning or monitoring: one request at a time, only for saved profiles.
+    var results=[], total=savedServers.length;
+    for(var i=0;i<total&&serial===sequence;i++){
+      var server=savedServers[i];
+      status((mac?'Revisando inventarios':'Buscando el interno')+' ('+(i+1)+' de '+total+')…');
+      var controller=new AbortController();
+      activeLookup=controller;
+      var timeout=setTimeout(function(){controller.abort();},27000);
+      try{
+        var res=await fetch({{ url_for('main.vp_api_consultar_central')|tojson }},{
+          method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+          signal:controller.signal,cache:'no-store',
+          body:JSON.stringify(mac?{perfil:server,tipo:'mac',mac:value}:{perfil:server,tipo:'servidores_interno',numero:value})
+        });
+        var data=await res.json();
+        if(!res.ok||!data.ok||!Array.isArray(data.filas))throw new Error('Sin verificar');
+        var items=mac?data.filas.filter(function(item){return /^Interno [0-9]{1,12}$/.test(item.label);}):data.filas;
+        results.push({name:server,items:items,filter:data.filtro,error:false});
+      }catch(e){
+        if(serial===sequence)results.push({name:server,error:true});
+      }finally{
+        clearTimeout(timeout);
+        if(activeLookup===controller)activeLookup=null;
+      }
+    }
+    if(serial!==sequence)return;
+    var matched=results.filter(function(result){return !result.error&&result.items.length;});
+    var fails=results.filter(function(result){return result.error;}).length;
+    var text=matched.length===1?'Encontrado en 1 servidor':
+      matched.length>1?'Encontrado en '+matched.length+' servidores':
+      fails===total?(mac?'No se pudo revisar ningún inventario':'No se pudo verificar ningún servidor'):
+      (mac?'MAC no encontrada en los inventarios revisados':'No encontrado en los servidores que respondieron');
+    var caption=mac?'MAC consultada: '+value.match(/.{2}/g).join(':').toUpperCase():'Número consultado: '+value;
+    document.getElementById('answerTitle').textContent=text;
+    document.getElementById('answerServer').textContent=caption;
+    document.getElementById('monitorLink').hidden=true;
+    rows.textContent='';notes.textContent='';
+    matched.forEach(function(result){
+      var pair=document.createElement('div');pair.className='resultrow';
+      pair.appendChild(node('dt',result.name));
+      var cell=document.createElement('dd');
+      result.items.forEach(function(item){cell.appendChild(node('div',item.label+': '+item.value));});
+      var mon=node('a','Monitoreo'), prov=node('a','Provisionamiento');
+      mon.href=destinationURL({{ url_for('main.monitoreo')|tojson }},result.name,false,result.filter);
+      prov.href=destinationURL({{ url_for('main.provisionamiento')|tojson }},result.name,false,result.filter);
+      cell.appendChild(mon);cell.appendChild(document.createTextNode(' · '));cell.appendChild(prov);
+      pair.appendChild(cell);rows.appendChild(pair);
+    });
+    var warning=fails?(mac?(fails===1?'1 inventario no se pudo revisar':fails+' inventarios no se pudieron revisar')+'. El resultado puede estar incompleto.':(fails===1?
+      '1 servidor no se pudo consultar. El resultado puede estar incompleto.':
+      fails+' servidores no se pudieron consultar. El resultado puede estar incompleto.')):'';
+    var inventoryNote=mac?'La asignación surge del inventario guardado; no confirma que el teléfono esté conectado.':'';
+    if(inventoryNote)notes.appendChild(node('p',inventoryNote));
+    if(warning)notes.appendChild(node('p',warning));
+    var summary=[text,caption];
+    matched.forEach(function(result){
+      summary.push(result.name);
+      result.items.forEach(function(item){summary.push(item.label+': '+item.value);});
+    });
+    prepareCopy(summary.concat([inventoryNote,warning]));
+    answer.hidden=false;status('Consulta completada.');
+  }
+  cancel.addEventListener('click',function(){resetAnswer();status('Búsqueda cancelada.');});
+
+  form.addEventListener('submit',async function(event){
+    event.preventDefault();
+    if(busy||!kind.value||(allProfiles(kind.value)?!savedServers.length:!profile.value))return;
+    var server=profile.value, k=kind.value, serial=++sequence;
+    if(allProfiles(k)){
+      var input=number.value.trim(), isMAC=k==='mac_servidores';
+      if(isMAC){
+        if(!/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?:[0-9a-f]{4}\.){2}[0-9a-f]{4})$/i.test(input)){
+          status('Ingresá una MAC válida, por ejemplo 00:0B:82:AA:BB:CC.',true);return;
+        }
+        input=input.replace(/[:.\-]/g,'').toLowerCase();
+        if(input==='000000000000'||input==='ffffffffffff'){
+          status('Esa MAC no identifica un teléfono.',true);return;
+        }
+      }else if(!/^[0-9]{1,12}$/.test(input)){status('Ingresá solo el número de interno.',true);return;}
+      busy=true;refreshFields();answer.hidden=true;
+      try{await buscarEnServidores(input,serial,isMAC);}
+      catch(e){if(serial===sequence)status('No pude completar la búsqueda.',true);}
+      finally{busy=false;refreshFields();}
+      return;
+    }
+    var payload={perfil:server,tipo:k};
+    if(k==='vacantes'||k==='desconectados'){
+      payload.desde=from.value.trim();payload.hasta=to.value.trim();
+    }else if(k==='mac'){payload.mac=number.value.trim();}
+    else{payload.numero=number.value.trim();}
+    busy=true;refreshFields();answer.hidden=true;status('Consultando '+server+'…');
+    try{sessionStorage.setItem('vp-central-search-profile',server);}catch(e){}
+    try{
+      var r=await fetch({{ url_for('main.vp_api_consultar_central')|tojson }},{
+        method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+        cache:'no-store',body:JSON.stringify(payload)
+      });
+      var data=await r.json();
+      if(serial!==sequence)return;
+      if(!r.ok || !data.ok){status(data.mensaje||'No pude consultar la central.',true);return;}
+      document.getElementById('answerTitle').textContent=data.titulo;
+      document.getElementById('answerServer').textContent='Servidor: '+server;
+      rows.textContent='';notes.textContent='';
+      data.filas.forEach(function(item){
+        var pair=document.createElement('div');pair.className='resultrow';
+        pair.appendChild(node('dt',item.label));pair.appendChild(node('dd',item.value));rows.appendChild(pair);
+      });
+      data.notas.forEach(function(note){notes.appendChild(node('p',note));});
+      if(data.tipo==='vacantes')notes.appendChild(node('p','Provisionamiento abre la tabla de internos existentes filtrada a este rango. La lista de posibles vacantes queda acá.'));
+      var link=document.getElementById('monitorLink');
+      var routesView=data.tipo==='linea'||data.tipo==='lineas_interno';
+      var provisionView=data.tipo==='vacantes'||data.tipo==='archivo'||data.tipo==='mac';
+      link.hidden=false;
+      link.textContent=provisionView?'Abrir Provisionamiento':(routesView?'Abrir Monitoreo e ir a Ruteo externo':'Abrir Monitoreo');
+      var targetPath=provisionView?{{ url_for('main.provisionamiento')|tojson }}:{{ url_for('main.monitoreo')|tojson }};
+      link.href=destinationURL(targetPath,server,routesView,data.filtro);
+      var summary=[data.titulo,'Servidor: '+server];
+      data.filas.forEach(function(item){summary.push(item.label+': '+item.value);});
+      prepareCopy(summary.concat(data.notas));
+      answer.hidden=false;status('Consulta completada.');
+    }catch(e){if(serial===sequence)status('No pude recibir la respuesta de VoIP Provisioner.',true);}
+    finally{busy=false;refreshFields();}
+  });
+})();
+</script>
+</body>
+</html>

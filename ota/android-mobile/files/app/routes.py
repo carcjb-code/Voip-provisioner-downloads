@@ -2078,6 +2078,168 @@ def vp_tftp_monitor_remoto():
     return reply(ok=True, rows=rows)
 
 
+@main_bp.route('/consultar-central')
+def vp_consultar_central():
+    perfiles = [str(item.get('nombre') or '') for item in cargar_perfiles()
+                if isinstance(item, dict) and item.get('nombre')]
+    response = current_app.make_response(render_template('consultar_central.html', perfiles=perfiles))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/api/consultar-central', methods=['POST'])
+def vp_api_consultar_central():
+    from . import consulta_central as search
+
+    def reply(code=200, **fields):
+        response = jsonify(fields)
+        response.headers['Cache-Control'] = 'no-store'
+        return response, code
+
+    origin = request.headers.get('Origin')
+    if ((origin and origin != request.host_url.rstrip('/'))
+            or request.headers.get('Sec-Fetch-Site') == 'cross-site'):
+        return reply(403, ok=False, mensaje='Abrí la consulta desde el menú de VoIP Provisioner.')
+    if not request.is_secure and request.remote_addr not in ('127.0.0.1', '::1'):
+        return reply(403, ok=False, mensaje='Abrí VoIP Provisioner por HTTPS para consultar la central.')
+    if not request.is_json or request.content_length is None or request.content_length > 2048:
+        return reply(400, ok=False, mensaje='La consulta no tiene el formato esperado.')
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return reply(400, ok=False, mensaje='La consulta no tiene el formato esperado.')
+    try:
+        if 'tipo' in data:
+            kind, number = search.parse_selection(data)
+        else:
+            kind, number = search.parse_question(data.get('pregunta'))
+    except ValueError as exc:
+        return reply(400, ok=False, mensaje=str(exc))
+    name = data.get('perfil')
+    if not isinstance(name, str) or not 1 <= len(name) <= 150:
+        return reply(400, ok=False, mensaje='Seleccioná un servidor.')
+    profile = buscar_perfil(name, cargar_perfiles())
+    if not profile:
+        return reply(404, ok=False, mensaje='No encontré el servidor seleccionado.')
+
+    def run(profile, command, timeout=12):
+        if _vp_trunk_local(profile):
+            return _vp_trunk_exec(profile, command, timeout=timeout)
+        return ejecutar_comando_ssh(profile, command, timeout=min(timeout, 12))
+
+    def ast(command, limit=24000):
+        import shlex
+        out, err, rc = run(profile, 'LC_ALL=C asterisk -rx ' + shlex.quote(command))
+        if rc or re.search(r'Unable to connect|Permission denied', (out or '') + (err or ''), re.I):
+            raise search.Unavailable('Asterisk no respondió a esta consulta.')
+        out = str(out or '')
+        if len(out) > limit:
+            raise search.Unavailable('La respuesta de Asterisk superó el tamaño admitido.')
+        return out
+
+    def sql(query):
+        ok, stdout, _ = _vp_trunk_run_sql(profile, query, timeout=12)
+        if not ok:
+            raise search.Unavailable('No pude leer la configuración de Issabel.')
+        lines = [line.strip() for line in str(stdout or '').splitlines()
+                 if line.strip() and not re.fullmatch(
+                     r"(?:mariadb|mysql): \[Warning\] Using a password on the command line interface can be insecure\.",
+                     line.strip(), re.I)]
+        if any(re.match(r'(?i)^(?:error|warning\b|mysql:|mariadb:|VP_SQL_RC=)', line) for line in lines):
+            raise search.Unavailable('No pude leer la configuración de Issabel.')
+        return lines
+
+    def read_trunks():
+        from .incoming_by_trunk import run_for_profile
+        result = run_for_profile(run, profile, {'op': 'list'})
+        if not result.get('ok') or not isinstance(result.get('reglas'), dict):
+            raise search.Unavailable()
+        return result['reglas']
+
+    matching_extensions = []
+    try:
+        if kind == 'mac':
+            title, rows, notes, matching_extensions = search.lookup_inventory_mac(
+                get_excel_file(name), number, load_workbook, CARPETA_CONFIGS)
+        elif kind == 'linea':
+            title, rows, notes = search.did_lookup(number, sql, read_trunks)
+        elif kind == 'archivo':
+            title, rows, notes = search.lookup_tftp(
+                number,
+                lambda value: search.inventory_macs(get_excel_file(name), value, load_workbook),
+                lambda: _vp_consulta_nombres_tftp(profile, search.Unavailable))
+        elif kind == 'vacantes':
+            title, rows, notes = search.vacant_extensions(number, sql)
+        elif kind == 'desconectados':
+            title, rows, notes = search.offline_extensions(number, sql, lambda command: ast(command, 1000000))
+        elif kind == 'lineas_interno':
+            title, rows, notes = search.extension_dids(number, sql, read_trunks)
+        elif kind == 'servidores_interno':
+            title, rows, notes = search.extension_location(number, sql)
+        elif kind == 'ficha':
+            title, rows, notes = search.extension_summary(number, sql, ast)
+        elif kind == 'identidad':
+            title, rows, notes = search.extension_identity(number, sql)
+        elif kind == 'desvio':
+            title, rows, notes = search.forwarding(number, ast)
+        else:
+            title, rows, notes = search.phone_ips(number, ast)
+    except search.Unavailable as exc:
+        return reply(503, ok=False, mensaje=str(exc) or 'No pude consultar la central seleccionada.')
+    except Exception:
+        logger.exception('Consulta central: fallo de lectura')
+        return reply(503, ok=False, mensaje='No pude consultar la central seleccionada.')
+    if kind == 'mac':
+        filtro = {'modo': 'interno', 'numero': matching_extensions[0]} if len(matching_extensions) == 1 else {
+            'modo': 'lista', 'internos': matching_extensions}
+    elif kind == 'vacantes':
+        filtro = {'modo': 'rango', 'numero': number[0], 'hasta': number[1]}
+    elif kind == 'desconectados':
+        ids = [str(row.get('label') or '').split(' · ', 1)[0] for row in rows]
+        filtro = {'modo': 'lista', 'internos': list(dict.fromkeys(x for x in ids if re.fullmatch(r'[0-9]{1,12}', x)))[:80]}
+    else:
+        filtro = {'modo': {'linea': 'did', 'lineas_interno': 'destino'}.get(kind, 'interno'),
+                  'numero': number}
+    return reply(ok=True, tipo=kind, titulo=title, filas=rows, notas=notes, filtro=filtro)
+
+
+def _vp_consulta_nombres_tftp(perfil, unavailable):
+    import stat
+    import posixpath
+    path = str(perfil.get('ruta_remota') or '/tftpboot').strip() or '/tftpboot'
+    root = posixpath.normpath('/' + path.lstrip('/'))
+    if root == '/' or '\x00' in root:
+        raise unavailable('La carpeta TFTP configurada no es válida.')
+    sftp = transport = None
+    try:
+        if _vp_index_tftp_local(perfil):
+            with os.scandir(root) as entries:
+                for seq, entry in enumerate(entries):
+                    if seq >= 20000:
+                        raise unavailable('La carpeta TFTP es demasiado grande para esta consulta.')
+                    if entry.is_file(follow_symlinks=False):
+                        yield entry.name
+        else:
+            sftp, transport = _vp_index_tftp_connect(perfil, root)
+            sftp.get_channel().settimeout(10)
+            for seq, entry in enumerate(sftp.listdir_iter(root, read_aheads=4)):
+                if seq >= 20000:
+                    raise unavailable('La carpeta TFTP es demasiado grande para esta consulta.')
+                if stat.S_ISREG(int(getattr(entry, 'st_mode', 0) or 0)):
+                    yield entry.filename
+    except unavailable:
+        raise
+    except Exception:
+        raise unavailable('No pude consultar la carpeta TFTP del servidor elegido.')
+    finally:
+        for resource in (sftp, transport):
+            if resource is not None:
+                try:
+                    resource.close()
+                except Exception:
+                    pass
+
+
+
 # ===== BLOQUE 1 - API CDR PAGINADO =====
 
 # ===== CRITERIO DE TRONCAL PARA EL CDR =====

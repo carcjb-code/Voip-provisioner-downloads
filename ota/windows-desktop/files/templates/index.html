@@ -397,6 +397,7 @@ h1.vp-page-title,
         <select id="perfilSelect"><option value="">🖥️ Seleccionar servidor</option></select>
         <span id="sftpIcon" class="icon-btn" onclick="verificarConexionSFTP()" title="Probar conexión">⚪</span>
     </div>
+    <p id="vpProvisionHandoffStatus" role="status" aria-live="polite" hidden style="margin:0 0 10px;font-size:.9rem"></p>
 
     <div class="panel">
         <div id="seccionNormal">
@@ -489,7 +490,7 @@ h1.vp-page-title,
     <div class="panel">
         <div class="panel-title">📋 Registros</div>
         <div id="busquedaBox">
-            <input type="text" id="busquedaInput" autocomplete="off" placeholder="Filtrar..." oninput="filtrarTabla()">
+            <input type="text" id="busquedaInput" autocomplete="off" placeholder="Filtrar por interno, MAC u otros datos…" oninput="filtrarTabla()">
             <button class="btn-small" onclick="document.getElementById('busquedaInput').value=''; filtrarTabla();">✖</button>
             <button class="btn-small" onclick="exportarExcel()" style="background:var(--blue); color:white;">📤 Excel</button>
         </div>
@@ -669,6 +670,13 @@ function temaInicialAutomatico() {
     aplicarTema(guardado || (media && media.matches ? 'oscuro' : 'claro'), !!guardado);
 }
 
+function vpMacFiltroNormalizar(valor) {
+    const mac=String(valor||'').trim();
+    if(!/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?:[0-9a-f]{4}\.){2}[0-9a-f]{4})$/i.test(mac))return '';
+    const compacta=mac.replace(/[:.\-]/g,'').toUpperCase();
+    return compacta==='000000000000'||compacta==='FFFFFFFFFFFF'?'':compacta;
+}
+
 function validarMAC(mac) {
     if (!mac) return false;
     const limpia = mac.toUpperCase().replace(/[^0-9A-F]/g, '');
@@ -737,9 +745,36 @@ async function autoGuardarUbicacion(campo){
     try{ await fetch('/api/opciones',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:perfilSeleccionado,campo:campoApi(campo),valor})}); }catch(e){console.error('auto guardar ubicación',e);}
 }
 
+let vpFiltroProvisionDesdeLupa=null;
+
+function vpLeerServidorProvisionamiento(){
+    const args = new URLSearchParams(window.location.hash.slice(1));
+    if (!args.has('vp_conectar')) return null;
+    const name = args.get('vp_conectar') || '';
+    const modo=args.get('vp_filtro'), numero=args.get('vp_n')||'', hasta=args.get('vp_hasta')||'';
+    const valido=/^[0-9]{1,12}$/.test(numero);
+    const rango=modo==='rango'&&valido&&/^[0-9]{1,12}$/.test(hasta)&&numero.length===hasta.length&&numero<=hasta;
+    const exacto=modo==='interno'&&valido;
+    const lista=modo==='lista'?(args.get('vp_lista')||'').slice(0,800).split(',').slice(0,60).filter(n=>/^[0-9]{1,12}$/.test(n)):null;
+    const filtro=exacto||rango||lista!==null?{perfil:name,modo,numero,hasta,lista}:null;
+    ['vp_conectar','vp_vista','vp_filtro','vp_n','vp_hasta','vp_lista'].forEach(key=>args.delete(key));
+    const rest=args.toString();
+    try {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
+    } catch(e) {}
+    return {name,filtro};
+}
+
+function vpEstadoConexionProvisionamiento(text){
+    const node=document.getElementById('vpProvisionHandoffStatus');
+    if(node){node.textContent=text;node.hidden=!text;}
+}
+
 async function cargarPerfiles() {
+    const launch=vpLeerServidorProvisionamiento();
     try {
         const resp = await fetch('/api/perfiles', {cache:'no-store'});
+        if(!resp.ok)throw new Error('No pude cargar los servidores.');
         const perfiles = await resp.json();
         listaPerfilesGlobal = perfiles;
         const s = document.getElementById('perfilSelect');
@@ -756,7 +791,25 @@ async function cargarPerfiles() {
         actualizarPaginacion();
         actualizarEstadoUI(false);
         document.getElementById('sftpIcon').innerHTML = '⚪';
-    } catch(e) { console.error('Error perfiles:', e); }
+        if(launch){
+            if(!launch.name || !perfiles.some(p=>p.nombre===launch.name)){
+                vpEstadoConexionProvisionamiento('No encontré el servidor de la consulta. Elegí uno en la lista.');
+                return;
+            }
+            s.value=launch.name;
+            vpFiltroProvisionDesdeLupa=launch.filtro;
+            const buscar=document.getElementById('busquedaInput');
+            if(buscar&&launch.filtro){
+                buscar.value=launch.filtro.modo==='lista'?'Coincidencias de la consulta ('+launch.filtro.lista.length+')':
+                    launch.filtro.numero+(launch.filtro.modo==='rango'?' a '+launch.filtro.hasta:'');
+            }
+            vpEstadoConexionProvisionamiento('Conectando con '+launch.name+'…');
+            s.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+    } catch(e) {
+        if(launch)vpEstadoConexionProvisionamiento('No pude cargar los servidores. Recargá la página para reintentar.');
+        console.error('Error perfiles:', e);
+    }
 }
 
 function actualizarEstadoUI(c) {
@@ -772,6 +825,10 @@ document.getElementById('modeloSelect').addEventListener('change', function() {
 });
 
 document.getElementById('perfilSelect').addEventListener('change', function() {
+    if(vpFiltroProvisionDesdeLupa&&vpFiltroProvisionDesdeLupa.perfil!==this.value){
+        vpFiltroProvisionDesdeLupa=null;
+        document.getElementById('busquedaInput').value='';
+    }
     perfilSeleccionado = this.value;
 
     aplicarTecnologiaPerfil();
@@ -788,6 +845,7 @@ document.getElementById('perfilSelect').addEventListener('change', function() {
     todosRegistrosOriginal = [];
     actualizarPaginacion();
     if (!perfilSeleccionado) {
+        vpEstadoConexionProvisionamiento('');
         actualizarEstadoUI(false);
         document.getElementById('sftpIcon').innerHTML = '⚪';
         const modelo = document.getElementById('modeloSelect');
@@ -843,18 +901,29 @@ function obtenerRutaRemotaActiva() {
     return p?.ruta_remota || '/tftpboot';
 }
 
+let vpPruebaConexionNumero=0;
 async function verificarConexionSFTP() {
     const i = document.getElementById('sftpIcon');
-    if (!perfilSeleccionado) { i.innerHTML = '⚪'; return; }
+    const perfil=perfilSeleccionado, intento=++vpPruebaConexionNumero;
+    const show=()=>{const el=document.getElementById('vpProvisionHandoffStatus');return el&&!el.hidden;};
+    if (!perfil) { i.innerHTML = '⚪'; return; }
     i.innerHTML = '🔄';
-    const d = await (await fetch('/api/test_sftp', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({perfil_nombre:perfilSeleccionado})})).json();
-    if (d.status === 'ok') {
-        i.innerHTML = '🟢';
+    actualizarEstadoUI(false);
+    if(show())vpEstadoConexionProvisionamiento('Conectando con '+perfil+'…');
+    try{
+        const resp=await fetch('/api/test_sftp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({perfil_nombre:perfil})});
+        const data=await resp.json();
+        if(!resp.ok||data.status!=='ok')throw new Error('No se pudo probar la conexión.');
+        if(perfilSeleccionado!==perfil||intento!==vpPruebaConexionNumero)return;
+        i.innerHTML='🟢';
         actualizarEstadoUI(true);
+        if(show())vpEstadoConexionProvisionamiento('Conectado a '+perfil+'.');
         cargarTabla();
-    } else {
-        i.innerHTML = '🔴';
+    }catch(e){
+        if(perfilSeleccionado!==perfil||intento!==vpPruebaConexionNumero)return;
+        i.innerHTML='🔴';
         actualizarEstadoUI(false);
+        if(show())vpEstadoConexionProvisionamiento('No pude conectar con '+perfil+'. Podés reintentar con el indicador de conexión.');
     }
 }
 
@@ -1009,6 +1078,8 @@ function renderizarTabla(registros) {
             ? '<a href="http://' + esc(r.ip) + '" target="_blank" class="ip-link">🌐 ' + esc(r.ip) + '</a>'
             : '<span style="color:var(--text-muted)">-</span>';
         const macDisplay=esc((r.mac||'-').replace(/[:.-]/g,''));
+        const macGuardada=vpMacFiltroNormalizar(r.mac);
+            /^[0-9]+$/.test(String(r.fila_excel||'')) && Number(r.fila_excel)>1;
         const snDisplay=r.numero_serie ? esc(r.numero_serie) : '<span style="color:var(--text-muted)">-</span>';
         const cols = [
             '<td><input type="checkbox" class="select-row" onchange="actualizarBotonEliminar()" data-interno="'+interno+'" data-mac="'+esc(r.mac||'')+'" data-fila-excel="'+esc(r.fila_excel||'')+'" data-contacto-extra="0"></td>',
@@ -1183,6 +1254,7 @@ async function abrirArchivoTftp(evento, enlace) {
     document.getElementById('vpTftpEstado').textContent = 'Leyendo archivo remoto…';
     document.getElementById('vpTftpEstado').style.color = 'var(--text-color,#333)';
     area.value = ''; area.readOnly = true;
+    vpTftpMostrarBusqueda(false, true);
     document.getElementById('vpTftpEditar').style.display = '';
     document.getElementById('vpTftpGuardar').style.display = 'none';
     document.getElementById('vpTftpCancelarEdicion').style.display = 'none';
@@ -1194,8 +1266,8 @@ async function abrirArchivoTftp(evento, enlace) {
         });
         var d = await resp.json();
         if (!resp.ok || d.status !== 'ok') throw new Error(d.message || 'No se pudo leer el archivo');
-        vpTftpActual = {perfil: perfilSeleccionado, nombre: d.nombre, sha256: d.sha256, original: d.contenido};
         area.value = d.contenido || '';
+        vpTftpActual = {perfil: perfilSeleccionado, nombre: d.nombre, sha256: d.sha256, original: area.value};
         document.getElementById('vpTftpEstado').textContent = 'Solo lectura. Doble clic en el contenido para editar. Tamaño: ' + (d.tamano || 0) + ' bytes. Ruta: ' + (d.ruta || '/tftpboot');
     } catch (e) {
         document.getElementById('vpTftpEstado').textContent = 'Error: ' + e.message;
@@ -1203,10 +1275,78 @@ async function abrirArchivoTftp(evento, enlace) {
     }
 }
 
+function vpTftpMostrarBusqueda(mostrar, limpiar) {
+    const panel=document.getElementById('vpTftpBuscarPanel');
+    panel.hidden=!mostrar;
+    if(limpiar){
+        document.getElementById('vpTftpBuscarTexto').value='';
+        document.getElementById('vpTftpReemplazarTexto').value='';
+        document.getElementById('vpTftpBuscarEstado').textContent='';
+    }
+    if(mostrar)vpTftpResumenBusqueda();
+}
+
+function vpTftpResumenBusqueda(mensaje) {
+    const area=document.getElementById('vpTftpContenido');
+    const texto=document.getElementById('vpTftpBuscarTexto').value;
+    let n=0;
+    if(texto){
+        let pos=0;
+        while((pos=area.value.indexOf(texto,pos))!==-1){n++;pos+=texto.length;}
+    }
+    for(const id of ['vpTftpSiguiente','vpTftpReemplazarUno','vpTftpReemplazarTodas'])
+        document.getElementById(id).disabled=!n || area.readOnly;
+    document.getElementById('vpTftpBuscarEstado').textContent=
+        (mensaje?mensaje+' ':'')+(texto?(n===1?'1 coincidencia.':n+' coincidencias.'):'Ingresá el texto que querés buscar.');
+    return n;
+}
+
+function vpTftpBuscarSiguiente() {
+    const area=document.getElementById('vpTftpContenido');
+    const texto=document.getElementById('vpTftpBuscarTexto').value;
+    if(!vpTftpActual || area.readOnly || !texto)return;
+    let pos=area.value.indexOf(texto,area.selectionEnd);
+    const desdeInicio=pos===-1;
+    if(desdeInicio)pos=area.value.indexOf(texto);
+    if(pos===-1){vpTftpResumenBusqueda();return;}
+    area.focus();
+    area.setSelectionRange(pos,pos+texto.length);
+    // Mantener visible la selección en archivos largos, sin cambiar el contenido.
+    const linea=area.value.slice(0,pos).split('\n').length-1;
+    const alto=parseFloat(getComputedStyle(area).lineHeight);
+    if(alto)area.scrollTop=Math.max(0,linea*alto-area.clientHeight/3);
+    vpTftpResumenBusqueda(desdeInicio?'Búsqueda retomada desde el principio.':'');
+}
+
+function vpTftpReemplazar(todas) {
+    const area=document.getElementById('vpTftpContenido');
+    const texto=document.getElementById('vpTftpBuscarTexto').value;
+    const nuevo=document.getElementById('vpTftpReemplazarTexto').value;
+    if(!vpTftpActual || area.readOnly || !texto)return;
+    if(texto===nuevo){vpTftpResumenBusqueda('El reemplazo es igual al texto buscado.');return;}
+    if(todas){
+        const partes=area.value.split(texto), n=partes.length-1;
+        if(!n){vpTftpResumenBusqueda();return;}
+        area.setRangeText(partes.join(nuevo),0,area.value.length,'preserve');
+        vpTftpResumenBusqueda(n===1?'1 reemplazo sin guardar.':n+' reemplazos sin guardar.');
+        return;
+    }
+    const inicio=area.selectionStart, fin=area.selectionEnd;
+    if(area.value.slice(inicio,fin)!==texto){
+        vpTftpBuscarSiguiente();
+        return;
+    }
+    area.setRangeText(nuevo,inicio,fin,'end');
+    area.focus();
+    vpTftpResumenBusqueda('1 reemplazo sin guardar.');
+}
+
 function editarArchivoTftp() {
-    if (!vpTftpActual) return;
+    if (!vpTftpActual || !document.getElementById('vpTftpContenido').readOnly ||
+        document.getElementById('vpTftpGuardar').disabled) return;
     var area = document.getElementById('vpTftpContenido');
     area.readOnly = false; area.focus();
+    vpTftpMostrarBusqueda(true);
     document.getElementById('vpTftpEditar').style.display = 'none';
     document.getElementById('vpTftpGuardar').style.display = '';
     document.getElementById('vpTftpCancelarEdicion').style.display = '';
@@ -1214,9 +1354,10 @@ function editarArchivoTftp() {
 }
 
 function cancelarEdicionArchivoTftp() {
-    if (!vpTftpActual) return;
+    if (!vpTftpActual || document.getElementById('vpTftpGuardar').disabled) return;
     var area = document.getElementById('vpTftpContenido');
     area.value = vpTftpActual.original; area.readOnly = true;
+    vpTftpMostrarBusqueda(false, true);
     document.getElementById('vpTftpEditar').style.display = '';
     document.getElementById('vpTftpGuardar').style.display = 'none';
     document.getElementById('vpTftpCancelarEdicion').style.display = 'none';
@@ -1224,6 +1365,7 @@ function cancelarEdicionArchivoTftp() {
 }
 
 function cerrarArchivoTftp() {
+    if(document.getElementById('vpTftpGuardar').disabled)return;
     var area = document.getElementById('vpTftpContenido');
     if (vpTftpActual && !area.readOnly && area.value !== vpTftpActual.original) {
         var estado = document.getElementById('vpTftpEstado');
@@ -1232,18 +1374,22 @@ function cerrarArchivoTftp() {
         return;
     }
     document.getElementById('vpTftpOverlay').style.display = 'none';
+    vpTftpMostrarBusqueda(false, true);
     vpTftpActual = null;
 }
 
 async function guardarArchivoTftp() {
     if (!vpTftpActual) return;
     var area = document.getElementById('vpTftpContenido');
-    var password = await pedirPassword('Confirmá la contraseña de administrador para guardar el archivo TFTP');
-    if (!password) return;
     var boton = document.getElementById('vpTftpGuardar');
+    if(boton.disabled || area.readOnly)return;
     boton.disabled = true;
-    document.getElementById('vpTftpEstado').textContent = 'Guardando y creando respaldo…';
     try {
+        var password = await pedirPassword('Confirmá la contraseña de administrador para guardar el archivo TFTP');
+        if (!password) return;
+        area.readOnly = true;
+        vpTftpMostrarBusqueda(false);
+        document.getElementById('vpTftpEstado').textContent = 'Guardando y creando respaldo…';
         var resp = await fetch('/api/provisioner/tftp/write', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({perfil_nombre: vpTftpActual.perfil, nombre: vpTftpActual.nombre,
@@ -1253,6 +1399,7 @@ async function guardarArchivoTftp() {
         if (!resp.ok || d.status !== 'ok') throw new Error(d.message || 'No se pudo guardar el archivo');
         vpTftpActual.sha256 = d.sha256; vpTftpActual.original = area.value;
         area.readOnly = true;
+        vpTftpMostrarBusqueda(false, true);
         document.getElementById('vpTftpEditar').style.display = '';
         document.getElementById('vpTftpGuardar').style.display = 'none';
         document.getElementById('vpTftpCancelarEdicion').style.display = 'none';
@@ -1262,13 +1409,15 @@ async function guardarArchivoTftp() {
         await cargarTabla();
     } catch (e) {
         document.getElementById('vpTftpEstado').style.color = '#c0392b';
+        area.readOnly = false;
+        vpTftpMostrarBusqueda(true);
         document.getElementById('vpTftpEstado').textContent = 'No se guardó: ' + e.message;
     } finally { boton.disabled = false; }
 }
 /* === FIN VP INDEX TFTP EDITOR V1 === */
 
 
-async function cargarTabla() {
+async function cargarTabla(conservarFiltro) {
     if (!perfilSeleccionado) {
         todosRegistros = [];
         todosRegistrosOriginal = [];
@@ -1511,7 +1660,8 @@ async function cargarTabla() {
         todosRegistros = r.slice();
         paginaActual = 1;
 
-        actualizarPaginacion();
+        if(vpFiltroProvisionDesdeLupa || conservarFiltro===true)filtrarTabla(true);
+        else actualizarPaginacion();
 
     } catch (e) {
         console.error('Error cargando tabla de internos:', e);
@@ -1524,10 +1674,22 @@ async function cargarTabla() {
     }
 }
 
-function filtrarTabla() {
+function filtrarTabla(mantenerFiltroDeLupa) {
+    if(mantenerFiltroDeLupa!==true)vpFiltroProvisionDesdeLupa=null;
+    const consulta=vpFiltroProvisionDesdeLupa;
     const f = document.getElementById('busquedaInput').value.trim().toLocaleLowerCase();
-    if (!f) {
+    if (consulta) {
+        todosRegistros=todosRegistrosOriginal.filter(row=>{
+            const interno=String(row.interno||'').trim();
+            if(consulta.modo==='lista')return consulta.lista.includes(interno);
+            return consulta.modo==='interno'?interno===consulta.numero:
+                /^[0-9]+$/.test(interno)&&interno.length===consulta.numero.length&&interno>=consulta.numero&&interno<=consulta.hasta;
+        });
+    } else if (!f) {
         todosRegistros=[...todosRegistrosOriginal];
+    } else if (vpMacFiltroNormalizar(f)) {
+        const mac=vpMacFiltroNormalizar(f);
+        todosRegistros=todosRegistrosOriginal.filter(row=>vpMacFiltroNormalizar(row.mac)===mac);
     } else {
         const tokens=f.split(/\s+/).filter(Boolean);
         todosRegistros=todosRegistrosOriginal.filter(r=>{
@@ -3605,13 +3767,33 @@ if ("serviceWorker" in navigator) {
 #vpTftpEstado{font-size:12px;overflow-wrap:anywhere;min-height:18px}
 #vpTftpBotones{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #vpTftpBotones button{width:auto;padding:9px 14px;cursor:pointer}
+#vpTftpBox{overflow-y:auto}
+#vpTftpBuscarPanel{border:1px solid var(--border,#bbb);border-radius:8px;padding:8px}
+#vpTftpBuscarPanel[hidden]{display:none}
+#vpTftpBuscarCampos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#vpTftpBuscarCampos input{width:100%;box-sizing:border-box}
+#vpTftpBuscarAcciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#vpTftpBuscarAcciones button{width:auto}
+#vpTftpBuscarEstado{font-size:12px;margin-top:4px;min-height:16px}
 @media(max-width:600px){ #vpTftpBox{height:94vh;padding:10px}#vpTftpBotones button{flex:1}}
 </style>
 <div id="vpTftpOverlay" role="dialog" aria-modal="true" aria-labelledby="vpTftpTitulo" onclick="if(event.target===this)cerrarArchivoTftp()">
   <div id="vpTftpBox">
     <div id="vpTftpHeader"><div><div style="font-size:12px;color:var(--text-muted,#777)">Archivo de aprovisionamiento TFTP</div><div id="vpTftpTitulo">Archivo</div></div><button type="button" class="btn-small" onclick="cerrarArchivoTftp()" aria-label="Cerrar">✖ Cerrar</button></div>
     <div style="font-size:12px;color:var(--text-muted,#777)">Vista previa: solo lectura. Para editar, hacé doble clic sobre el contenido o presioná Editar.</div>
-    <textarea id="vpTftpContenido" spellcheck="false" readonly ondblclick="editarArchivoTftp()"></textarea>
+    <div id="vpTftpBuscarPanel" hidden aria-label="Buscar y reemplazar texto">
+      <div id="vpTftpBuscarCampos">
+        <label>Buscar texto<input id="vpTftpBuscarTexto" type="text" autocomplete="off" spellcheck="false" oninput="vpTftpResumenBusqueda()" onkeydown="if(event.key==='Enter'){event.preventDefault();vpTftpBuscarSiguiente()}"></label>
+        <label>Reemplazar por<input id="vpTftpReemplazarTexto" type="text" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div id="vpTftpBuscarAcciones">
+        <button type="button" id="vpTftpSiguiente" class="btn-small" onclick="vpTftpBuscarSiguiente()">Buscar siguiente</button>
+        <button type="button" id="vpTftpReemplazarUno" class="btn-small" onclick="vpTftpReemplazar(false)">Reemplazar selección</button>
+        <button type="button" id="vpTftpReemplazarTodas" class="btn-small" onclick="vpTftpReemplazar(true)">Reemplazar todas</button>
+      </div>
+      <div id="vpTftpBuscarEstado" role="status" aria-live="polite"></div>
+    </div>
+    <textarea id="vpTftpContenido" spellcheck="false" readonly ondblclick="editarArchivoTftp()" oninput="vpTftpResumenBusqueda()"></textarea>
     <div id="vpTftpEstado" role="status">Seleccioná un archivo desde la columna Archivo TFTP.</div>
     <div id="vpTftpBotones"><button type="button" id="vpTftpEditar" class="btn-primary" onclick="editarArchivoTftp()">✏️ Editar</button><button type="button" id="vpTftpCancelarEdicion" class="btn-small" style="display:none" onclick="cancelarEdicionArchivoTftp()">Cancelar edición</button><button type="button" id="vpTftpGuardar" class="btn-primary" style="display:none" onclick="guardarArchivoTftp()">💾 Guardar archivo</button></div>
   </div>

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "ec67df880a02dce33963f9906bfbed119daa3715",
-  "updated_at": "2026-12-18T19:22:08.899Z",
+  "source_commit": "a8c3247783085a28d26e5a768a4ae7c3c46f03aa",
+  "updated_at": "2026-12-19T03:13:41.191212+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -25,6 +25,11 @@
     {
       "path": "app/config.py",
       "sha256": "80ff5e48447abdb4d1fab9b16e01ebe21b931ea1025863185d498e2a642d06c1"
+    },
+    {
+      "path": "app/consulta_central.py",
+      "sha256": "b7803f1a374893d07e48d9f40e25455f645dba860856642f59e819483dbd3879",
+      "size": 33469
     },
     {
       "path": "app/database.py",
@@ -65,8 +70,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "c2cc78fe6bd44152dded0cfbc3d1e6a15e32a717ec49383d3bfb6756028c76c8",
-      "size": 725870
+      "sha256": "6618c990f8f822b0042e907c732fe7d0b495969809e2f46687dbed599378ae8e",
+      "size": 733792
     },
     {
       "path": "app/ssh_client.py",
@@ -182,6 +187,11 @@
       "size": 152393
     },
     {
+      "path": "templates/consultar_central.html",
+      "sha256": "0f48525cb5d6cdfb2a08efd0ae97580a94407af112595fa6f7c99586f3c4646c",
+      "size": 22114
+    },
+    {
       "path": "templates/dashboard.html",
       "sha256": "9889686ee87494b2d943c80343dec0cd75cd352a56cd3adda76305c27c124f35",
       "size": 9423
@@ -193,8 +203,8 @@
     },
     {
       "path": "templates/index.html",
-      "sha256": "ddf11e1fd3b5f0eb8582ae7f5ee312464991517acb3dde6fe6abee9b07bb67f1",
-      "size": 183294
+      "sha256": "855d75545eac6c4502628db42c25fbe4acb8df1ed1c11179ffacf90fdf3f1005",
+      "size": 189471
     },
     {
       "path": "templates/monitor_tftp_panel.html",
@@ -203,8 +213,8 @@
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "260be96e387231724804f5467be046019c73830089e9dbe5334b87322d98db54",
-      "size": 413895
+      "sha256": "da836edf4e0ef1dbc696101bb94e5ebf76b8a4429e63cabfac2bc02dd759d39b",
+      "size": 417938
     },
     {
       "path": "templates/softphone.html",
@@ -4461,6 +4471,11 @@
     },
     {
       "source_commit": "ec67df880a02dce33963f9906bfbed119daa3715",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "a8c3247783085a28d26e5a768a4ae7c3c46f03aa",
       "requires_full_update": false,
       "full_update_paths": []
     }

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "windows-desktop",
-  "source_commit": "ea2c808ed34fec45d8f241b3e1094ccc28906753",
-  "updated_at": "2026-12-18T19:22:07.604Z",
+  "source_commit": "e3869d30c4acbcc47cbc05c9fc83fc46145e4402",
+  "updated_at": "2026-12-19T03:13:50.940348+00:00",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -28,6 +28,11 @@
       "path": "app/config.py",
       "sha256": "27d775488f072a53013780bb58751e7d5ef849c2092c1f411483e04058204d17",
       "size": 10841
+    },
+    {
+      "path": "app/consulta_central.py",
+      "sha256": "b7803f1a374893d07e48d9f40e25455f645dba860856642f59e819483dbd3879",
+      "size": 33469
     },
     {
       "path": "app/database.py",
@@ -76,8 +81,8 @@
     },
     {
       "path": "app/routes.py",
-      "sha256": "28a2b2461d7d9235c500dfb9ade43964e9f465c6b09c607ce9aa139a71289ac3",
-      "size": 725901
+      "sha256": "4a6455facf7651d94122648017e453846fbb7013b0ef5d1219a811ac570188ee",
+      "size": 733801
     },
     {
       "path": "app/ssh_client.py",
@@ -210,14 +215,19 @@
       "size": 152679
     },
     {
+      "path": "templates/consultar_central.html",
+      "sha256": "594e9f95de31bc984c1dc0bfa4e56e6104e0d06edb550702a55e368a7d8c2777",
+      "size": 22128
+    },
+    {
       "path": "templates/dashboard.html",
       "sha256": "9889686ee87494b2d943c80343dec0cd75cd352a56cd3adda76305c27c124f35",
       "size": 9423
     },
     {
       "path": "templates/desktop_dashboard.html",
-      "sha256": "4580234d4e747a47088a15b288542e8c64abc3b727f9a7a426ccf41008fbf6af",
-      "size": 13788
+      "sha256": "dfef65079ced47aae8181c2a2f43798b2244a0593a7952870e6fce77baa6fbdf",
+      "size": 14384
     },
     {
       "path": "templates/explorer.html",
@@ -226,13 +236,13 @@
     },
     {
       "path": "templates/index.html",
-      "sha256": "87311c00d084c25e8c2a219646675bcd5168132e7ede042db51babdc9f79794e",
-      "size": 173109
+      "sha256": "78757bf1ed0aa14d8daa7e0882cd782087cbf3ce17514ebfec5f5cc843ce5d27",
+      "size": 183054
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "ed9c666c67ff3562cf4655167a2b144cdbe246f60439fe8156639f3e0a58581e",
-      "size": 426195
+      "sha256": "70ed1b1b6338ae19597ca5e4b9a8620c61dd057fff2ddb243111d1c2a6b4125b",
+      "size": 430125
     },
     {
       "path": "templates/softphone.html",
@@ -5767,6 +5777,11 @@
     },
     {
       "source_commit": "ea2c808ed34fec45d8f241b3e1094ccc28906753",
+      "requires_full_update": false,
+      "full_update_paths": []
+    },
+    {
+      "source_commit": "e3869d30c4acbcc47cbc05c9fc83fc46145e4402",
       "requires_full_update": false,
       "full_update_paths": []
     }

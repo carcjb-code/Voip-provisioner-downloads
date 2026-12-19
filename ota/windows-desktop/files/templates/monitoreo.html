@@ -2290,7 +2290,67 @@ function loadTheme(){
     localStorage.setItem('monitoreo-theme', modo === 'claro' ? 'light' : 'dark');
   } catch(e) {}
 }
-async function loadProfiles(){try{const r=await fetch('/api/perfiles');const ps=await r.json();const s=$('profileSelect');s.innerHTML='<option value="">Seleccionar servidor...</option>';ps.forEach(p=>{const o=document.createElement('option');o.value=p.nombre;o.textContent=`${p.nombre} (${p.host})`;s.appendChild(o)});$('btnConnect').disabled=false}catch(e){console.error(e)}}
+var vpFiltroPeersDesdeLupa=null;
+var vpFiltroRutasDesdeLupa=null;
+function vpCoincideRutaDeConsulta(filtro,did,destino){
+  if(!filtro)return true;
+  return filtro.modo==='did'?String(did||'').trim()===filtro.numero:
+      String(destino||'').split(',').map(x=>x.trim()).join(',')==='ext-local,'+filtro.numero+',1';
+}
+function vpConexionDesdeConsulta(){
+  const launch=new URLSearchParams(window.location.hash.slice(1));
+  if(!launch.has('vp_conectar'))return null;
+  const name=launch.get('vp_conectar')||'';
+  const view=launch.get('vp_vista')||'';
+  const modo=launch.get('vp_filtro')||'', numero=launch.get('vp_n')||'';
+  const entrada=modo==='did'?/^\+?[0-9]{1,24}$/.test(numero):
+      modo==='destino'&&/^[0-9]{1,12}$/.test(numero);
+  const lista=modo==='lista'?(launch.get('vp_lista')||'').slice(0,1040).split(',').slice(0,80).filter(x=>/^[0-9]{1,12}$/.test(x)):null;
+  const filtro=entrada||(modo==='interno'&&/^[0-9]{1,12}$/.test(numero))||lista!==null?
+      {perfil:name,modo,numero,lista}:null;
+  // Consume the handoff so a refresh after disconnect never reconnects.
+  ['vp_conectar','vp_vista','vp_filtro','vp_n','vp_hasta','vp_lista'].forEach(key=>launch.delete(key));
+  const rest=launch.toString();
+  try{window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search+(rest?'#'+rest:''));}catch(e){}
+  return {name,view,filtro};
+}
+async function loadProfiles(){
+  const launch=vpConexionDesdeConsulta();
+  try{
+    const r=await fetch('/api/perfiles');
+    if(!r.ok)throw new Error('No pude cargar los servidores.');
+    const ps=await r.json();
+    const s=$('profileSelect');
+    s.innerHTML='<option value="">Seleccionar servidor...</option>';
+    ps.forEach(p=>{
+      const o=document.createElement('option');
+      o.value=p.nombre;o.textContent=p.nombre+' ('+p.host+')';s.appendChild(o);
+    });
+    $('btnConnect').disabled=false;
+    if(!launch||isConnected)return;
+    const found=launch.name&&Array.prototype.some.call(s.options,option=>option.value===launch.name);
+    if(!found){
+      $('connectionStatus').textContent='No encontré el servidor de la consulta. Elegí uno para conectar.';
+      return;
+    }
+    s.value=launch.name;
+    const f=launch.filtro;
+    if(f&&(f.modo==='interno'||f.modo==='lista')){
+      vpFiltroPeersDesdeLupa=f;
+      const search=$('peerBuscar');
+      if(search)search.value=f.modo==='interno'?f.numero:'Resultados de desconectados ('+f.lista.length+')';
+    }
+    if(f&&(f.modo==='did'||f.modo==='destino'))vpFiltroRutasDesdeLupa=f;
+    connect();
+    if(launch.view==='entrantes'&&typeof vpRuteoToggle==='function'&&typeof vpRuteoCambiarVista==='function'){
+      vpRuteoCambiarVista('entrantes');
+      vpRuteoToggle(true);
+    }
+  }catch(e){
+    if(launch)$('connectionStatus').textContent='No pude abrir la conexión automática. Recargá Monitoreo y elegí el servidor.';
+    console.error(e);
+  }
+}
 function toggleConnection(){isConnected?disconnect():connect()}
 function connect(){const p=$('profileSelect').value;if(!p){alert('Por favor selecciona un servidor');return}if(eventSource)eventSource.close();isConnected=true;$('btnConnect').className='btn danger';$('btnConnect').textContent='🔴 Desconectar';$('connectionStatus').className='conn-status live';$('connectionStatus').textContent='● En vivo';eventSource=new EventSource(`/api/stream?perfil_nombre=${encodeURIComponent(p)}`);eventSource.onmessage=e=>{try{const d=JSON.parse(e.data);lastTimestamp=Date.now();update(d)}catch(err){console.error(err)}};eventSource.onerror=()=>{if(isConnected){$('connectionStatus').textContent='⚠ Reconectando...';$('connectionStatus').className='conn-status'}}}
 function disconnect(){if(eventSource){eventSource.close();eventSource=null}isConnected=false;cdrPagina=1;$('btnConnect').className='btn primary';$('btnConnect').textContent='🔌 Conectar';$('connectionStatus').className='conn-status';$('connectionStatus').textContent='Desconectado';$('fresh').textContent='Desconectado';reset()}
@@ -3468,6 +3528,10 @@ function actualizarIndicadorPeer(){
 }
 
 function cambiarFiltroPeer(){
+  if(vpFiltroPeersDesdeLupa){
+    vpFiltroPeersDesdeLupa=null;
+    if($('peerBuscar'))$('peerBuscar').value='';
+  }
   peerFiltroEstado = peerFiltroEstado==='todos' ? 'online'
                    : peerFiltroEstado==='online' ? 'offline' : 'todos';
   peerPagina=1;
@@ -3480,6 +3544,13 @@ function peerDataFiltrados(){
   const q=input ? String(input.value||'').trim().toLowerCase() : '';
 
   let lista=peerData;
+  const filtro=vpFiltroPeersDesdeLupa;
+  if(filtro&&$('profileSelect').value===filtro.perfil){
+    return lista.filter(p=>{
+      const interno=String(p.nombre||'').trim();
+      return filtro.modo==='lista'?filtro.lista.includes(interno):interno===filtro.numero;
+    });
+  }
 
   if(peerFiltroEstado==='online') lista=lista.filter(p=>peerEsOnline(p));
   else if(peerFiltroEstado==='offline') lista=lista.filter(p=>!peerEsOnline(p));
@@ -4000,6 +4071,8 @@ function reset(){
   peerData=[];
   peerPagina=1;
 
+  vpFiltroPeersDesdeLupa=null;
+  vpFiltroRutasDesdeLupa=null;
   if($('peerBuscar')) $('peerBuscar').value='';
   peerFiltroEstado='todos'; actualizarIndicadorPeer();
   if($('peerPageInfo')) $('peerPageInfo').textContent='Página 1';
@@ -4026,6 +4099,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   if(pb){
     pb.addEventListener('input',()=>{
+      vpFiltroPeersDesdeLupa=null;
       peerPagina=1;
       renderPeersPage();
     });
@@ -8551,12 +8625,14 @@ async function vpRuteoCargar(){
   var content = document.getElementById('vpRuteoContenido');
   var label = document.getElementById('vpRuteoPerfilLabel');
   var btn = document.getElementById('vpRuteoRefresh');
+  if(vpFiltroRutasDesdeLupa&&vpFiltroRutasDesdeLupa.perfil!==perfil)vpFiltroRutasDesdeLupa=null;
   if(vpRuteoV5PerfilBusqueda!==perfil){
     vpRuteoV5PerfilBusqueda=perfil;
     vpRuteoV5Busquedas=Object.create(null);
     vpRuteoV5Seleccionados=Object.create(null);
     Object.keys(vpRuteoV5Pagina).forEach(function(k){vpRuteoV5Pagina[k]=1;});
   }
+  if(vpFiltroRutasDesdeLupa)vpRuteoV5Busquedas.entrantes=vpFiltroRutasDesdeLupa.numero;
   vpRuteoExternoDatos=null;
   vpRuteoV5SincronizarBusqueda();
   if(!perfil){
@@ -9115,7 +9191,13 @@ function vpRuteoV5SincronizarBusqueda(){
 function vpRuteoV5Buscar(valor){
   var vista=vpRuteoExternoVista;
   if(!vpRuteoExternoDatos)return;
-  if((vpRuteoV5Busquedas[vista]||'')===valor)return;
+  const eraExacto=vista==='entrantes'&&!!vpFiltroRutasDesdeLupa;
+  if(eraExacto){
+    vpFiltroRutasDesdeLupa=null;
+    const panel=document.getElementById('vpit-existing');
+    if(panel)Array.prototype.forEach.call(panel.children, el=>{el.hidden=false;});
+  }
+  if(!eraExacto&&(vpRuteoV5Busquedas[vista]||'')===valor)return;
   vpRuteoV5Busquedas[vista]=valor;
   if(vista==='horarios'){vpRuteoV5Pagina.condiciones=vpRuteoV5Pagina.grupos=1;}
   else vpRuteoV5Pagina[vista]=1;
@@ -9128,6 +9210,12 @@ function vpRuteoV5LimpiarBusqueda(){
   if(input)input.focus();
 }
 function vpRuteoV5Indices(tipo,lista){
+  if(tipo==='entrantes'&&vpFiltroRutasDesdeLupa&&$('profileSelect').value===vpFiltroRutasDesdeLupa.perfil){
+    return lista.reduce(function(indices,x,i){
+      if(vpCoincideRutaDeConsulta(vpFiltroRutasDesdeLupa,x.did,x.destino))indices.push(i);
+      return indices;
+    },[]);
+  }
   var terminos=vpRuteoV5Terminos(tipo);
   if(!terminos.length)return lista.map(function(_,i){return i;});
   var datos=vpRuteoExternoDatos||{},nombres=Object.create(null),franjas=Object.create(null);
@@ -9256,6 +9344,9 @@ function vpEntradaTroncalForm(panel,perfil,data){
   }
   Object.keys(data).forEach(function(id){Object.keys(data[id].rules).forEach(function(did){
     var btn=document.createElement('button');btn.type='button';btn.className='btn';btn.style.margin='3px';btn.textContent='Troncal '+id+' · DID '+did;
+    if(vpFiltroRutasDesdeLupa&&vpFiltroRutasDesdeLupa.perfil===perfil){
+      btn.hidden=!vpCoincideRutaDeConsulta(vpFiltroRutasDesdeLupa,did,data[id].rules[did]);
+    }
     btn.onclick=function(){el('trunk').value=id;el('did').value=did;refresh();el('did').focus();};el('existing').appendChild(btn);
   });});
   el('trunk').addEventListener('change',refresh);el('did').addEventListener('input',function(){var previous=el('fallback').value;refresh();if(!el('fallback').disabled)el('fallback').value=previous;});

@@ -63,6 +63,12 @@ html[data-theme="oscuro"] .theme-thumb{background:#253955;color:#eaf4ff}
     <button class="help-button" id="helpOpen" type="button" title="Ayuda: preguntas frecuentes y manual" aria-label="Ayuda">?</button>
   </header>
   <p class="subtitle">Gestión simple y centralizada de tu telefonía IP</p>
+  <div style="display:flex;justify-content:center;margin:0 0 12px">
+    <a href="{{ url_for('main.vp_consultar_central') }}" data-route="/consultar-central" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--title);text-decoration:none;font-weight:700">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      Consultar la central
+    </a>
+  </div>
   <section class="grid" aria-label="Menú principal">
     <a class="card prov" href="/provisionamiento?vp_theme=claro" data-route="/provisionamiento">
       <img class="art" src="/static/dashboard_provisionamiento.png" alt="Provisionamiento">
