@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "platform": "android-mobile",
-  "source_commit": "a8c3247783085a28d26e5a768a4ae7c3c46f03aa",
-  "updated_at": "2026-12-19T03:13:41.191212+00:00",
+  "source_commit": "cc6912ff7e794ac2b8507cc33323f322588fa4cc",
+  "updated_at": "2026-12-19T12:09:57.161Z",
   "files": [
     {
       "path": "app/ami_client.py",
@@ -61,8 +61,8 @@
     },
     {
       "path": "app/ota_updater.py",
-      "sha256": "eb48b9367e79a8082502b42c789fb1f4da37e3d9d4902682eabe3369bd5da0d9",
-      "size": 24147
+      "sha256": "d99c641123837b1cc6312065619093b7c23a2c4eeefbf0d6695cab8cb9f976a5",
+      "size": 24530
     },
     {
       "path": "app/progress.py",
@@ -188,8 +188,8 @@
     },
     {
       "path": "templates/consultar_central.html",
-      "sha256": "0f48525cb5d6cdfb2a08efd0ae97580a94407af112595fa6f7c99586f3c4646c",
-      "size": 22114
+      "sha256": "3b7dbed117052c6a6b7ca855684f3ea0ae497f348e7bc5ec9c92a4aa77727e2e",
+      "size": 22412
     },
     {
       "path": "templates/dashboard.html",
@@ -203,8 +203,8 @@
     },
     {
       "path": "templates/index.html",
-      "sha256": "855d75545eac6c4502628db42c25fbe4acb8df1ed1c11179ffacf90fdf3f1005",
-      "size": 189471
+      "sha256": "8d48237f75f4a7e424d7036a64d95c2953f7483fe919bb493d147b28a56e3127",
+      "size": 189564
     },
     {
       "path": "templates/monitor_tftp_panel.html",
@@ -213,8 +213,8 @@
     },
     {
       "path": "templates/monitoreo.html",
-      "sha256": "da836edf4e0ef1dbc696101bb94e5ebf76b8a4429e63cabfac2bc02dd759d39b",
-      "size": 417938
+      "sha256": "767bd0ee3827e831fed8f230b7cdcfb882f7739b2c98c89f9b5b9f6b17ce9ded",
+      "size": 418031
     },
     {
       "path": "templates/softphone.html",
@@ -4478,13 +4478,18 @@
       "source_commit": "a8c3247783085a28d26e5a768a4ae7c3c46f03aa",
       "requires_full_update": false,
       "full_update_paths": []
+    },
+    {
+      "source_commit": "cc6912ff7e794ac2b8507cc33323f322588fa4cc",
+      "requires_full_update": false,
+      "full_update_paths": []
     }
   ],
   "requires_full_update": false,
   "full_update_paths": [],
   "android_apk": {
-    "version_code": 400,
-    "version_name": "1.0.400-preview",
-    "tag": "android-1.0.400"
+    "version_code": 401,
+    "version_name": "1.0.401-preview",
+    "tag": "android-1.0.401"
   }
 }

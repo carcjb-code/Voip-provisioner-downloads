@@ -100,7 +100,12 @@ def _active_manifest():
     try:
         with open(path, 'r', encoding='utf-8') as fh:
             data = json.load(fh)
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            return {}
+        superseded = _build_info().get('superseded_ota_commits', [])
+        if isinstance(superseded, list) and data.get('source_commit') in superseded:
+            return {}
+        return data
     except Exception:
         return {}
 
@@ -526,7 +531,11 @@ def apply_updates():
     downloaded = []
 
     try:
-        _copy_cached_update_tree(current, stage)
+        if _active_manifest():
+            _copy_cached_update_tree(current, stage)
+        else:
+            # Never copy staged files from a manifest already superseded by the APK.
+            os.makedirs(stage, exist_ok=True)
         # copytree conserva permisos del arbol anterior; si una version dejo
         # carpetas/archivos de solo lectura, la nueva etapa no podia escribirse.
         _make_tree_writable(stage)

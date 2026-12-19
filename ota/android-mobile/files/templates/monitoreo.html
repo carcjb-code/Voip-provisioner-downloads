@@ -1444,7 +1444,9 @@ h1.vp-page-title,
 <script defer src="{{ url_for('static', filename='vp-text-size.js') }}"></script>
 </head>
 <body>
+{% if 'VoipProvisionerCentralMenu/1' not in (request.user_agent.string or '') %}
 <a href="/consultar-central" class="btn" style="display:inline-block;margin:8px 0">🔎 Consultar la central</a>
+{% endif %}
 <div class="wrap">
   <header class="header">
     <div class="title"><span class="live-dot"></span><h1 class="vp-page-title">Monitoreo VoIP</h1><span class="fresh" id="fresh">Esperando datos...</span></div>

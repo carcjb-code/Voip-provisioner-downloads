@@ -78,7 +78,11 @@ dt{font-weight:700}dd{margin:0}#notes p{color:var(--muted);font-size:12px}
     <span class="title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
     <div><h1>Consultar la central</h1><p class="muted">VoIP Provisioner · Solo lectura</p></div>
   </div>
+  {% if 'VoipProvisionerCentralMenu/1' in (request.user_agent.string or '') %}
+  <a class="vp-menu-back" href="{{ url_for('main.index') }}" onclick="if(window.VoipProvisionerAndroid){window.VoipProvisionerAndroid.volverMenuPrincipal();return false;}">← Menú principal</a>
+{% else %}
   <a class="vp-menu-back" href="{{ url_for('main.index') }}">← Provisionamiento</a>
+{% endif %}
 </header>
 <form class="card" id="centralForm">
 <div class="fields">
